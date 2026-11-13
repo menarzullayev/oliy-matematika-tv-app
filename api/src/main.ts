@@ -12,8 +12,16 @@ import { ResponseInterceptor } from "./common/response.interceptor";
 import { ReengageService } from "./user/reengage.service";
 import { AllExceptionsFilter } from "./common/exception.filter";
 import { logger } from "./common/logger";
+import { checkProductionEnv } from "./common/env-guard";
 
 async function bootstrap() {
+  // DEF-013: production'da xavfli/yetishmayotgan sozlama bilan ishga tushmaymiz (qiymatlar chiqarilmaydi).
+  const envCheck = checkProductionEnv(process.env);
+  for (const w of envCheck.warnings) logger.warn("env_warning", { message: w });
+  if (envCheck.errors.length > 0) {
+    for (const e of envCheck.errors) logger.error("env_invalid", { message: e });
+    process.exit(1);
+  }
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Xavfsizlik header'lari [ADR-0030]. Mini App resurslari uchun cross-origin
   // resource policy'ni yumshatamiz (Telegram WebView pdf/audio/video stream).
