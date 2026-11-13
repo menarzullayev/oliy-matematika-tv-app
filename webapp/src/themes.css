@@ -339,3 +339,17 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 [data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(139, 92, 246)"]:not([style*="background: rgb(139, 92, 246)"]):not([style*="background-color: rgb(139, 92, 246)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #c4b5fd !important; }
 [data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(100, 116, 139)"]:not([style*="background: rgb(100, 116, 139)"]):not([style*="background-color: rgb(100, 116, 139)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #cbd5e1 !important; }
 [data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(236, 72, 153)"]:not([style*="background: rgb(236, 72, 153)"]):not([style*="background-color: rgb(236, 72, 153)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #f9a8d4 !important; }
+
+/* ───────── oxirgi to'liq qayta-o'lchov topilmalari ───────── */
+/* --green matn sifatida (%, ✓): yorug' mavzuda to'qroq (to'ldirish sifatida ham yaroqli) */
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) { --green: #15803d; }
+/* oq matnli, qattiq yozilgan Telegram-ko'k to'ldirish (Tanlash / Ommabop): kafolatlangan to'q aksent */
+[data-style]:not([data-style="dashboard"]) :is([style*="background: rgb(42, 171, 238)"], [style*="background-color: rgb(42, 171, 238)"])[style*="color: rgb(255, 255, 255)"] { background: var(--brand-cta) !important; }
+/* indigo matn oq tugmada (qorong'i uslublarda ham) */
+[data-style]:not([data-style="dashboard"]) [style*="color: rgb(99, 102, 241)"][style*="background: rgb(255, 255, 255)"] { color: #4338ca !important; }
+/* oq matnli amber to'ldirish (Tavsiya etiladi / Pro'ga o'tish): to'q oltin-jigarrang (oq bilan ≥7:1) */
+[data-style]:not([data-style="dashboard"]) :is([style*="background: rgb(245, 158, 11)"], [style*="background-color: rgb(245, 158, 11)"])[style*="color: rgb(255, 255, 255)"] { background: #92400e !important; }
+
+/* amber (#d97706) matn: yorug' mavzuda to'q, qorong'i mavzuda och */
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(217, 119, 6)"]:not([style*="background: rgb(217, 119, 6)"]):not([style*="background-color: rgb(217, 119, 6)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #92400e !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(217, 119, 6)"]:not([style*="background: rgb(217, 119, 6)"]):not([style*="background-color: rgb(217, 119, 6)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #fbbf24 !important; }
