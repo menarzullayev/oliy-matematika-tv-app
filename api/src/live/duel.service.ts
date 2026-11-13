@@ -395,6 +395,7 @@ export class DuelService {
         id: q.id,
         content: tr(q.translations, lang)?.content ?? "",
         points: q.points,
+        type: q.type, // multi_select bo'lsa client bir nechta variant tanlatadi
         options: q.options.map((o) => ({
           id: o.id,
           text: tr(o.translations, lang)?.text ?? "",

@@ -4,7 +4,7 @@ import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
 import { fmt } from "../theme";
-import { getPaymentInstructions, getMyPaymentRequests, submitPaymentRequest } from "../api";
+import { getPaymentInstructions, getMyPaymentRequests, submitPaymentRequest, quotePlan, type PlanQuote } from "../api";
 import type { PaymentInstructions, PaymentRequestItem } from "../types";
 
 /**
@@ -19,10 +19,12 @@ import type { PaymentInstructions, PaymentRequestItem } from "../types";
 export function Payment({
   lang,
   tier,
+  planCode,
   onDone,
 }: {
   lang: Lang;
   tier: string;
+  planCode?: string;
   onDone?: () => void;
   onBack?: () => void;
 }) {
@@ -33,6 +35,25 @@ export function Payment({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // Narx dvigateli tarifi: summa SERVER quote'dan; promo kod ixtiyoriy.
+  const [promo, setPromo] = useState("");
+  const [quote, setQuote] = useState<PlanQuote | null>(null);
+  const [promoMsg, setPromoMsg] = useState("");
+
+  async function applyPromo(code: string) {
+    if (!planCode) return;
+    try {
+      const q = await quotePlan(planCode, code.trim() || undefined);
+      setQuote(q);
+      setPromoMsg(code.trim() ? (q.promoNote ? t(lang, "promo_invalid") : t(lang, "promo_applied")) : "");
+    } catch {
+      /* xabar toast orqali */
+    }
+  }
+  useEffect(() => {
+    void applyPromo("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planCode]);
 
   async function refresh() {
     const [ins, rq] = await Promise.all([getPaymentInstructions(tier, lang), getMyPaymentRequests()]);
@@ -63,7 +84,11 @@ export function Payment({
     setBusy(true);
     setErr("");
     try {
-      await submitPaymentRequest({ tier, ...(receipt ?? {}) });
+      await submitPaymentRequest({
+        tier,
+        ...(planCode ? { planCode, ...(quote?.appliedPromo ? { promoCode: quote.appliedPromo } : {}) } : {}),
+        ...(receipt ?? {}),
+      });
       setSent(true);
       await refresh();
       onDone?.();
@@ -75,7 +100,7 @@ export function Payment({
   }
 
   const tierName = instr?.tierName ?? tier;
-  const amount = instr?.instructions.amount ?? 0;
+  const amount = planCode ? (quote?.finalPrice ?? 0) : (instr?.instructions.amount ?? 0);
   const card = instr?.instructions.cardNumber ?? "—";
   const holder = instr?.instructions.cardHolder ?? "—";
 
@@ -98,6 +123,30 @@ export function Payment({
           {fmt(amount)} {t(lang, "sum_currency")}
         </div>
       </div>
+
+      {planCode && (
+        <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+          <input
+            value={promo}
+            onChange={(e) => setPromo(e.target.value)}
+            placeholder={t(lang, "promo_placeholder")}
+            maxLength={32}
+            style={{ flex: 1, border: "1.5px solid var(--border)", borderRadius: 12, padding: 10, fontSize: 14, background: "var(--surface)", color: "var(--text)" }}
+          />
+          <button
+            onClick={() => void applyPromo(promo)}
+            style={{ border: "none", borderRadius: 12, background: "var(--surface-2)", color: "var(--text)", fontWeight: 800, padding: "0 14px", cursor: "pointer" }}
+          >
+            {t(lang, "promo_apply")}
+          </button>
+        </div>
+      )}
+      {planCode && promoMsg && <div style={{ fontSize: 12.5, marginTop: 6, fontWeight: 700 }}>{promoMsg}</div>}
+      {planCode && quote && quote.discount > 0 && (
+        <div style={{ fontSize: 12.5, marginTop: 4, color: "var(--muted)" }}>
+          {fmt(quote.listPrice)} → {fmt(quote.finalPrice)} {t(lang, "sum_currency")}
+        </div>
+      )}
 
       {/* KARTA MA'LUMOTLARI */}
       <div

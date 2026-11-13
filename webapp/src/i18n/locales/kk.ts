@@ -565,6 +565,48 @@ export const messages: Translations = {
 
   live_submit_multi: "Жауапты жіберу",
 
+  at_title: "Модерация және тарифтер",
+
+  at_sub: "Емтихан сұрақтары, кітапхана, тарифтер, ресми ресурстар",
+
+  at_pricing: "Тарифтер",
+
+  at_empty: "Қарайтын жазба жоқ",
+
+  at_approve: "Мақұлдау",
+
+  at_reject: "Қабылдамау",
+
+  at_new_plan: "Жаңа тариф",
+
+  at_name: "Атауы",
+
+  at_amount: "Бағасы (сум)",
+
+  at_days: "Мерзімі (күн)",
+
+  at_create: "Жасау",
+
+  at_promos: "Промокодтар",
+
+  at_max_uses: "Лимит",
+
+  at_activate: "Қосу",
+
+  at_deactivate: "Өшіру",
+
+  plans_title: "Арнайы тарифтер",
+
+  plans_days: "күн",
+
+  promo_placeholder: "Промокод",
+
+  promo_apply: "Қолдану",
+
+  promo_applied: "Промокод қолданылды",
+
+  promo_invalid: "Промокод жарамсыз немесе лимиті таусылды",
+
   tl_title: "Құралдар",
 
   tl_hub_desc: "Фотодан шешім, есептер кітапханасы, емтихан сұрақтары, ресми арналар",

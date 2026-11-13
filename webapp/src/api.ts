@@ -431,6 +431,8 @@ export function getSubscriptionStatus(): Promise<SubscriptionStatus> {
 }
 export function submitPaymentRequest(dto: {
   tier: string;
+  planCode?: string;
+  promoCode?: string;
   base64?: string;
   ext?: string;
   mime?: string;
@@ -829,4 +831,41 @@ export type VerifyHandleResult =
   | { status: "invalid" };
 export function verifyOfficialHandle(handle: string): Promise<VerifyHandleResult> {
   return req<VerifyHandleResult>(`/brand/verify?handle=${encodeURIComponent(handle)}`);
+}
+
+// ─────────────── Narx dvigateli (REQ-003) ───────────────
+export interface PricingPlanPublic {
+  code: string;
+  kind: string;
+  name: string;
+  description: string;
+  amount: number;
+  durationDays: number | null;
+  tier: string;
+}
+export function getPricingPlans(): Promise<PricingPlanPublic[]> {
+  return req<PricingPlanPublic[]>("/pricing/plans");
+}
+export interface PlanQuote {
+  plan: string;
+  listPrice: number;
+  discount: number;
+  finalPrice: number;
+  appliedPromo: string | null;
+  promoNote: string | null;
+  durationDays: number | null;
+  tier: string;
+}
+export function quotePlan(code: string, promoCode?: string): Promise<PlanQuote> {
+  return req<PlanQuote>(`/pricing/plans/${encodeURIComponent(code)}/quote`, jsonPost({ ...(promoCode ? { promoCode } : {}) }));
+}
+
+/** Admin asboblari uchun umumiy chaqiruv (server RBAC/whitelist majburlaydi). */
+export function adminCall<T>(method: "GET" | "POST" | "PUT" | "PATCH", path: string, body?: unknown): Promise<T> {
+  return req<T>(
+    path,
+    body === undefined
+      ? { method }
+      : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+  );
 }

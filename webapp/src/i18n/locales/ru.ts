@@ -561,6 +561,48 @@ export const messages: Translations = {
 
   live_submit_multi: "Отправить ответ",
 
+  at_title: "Модерация и тарифы",
+
+  at_sub: "Вопросы экзамена, библиотека, тарифы, официальные ресурсы",
+
+  at_pricing: "Тарифы",
+
+  at_empty: "Нет записей для проверки",
+
+  at_approve: "Одобрить",
+
+  at_reject: "Отклонить",
+
+  at_new_plan: "Новый тариф",
+
+  at_name: "Название",
+
+  at_amount: "Цена (сум)",
+
+  at_days: "Срок (дней)",
+
+  at_create: "Создать",
+
+  at_promos: "Промокоды",
+
+  at_max_uses: "Лимит",
+
+  at_activate: "Включить",
+
+  at_deactivate: "Отключить",
+
+  plans_title: "Специальные тарифы",
+
+  plans_days: "дн.",
+
+  promo_placeholder: "Промокод",
+
+  promo_apply: "Применить",
+
+  promo_applied: "Промокод применён",
+
+  promo_invalid: "Промокод недействителен или лимит исчерпан",
+
   tl_title: "Инструменты",
 
   tl_hub_desc: "Решение по фото, библиотека задач, вопросы экзамена, официальные каналы",

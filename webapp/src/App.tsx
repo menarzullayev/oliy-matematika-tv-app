@@ -80,6 +80,7 @@ import { LiveDetail } from "./screens/LiveDetail";
 import { LivePlay } from "./screens/LivePlay";
 import { Interaktiv } from "./screens/Interaktiv";
 import { Tools as ToolsScreen } from "./screens/Tools";
+import { AdminTools } from "./screens/AdminTools";
 import { DuelIntro } from "./screens/DuelIntro";
 import { DuelSearch } from "./screens/DuelSearch";
 import { DuelPlay } from "./screens/DuelPlay";
@@ -136,7 +137,7 @@ type Screen =
   | { name: "duel-play"; start: DuelStart }
   | { name: "duel-result"; result: DuelResult }
   | { name: "premium" }
-  | { name: "payment"; tier: string }
+  | { name: "payment"; tier: string; planCode?: string }
   | { name: "natijalar" }
   | { name: "reyting" }
   | { name: "prize-board" }
@@ -149,6 +150,7 @@ type Screen =
   | { name: "admin-form"; entity: AdminEntity; id?: string }
   | { name: "admin-questions"; entity: AdminEntity; id?: string }
   | { name: "admin-payments" }
+  | { name: "admin-tools" }
   | { name: "admin-prize" };
 
 /** Foydalanuvchi admin/superadmin ekanini tekshiradi (role-gate). */
@@ -528,6 +530,7 @@ function AppInner() {
         break;
       case "admin-list":
       case "admin-payments":
+      case "admin-tools":
       case "admin-prize":
         setScreen({ name: "admin" });
         break;
@@ -665,6 +668,8 @@ function AppInner() {
         return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_q_title") };
       case "admin-payments":
         return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_payments") };
+      case "admin-tools":
+        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "at_title") };
       case "admin-prize":
         return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_prize_title") };
       default:
@@ -1073,13 +1078,13 @@ function AppInner() {
       <Premium
         lang={lang}
         user={user}
-        onChoose={(tier) => setScreen({ name: "payment", tier })}
+        onChoose={(tier, planCode) => setScreen({ name: "payment", tier, planCode })}
         onContact={() => isAdmin(user) && setScreen({ name: "admin" })}
       />
     );
   }
   if (screen.name === "payment") {
-    return <Payment lang={lang} tier={screen.tier} />;
+    return <Payment lang={lang} tier={screen.tier} planCode={screen.planCode} />;
   }
   if (screen.name === "natijalar") {
     return (
@@ -1147,6 +1152,7 @@ function AppInner() {
         onOpenList={(entity) => setScreen({ name: "admin-list", entity })}
         onOpenPayments={() => setScreen({ name: "admin-payments" })}
         onOpenPrize={() => setScreen({ name: "admin-prize" })}
+        onOpenTools={() => setScreen({ name: "admin-tools" })}
       />
     );
   }
@@ -1186,6 +1192,9 @@ function AppInner() {
   }
   if (screen.name === "admin-prize" && isAdmin(user)) {
     return <AdminPrize lang={lang} />;
+  }
+  if (screen.name === "admin-tools" && isAdmin(user)) {
+    return <AdminTools lang={lang} />;
   }
   if (screen.name === "admin-payments" && isAdmin(user)) {
     return <AdminPayments lang={lang} />;

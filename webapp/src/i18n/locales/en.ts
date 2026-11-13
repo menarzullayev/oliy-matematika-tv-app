@@ -561,6 +561,48 @@ export const messages: Translations = {
 
   live_submit_multi: "Submit answer",
 
+  at_title: "Moderation and plans",
+
+  at_sub: "Exam questions, library, plans, official resources",
+
+  at_pricing: "Plans",
+
+  at_empty: "Nothing to review",
+
+  at_approve: "Approve",
+
+  at_reject: "Reject",
+
+  at_new_plan: "New plan",
+
+  at_name: "Name",
+
+  at_amount: "Price (UZS)",
+
+  at_days: "Duration (days)",
+
+  at_create: "Create",
+
+  at_promos: "Promo codes",
+
+  at_max_uses: "Limit",
+
+  at_activate: "Activate",
+
+  at_deactivate: "Deactivate",
+
+  plans_title: "Special plans",
+
+  plans_days: "days",
+
+  promo_placeholder: "Promo code",
+
+  promo_apply: "Apply",
+
+  promo_applied: "Promo code applied",
+
+  promo_invalid: "Promo code is invalid or its limit is used up",
+
   tl_title: "Tools",
 
   tl_hub_desc: "Photo solver, problem library, exam questions, official channels",

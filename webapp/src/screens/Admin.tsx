@@ -76,11 +76,13 @@ export function Admin({
   onOpenList,
   onOpenPayments,
   onOpenPrize,
+  onOpenTools,
 }: {
   lang: Lang;
   onOpenList: (entity: AdminEntity) => void;
   onOpenPayments: () => void;
   onOpenPrize: () => void;
+  onOpenTools?: () => void;
 }) {
   const [stats, setStats] = useState<AdminAnalytics | null>(null);
   const [pending, setPending] = useState<AdminPaymentRequest[]>([]);
@@ -325,6 +327,22 @@ export function Admin({
         </div>
         <span style={{ color: "var(--faint)", fontSize: 20 }}>›</span>
       </button>
+
+      {onOpenTools && (
+        <button
+          onClick={onOpenTools}
+          style={{ width: "100%", textAlign: "left", marginTop: 10, border: "1px solid var(--border)", borderRadius: 16, background: "var(--surface)", padding: 14, cursor: "pointer", boxShadow: "var(--shadow)", display: "flex", alignItems: "center", gap: 12, fontFamily: "inherit" }}
+        >
+          <span style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: "linear-gradient(135deg,#10b981,#06b6d4)", display: "grid", placeItems: "center" }}>
+            <Icon name="layers" color="#fff" size={20} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{t(lang, "at_title")}</div>
+            <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, "at_sub")}</div>
+          </div>
+          <span style={{ color: "var(--faint)", fontSize: 20 }}>›</span>
+        </button>
+      )}
 
       {/* recent activity (real payment events) */}
       {activity.length > 0 && (

@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { UserDto } from "@malakapro/shared";
 import { Icon } from "../icons";
 import { t } from "../i18n";
+import { getPricingPlans, type PricingPlanPublic } from "../api";
 import type { Lang } from "../i18n";
 import { fmt, softColor } from "../theme";
 import { getTiers, getSubscriptionStatus } from "../api";
@@ -78,10 +79,17 @@ export function Premium({
 }: {
   lang: Lang;
   user: UserDto | null;
-  onChoose: (tier: string) => void;
+  onChoose: (tier: string, planCode?: string) => void;
   onContact?: () => void;
 }) {
   void user;
+  const [plans, setPlans] = useState<PricingPlanPublic[]>([]);
+  useEffect(() => {
+    // faqat pullik (standart/pro) va narxi > 0 bo'lgan faol tariflar sotuvga chiqadi
+    getPricingPlans()
+      .then((r) => setPlans(r.filter((p) => (p.tier === "standart" || p.tier === "pro") && p.amount > 0)))
+      .catch(() => setPlans([]));
+  }, []);
   const [tiers, setTiers] = useState<TierInfo[]>([]);
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
 
@@ -415,6 +423,37 @@ export function Premium({
           </div>
         ))}
       </div>
+
+      {plans.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>{t(lang, "plans_title")}</div>
+          {plans.map((p) => (
+            <button
+              key={p.code}
+              onClick={() => onChoose(p.tier, p.code)}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                padding: 13,
+                marginBottom: 8,
+                cursor: "pointer",
+                boxShadow: "var(--shadow)",
+                color: "var(--text)",
+              }}
+            >
+              <div style={{ fontWeight: 800, fontSize: 14.5 }}>{p.name}</div>
+              {p.description && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{p.description}</div>}
+              <div style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
+                {p.amount.toLocaleString("ru-RU")} {t(lang, "sum_currency")}
+                {p.durationDays ? ` · ${p.durationDays} ${t(lang, "plans_days")}` : ""}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* GUARANTEE + FAQ */}
       <div

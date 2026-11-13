@@ -102,6 +102,7 @@ export function DuelPlay({
   const [i, setI] = useState(0);
   const [feedback, setFeedback] = useState<boolean | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedSet, setPickedSet] = useState<string[]>([]); // multi_select: yuborishdan oldingi belgilar
   const [busy, setBusy] = useState(false);
   const [score, setScore] = useState(0);
   const [gain, setGain] = useState<number>(0);
@@ -197,14 +198,31 @@ export function DuelPlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
+  const isMulti = q?.type === "multi_select";
+
   function pick(optId: string) {
     if (busy || feedback !== null || !q) return;
-    setPicked(optId);
+    if (isMulti) {
+      // multi_select: faqat belgilaydi; butun to'plam submitMulti'da BITTA atomik yuboriladi [REQ-004]
+      setPickedSet((s) => (s.includes(optId) ? s.filter((x) => x !== optId) : [...s, optId]));
+      return;
+    }
+    send(optId);
+  }
+
+  function submitMulti() {
+    if (pickedSet.length === 0) return;
+    send(pickedSet);
+  }
+
+  function send(sel: string | string[]) {
+    if (busy || feedback !== null || !q) return;
+    setPicked(Array.isArray(sel) ? sel.join(",") : sel);
     setBusy(true); // [FIX-6] natija kelguncha bloklangan (300ms timer emas)
     socketRef.current.emit("duel_answer", {
       duelId: start.duelId,
       questionId: q.id,
-      optionId: optId,
+      ...(Array.isArray(sel) ? { optionIds: sel } : { optionId: sel }),
     });
     // [P14] Xavfsizlik watchdog: natija yo'qolsa 6s dan keyin qayta urinishga ruxsat.
     // Ref'da saqlanadi — unmount/keyingi savolda tozalanadi (dangling setBusy oldi olinadi).
@@ -224,6 +242,7 @@ export function DuelPlay({
     setRounds((r) => r.concat([round]));
     setFeedback(null);
     setPicked(null);
+    setPickedSet([]);
     setGain(0);
     setExplanation(null);
     setFoeAnswered(false);
@@ -441,13 +460,18 @@ export function DuelPlay({
             let cl = "var(--text)";
             let op = 1;
             let mark = "";
+            const chosen = isMulti ? pickedSet.includes(o.id) : o.id === picked;
+            if (isMulti && !answered) {
+              mark = chosen ? "☑" : "☐";
+              if (chosen) bd = "var(--live)";
+            }
             if (answered) {
-              if (feedback === true && o.id === picked) {
+              if (feedback === true && chosen) {
                 bg = "var(--correct-bg)";
                 bd = "var(--green)";
                 cl = "var(--green-d)";
                 mark = "✓";
-              } else if (feedback === false && o.id === picked) {
+              } else if (feedback === false && chosen) {
                 bg = "var(--wrong-bg)";
                 bd = "var(--live)";
                 cl = "var(--live)";
@@ -485,6 +509,28 @@ export function DuelPlay({
               </button>
             );
           })}
+
+          {isMulti && !answered && (
+            <button
+              onClick={submitMulti}
+              disabled={busy || pickedSet.length === 0}
+              style={{
+                width: "100%",
+                border: "none",
+                borderRadius: 13,
+                background: "var(--live)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 15,
+                padding: 14,
+                marginTop: 4,
+                opacity: busy || pickedSet.length === 0 ? 0.5 : 1,
+                cursor: busy || pickedSet.length === 0 ? "default" : "pointer",
+              }}
+            >
+              {t(lang, "live_submit_multi")}
+            </button>
+          )}
 
           {/* Raqib holati */}
           {foeStatusShow && (
