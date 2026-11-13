@@ -221,7 +221,7 @@ export function AdminTools({ lang }: { lang: Lang }) {
   ];
   return (
     <div style={{ padding: "10px 16px 60px", maxWidth: 640, margin: "0 auto" }}>
-      <div style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 12 }}>
+      <div className="noscroll" style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 12 }}>
         {tabs.map((x) => (
           <button
             key={x.id}
