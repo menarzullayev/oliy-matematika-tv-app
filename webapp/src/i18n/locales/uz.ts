@@ -580,6 +580,7 @@ export const messages = {
   no_question: "Bu testda savol yo‘q",
   live_multi_hint: "Bir nechta to‘g‘ri javobni belgilang",
   live_submit_multi: "Javobni yuborish",
+  style_label: "Vizual uslub",
   rc_title: "Milliy sertifikat bahosi (Rasch)",
   rc_unreliable: "Ball hisoblash uchun ma’lumot hali yetarli emas — oddiy foiz",
   rc_next: "Keyingi daraja",

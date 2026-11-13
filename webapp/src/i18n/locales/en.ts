@@ -561,6 +561,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Submit answer",
 
+  style_label: "Visual style",
+
   rc_title: "National certificate score (Rasch)",
 
   rc_unreliable: "Not enough data to compute a score yet — plain percentage",

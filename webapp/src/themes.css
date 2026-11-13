@@ -1,0 +1,287 @@
+/*
+ * Vizual uslublar (REQ-008 / F8). `data-style` + `data-theme` (light|dark) kombinatsiyasi.
+ * "dashboard" = mavjud dizayn (hech qanday override yo'q). Qolgan 11 uslub:
+ *   1) TOKENLAR: ranglar/soya/shrift CSS o'zgaruvchilari orqali (komponentlar var(--...) ishlatadi).
+ *   2) GEOMETRIYA: komponentlarda radius/chegara inline yozilgan (608 joy) — shuning uchun atribut
+ *      selektorlari bilan boshqariladi. Doira (50%) va pill (999) elementlar istisno qilinadi.
+ * Har uslub uchun matn/yuza kontrasti scripts/check-theme-contrast bilan tekshiriladi (AA).
+ */
+
+/* ───────── umumiy mexanizm (dashboard'dan tashqari barcha uslublar) ───────── */
+:root { --page-bg: radial-gradient(1100px 600px at 15% -5%, rgba(42,171,238,.10), transparent 60%), radial-gradient(900px 600px at 110% 10%, rgba(139,92,246,.08), transparent 55%), var(--canvas); --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { background: var(--page-bg); background-attachment: fixed; font-family: var(--font); }
+
+:where([data-style]) {
+  /* standart geometriya — :where() = nol specificity, shuning uchun har uslub o'zinikini bemalol beradi */
+  --st-r: 14px; --st-r-sm: 8px; --st-bw: 1px;
+}
+[data-style]:not([data-style="dashboard"]) :where(div, span, p, button, input, textarea, select, label, li, b, a, h1, h2, h3) { font-family: var(--font); }
+[data-style]:not([data-style="dashboard"]) [style*="font-family"] { font-family: var(--font) !important; }
+/* to'liq ekranli konteynerlar canvas o'rniga sahifa fonini ko'rsin (gradient uslublar uchun) */
+[data-style]:not([data-style="dashboard"]) [style*="background: var(--canvas)"] { background: var(--page-bg) !important; }
+
+/* radius: katta (kartalar) va kichik (chip/badge/input) */
+[data-style]:not([data-style="dashboard"]) [style*="border-radius"]:not([style*="50%"]):not([style*="999"]) { border-radius: var(--st-r) !important; }
+[data-style]:not([data-style="dashboard"]) :is(
+  [style*="border-radius: 3px"], [style*="border-radius: 4px"], [style*="border-radius: 5px"], [style*="border-radius: 6px"],
+  [style*="border-radius: 7px"], [style*="border-radius: 8px"], [style*="border-radius: 9px"], [style*="border-radius: 10px"]
+):not([style*="50%"]):not([style*="999"]) { border-radius: var(--st-r-sm) !important; }
+/* chegara qalinligi (rangi --border token / inline aksent rangi o'zgarmaydi) */
+[data-style]:not([data-style="dashboard"]) [style*="solid"]:not([style*="border-radius: 50%"]) { border-width: var(--st-bw) !important; }
+button { transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
+
+/* ───────── 1. SWISS — chiziq va tipografika ───────── */
+[data-style="swiss"] {
+  --font: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  --st-r: 0px; --st-r-sm: 0px; --st-bw: 1px;
+  --canvas: #ffffff; --text: #111111; --muted: #4d4d4d; --faint: #767676;
+  --surface: #ffffff; --surface-2: #f0f0f0; --surface-3: #f7f7f7; --border: #111111; --border-2: #d0d0d0;
+  --brand: #d4000f; --brand-d: #a8000c; --live: #d4000f; --brand-cta: #a8000c;
+  --shadow: none; --shadow-lg: 0 0 0 1px #111; --header-bg: #ffffff; --nav-bg: #ffffff;
+  --correct-bg: #e8f5ec; --wrong-bg: #fdeaea; --green-d: #0d6b2e;
+  --page-bg: #ffffff;
+}
+[data-style="swiss"][data-theme="dark"] {
+  --canvas: #0d0d0d; --text: #f5f5f5; --muted: #b3b3b3; --faint: #8a8a8a;
+  --surface: #0d0d0d; --surface-2: #1c1c1c; --surface-3: #141414; --border: #f5f5f5; --border-2: #3a3a3a;
+  --brand: #ff4d4d; --brand-d: #ff8080; --live: #d4000f; --shadow-lg: 0 0 0 1px #f5f5f5;
+  --header-bg: #0d0d0d; --nav-bg: #0d0d0d; --correct-bg: #0f2a18; --wrong-bg: #2e1212; --green-d: #5be28a;
+  --page-bg: #0d0d0d;
+}
+[data-style="swiss"] body, [data-style="swiss"] { letter-spacing: -0.01em; }
+
+/* ───────── 2. FLAT — soyasiz, toza ranglar ───────── */
+[data-style="flat"] {
+  --st-r: 6px; --st-r-sm: 4px; --st-bw: 0px;
+  --canvas: #ecf0f1; --text: #1f2d3a; --muted: #566573; --faint: #7f8c8d;
+  --surface: #ffffff; --surface-2: #e3e8ea; --surface-3: #f4f6f7; --border: transparent; --border-2: transparent;
+  --brand: #1f6fa8; --brand-d: #175a8a; --live: #c0392b; --brand-cta: #175a8a;
+  --shadow: none; --shadow-lg: none; --header-bg: #ecf0f1; --nav-bg: #ffffff;
+  --correct-bg: #d5f5e3; --wrong-bg: #fadbd8; --green-d: #166534;
+  --page-bg: #ecf0f1;
+}
+[data-style="flat"][data-theme="dark"] {
+  --canvas: #1a252f; --text: #ecf0f1; --muted: #aab7b8; --faint: #85929e;
+  --surface: #22313f; --surface-2: #2c3e50; --surface-3: #1f2d3a; --border: transparent;
+  --brand: #5dade2; --brand-d: #85c1e9; --live: #c0392b; --header-bg: #1a252f; --nav-bg: #22313f;
+  --correct-bg: #14442b; --wrong-bg: #4a1f1b; --green-d: #58d68d;
+  --page-bg: #1a252f;
+}
+
+/* ───────── 3. MATERIAL — balandlik va soyalar (MD3 tonal) ───────── */
+[data-style="material"] {
+  --st-r: 14px; --st-r-sm: 8px; --st-bw: 0px;
+  --canvas: #fef7ff; --text: #1d1b20; --muted: #49454f; --faint: #79747e;
+  --surface: #ffffff; --surface-2: #f3edf7; --surface-3: #f7f2fa; --border: transparent; --border-2: transparent;
+  --brand: #6750a4; --brand-d: #4f378b; --live: #b3261e; --brand-cta: #4f378b;
+  --shadow: 0 1px 3px 1px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); --shadow-lg: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+  --header-bg: rgba(254,247,255,.92); --nav-bg: #f3edf7;
+  --correct-bg: #dcf5e1; --wrong-bg: #f9dedc; --green-d: #1b6b2f;
+  --page-bg: #fef7ff;
+}
+[data-style="material"][data-theme="dark"] {
+  --canvas: #141218; --text: #e6e0e9; --muted: #cac4d0; --faint: #938f99;
+  --surface: #211f26; --surface-2: #2b2930; --surface-3: #1d1b20; --border: transparent;
+  --brand: #d0bcff; --brand-d: #eaddff; --live: #b3261e; --shadow: 0 1px 3px 1px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
+  --header-bg: rgba(20,18,24,.92); --nav-bg: #2b2930; --correct-bg: #123d1d; --wrong-bg: #4a1613; --green-d: #7ddb90;
+  --page-bg: #141218;
+}
+
+/* ───────── 4. EDITORIAL — serif, jurnal ko'rinishi ───────── */
+[data-style="editorial"] {
+  --font: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --st-r: 2px; --st-r-sm: 2px; --st-bw: 1px;
+  --canvas: #f6f1e5; --text: #1a1814; --muted: #55504a; --faint: #7a7469;
+  --surface: #fffdf6; --surface-2: #efe8d6; --surface-3: #f9f5ea; --border: #cfc6b0; --border-2: #e2dac6;
+  --brand: #8c2f1b; --brand-d: #6e2312; --live: #8c2f1b; --brand-cta: #6e2312;
+  --shadow: none; --shadow-lg: 0 2px 0 #cfc6b0; --header-bg: #f6f1e5; --nav-bg: #fffdf6;
+  --correct-bg: #e4efdc; --wrong-bg: #f4ddd6; --green-d: #2d6a2d;
+  --page-bg: #f6f1e5;
+}
+[data-style="editorial"][data-theme="dark"] {
+  --canvas: #15130f; --text: #efe9da; --muted: #b8b09d; --faint: #8f8878;
+  --surface: #1e1b15; --surface-2: #2a261d; --surface-3: #191712; --border: #3e382b; --border-2: #2f2a20;
+  --brand: #e3a76f; --brand-d: #f0c08e; --live: #9b3a24; --header-bg: #15130f; --nav-bg: #1e1b15;
+  --correct-bg: #1c3320; --wrong-bg: #3d1d16; --green-d: #86c98a;
+  --page-bg: #15130f;
+}
+[data-style="editorial"] [style*="font-weight: 8"], [data-style="editorial"] [style*="font-weight: 7"] { letter-spacing: .005em; }
+
+/* ───────── 5. NEO-BRUTALISM — qalin chegara, qattiq soya ───────── */
+[data-style="neo"] {
+  --font: "Arial Black", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --st-r: 0px; --st-r-sm: 0px; --st-bw: 3px;
+  --canvas: #fff4d6; --text: #000000; --muted: #3a3a3a; --faint: #595959;
+  --surface: #ffffff; --surface-2: #ffe08a; --surface-3: #fff9e6; --border: #000000; --border-2: #000000;
+  --brand: #c1125a; --brand-d: #8f0d43; --live: #c80000; --brand-cta: #8f0d43;
+  --shadow: 5px 5px 0 #000000; --shadow-lg: 8px 8px 0 #000000; --header-bg: #fff4d6; --nav-bg: #ffe08a;
+  --correct-bg: #b8f2c8; --wrong-bg: #ffc2c2; --green-d: #0a6b2c;
+  --page-bg: #fff4d6;
+}
+[data-style="neo"][data-theme="dark"] {
+  --canvas: #161616; --text: #ffffff; --muted: #d0d0d0; --faint: #a8a8a8;
+  --surface: #242424; --surface-2: #3a3320; --surface-3: #1d1d1d; --border: #ffffff; --border-2: #ffffff;
+  --brand: #ffd23f; --brand-d: #ffe07a; --live: #c80000; --shadow: 5px 5px 0 #ffffff; --shadow-lg: 8px 8px 0 #ffffff;
+  --header-bg: #161616; --nav-bg: #242424; --correct-bg: #0f4a25; --wrong-bg: #5a1414; --green-d: #6df5a0;
+  --page-bg: #161616;
+}
+[data-style="neo"] button:active { transform: translate(3px, 3px); }
+[data-style="neo"] { letter-spacing: .01em; }
+
+/* ───────── 6. TERMINAL — monospace, konsol ───────── */
+[data-style="terminal"] {
+  --font: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --st-r: 0px; --st-r-sm: 0px; --st-bw: 1px;
+  --canvas: #f3efe0; --text: #14301a; --muted: #3f5f45; --faint: #62806a;
+  --surface: #fbf8ea; --surface-2: #e7e2cd; --surface-3: #f7f3e2; --border: #14301a; --border-2: #b9b49c;
+  --brand: #0b6b2a; --brand-d: #07501f; --live: #0b6b2a; --brand-cta: #07501f;
+  --shadow: none; --shadow-lg: 0 0 0 1px #14301a; --header-bg: #f3efe0; --nav-bg: #fbf8ea;
+  --correct-bg: #d8f0d0; --wrong-bg: #f3d9d0; --green-d: #0b6b2a;
+  --page-bg: #f3efe0;
+}
+[data-style="terminal"][data-theme="dark"] {
+  --canvas: #070b07; --text: #7dff9b; --muted: #55c46c; --faint: #3f9a52;
+  --surface: #0c130c; --surface-2: #132013; --surface-3: #0a100a; --border: #1f5a2c; --border-2: #163f1f;
+  --brand: #3dff70; --brand-d: #8dffa6; --live: #0b6b2a; --brand-cta: #0b6b2a;
+  --shadow: 0 0 0 1px #1f5a2c; --shadow-lg: 0 0 18px rgba(61,255,112,.25); --header-bg: #070b07; --nav-bg: #0c130c;
+  --correct-bg: #0f3a1a; --wrong-bg: #3a1410; --green-d: #3dff70;
+  --page-bg: #070b07;
+}
+[data-style="terminal"] button:not([style*="gradient"]):hover { outline: 1px solid var(--brand); }
+
+/* ───────── 7. GLASSMORPHISM — shaffof, xiralashgan ───────── */
+[data-style="glass"] {
+  --st-r: 20px; --st-r-sm: 12px; --st-bw: 1px;
+  --canvas: #d8defa; --text: #17143d; --muted: #3f3a75; --faint: #5f5a99;
+  --surface: rgba(255,255,255,.52); --surface-2: rgba(255,255,255,.42); --surface-3: rgba(255,255,255,.34);
+  --border: rgba(255,255,255,.75); --border-2: rgba(255,255,255,.5);
+  --brand: #4338ca; --brand-d: #3730a3; --live: #be123c; --brand-cta: #3730a3;
+  --shadow: 0 8px 32px rgba(49,46,129,.18); --shadow-lg: 0 16px 48px rgba(49,46,129,.28);
+  --header-bg: rgba(255,255,255,.5); --nav-bg: rgba(255,255,255,.6);
+  --correct-bg: rgba(187,247,208,.7); --wrong-bg: rgba(254,205,211,.75); --green-d: #14632f;
+  --page-bg: linear-gradient(135deg, #c7d2fe 0%, #fbcfe8 50%, #bae6fd 100%);
+}
+[data-style="glass"][data-theme="dark"] {
+  --canvas: #12082e; --text: #f5f3ff; --muted: #cbc6f2; --faint: #9d96d6;
+  --surface: rgba(255,255,255,.09); --surface-2: rgba(255,255,255,.14); --surface-3: rgba(255,255,255,.06);
+  --border: rgba(255,255,255,.22); --border-2: rgba(255,255,255,.12);
+  --brand: #a5b4fc; --brand-d: #c7d2fe; --live: #be123c; --shadow: 0 8px 32px rgba(0,0,0,.4); --shadow-lg: 0 16px 48px rgba(0,0,0,.55);
+  --header-bg: rgba(18,8,46,.55); --nav-bg: rgba(18,8,46,.7);
+  --correct-bg: rgba(34,197,94,.22); --wrong-bg: rgba(239,68,68,.25); --green-d: #6ee7a0;
+  --page-bg: linear-gradient(135deg, #0f172a 0%, #312e81 50%, #581c87 100%);
+}
+[data-style="glass"] [style*="background: var(--surface)"], [data-style="glass"] [style*="background: var(--surface-2)"] {
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* ───────── 8. NEUMORPHISM — yumshoq bo'rtma ───────── */
+[data-style="neu"] {
+  --st-r: 22px; --st-r-sm: 12px; --st-bw: 0px;
+  --canvas: #e0e5ec; --text: #263040; --muted: #4a5568; --faint: #6b7686;
+  --surface: #e0e5ec; --surface-2: #d3d9e3; --surface-3: #e6ebf2; --border: transparent; --border-2: transparent;
+  --brand: #3050c8; --brand-d: #233da0; --live: #b3261e; --brand-cta: #233da0;
+  --shadow: 8px 8px 16px #a3b1c6, -8px -8px 16px #ffffff; --shadow-lg: 12px 12px 24px #a3b1c6, -12px -12px 24px #ffffff;
+  --header-bg: #e0e5ec; --nav-bg: #e0e5ec;
+  --correct-bg: #d3ecdc; --wrong-bg: #f1d6d6; --green-d: #1b6b2f;
+  --page-bg: #e0e5ec;
+}
+[data-style="neu"][data-theme="dark"] {
+  --canvas: #2b2f36; --text: #e8ecf3; --muted: #b4bccb; --faint: #8b93a3;
+  --surface: #2b2f36; --surface-2: #23272d; --surface-3: #30343c; --border: transparent;
+  --brand: #9db4ff; --brand-d: #c0cfff; --live: #b3261e;
+  --shadow: 8px 8px 16px #1c1f24, -8px -8px 16px #3a3f48; --shadow-lg: 12px 12px 24px #1c1f24, -12px -12px 24px #3a3f48;
+  --header-bg: #2b2f36; --nav-bg: #2b2f36; --correct-bg: #1f3b2a; --wrong-bg: #442424; --green-d: #6ee7a0;
+  --page-bg: #2b2f36;
+}
+
+/* ───────── 9. CLAYMORPHISM — gil, hajmli ───────── */
+[data-style="clay"] {
+  --st-r: 28px; --st-r-sm: 16px; --st-bw: 0px;
+  --canvas: #efe7ff; --text: #2a0f5c; --muted: #54438a; --faint: #7a6aa8;
+  --surface: #ffffff; --surface-2: #f3ecff; --surface-3: #f8f3ff; --border: transparent; --border-2: transparent;
+  --brand: #6d28d9; --brand-d: #5b21b6; --live: #b4175a; --brand-cta: #5b21b6;
+  --shadow: inset 5px 5px 10px rgba(255,255,255,.95), inset -5px -5px 10px rgba(124,58,237,.10), 10px 14px 26px rgba(109,40,217,.22);
+  --shadow-lg: inset 6px 6px 12px rgba(255,255,255,.95), inset -6px -6px 12px rgba(124,58,237,.12), 14px 20px 36px rgba(109,40,217,.28);
+  --header-bg: rgba(239,231,255,.9); --nav-bg: #ffffff;
+  --correct-bg: #d9f7e4; --wrong-bg: #fddde6; --green-d: #166534;
+  --page-bg: linear-gradient(160deg, #efe7ff 0%, #ffe4f1 100%);
+}
+[data-style="clay"][data-theme="dark"] {
+  --canvas: #1a1330; --text: #f4eeff; --muted: #c0b4e8; --faint: #9488c4;
+  --surface: #2b2150; --surface-2: #352a62; --surface-3: #241b44; --border: transparent;
+  --brand: #c4b5fd; --brand-d: #ddd6fe; --live: #b4175a;
+  --shadow: inset 4px 4px 9px rgba(255,255,255,.10), inset -5px -5px 10px rgba(0,0,0,.35), 10px 14px 26px rgba(0,0,0,.45);
+  --shadow-lg: inset 5px 5px 11px rgba(255,255,255,.12), inset -6px -6px 12px rgba(0,0,0,.4), 14px 20px 36px rgba(0,0,0,.55);
+  --header-bg: rgba(26,19,48,.9); --nav-bg: #2b2150; --correct-bg: #1b4630; --wrong-bg: #52203a; --green-d: #6ee7a0;
+  --page-bg: linear-gradient(160deg, #1a1330 0%, #2a1240 100%);
+}
+
+/* ───────── 10. AURORA — gradient fon ───────── */
+[data-style="aurora"] {
+  --st-r: 18px; --st-r-sm: 10px; --st-bw: 1px;
+  --canvas: #e8f1fb; --text: #0b1b33; --muted: #3b4d68; --faint: #5f7190;
+  --surface: rgba(255,255,255,.72); --surface-2: rgba(255,255,255,.55); --surface-3: rgba(255,255,255,.45);
+  --border: rgba(255,255,255,.9); --border-2: rgba(255,255,255,.6);
+  --brand: #0b6e6a; --brand-d: #07524f; --live: #b4175a; --brand-cta: #07524f;
+  --shadow: 0 6px 28px rgba(14,116,144,.16); --shadow-lg: 0 14px 44px rgba(14,116,144,.26);
+  --header-bg: rgba(255,255,255,.6); --nav-bg: rgba(255,255,255,.7);
+  --correct-bg: rgba(187,247,208,.75); --wrong-bg: rgba(254,205,211,.8); --green-d: #14632f;
+  --page-bg: radial-gradient(900px 600px at 10% 0%, rgba(45,212,191,.35), transparent 60%), radial-gradient(800px 600px at 100% 20%, rgba(167,139,250,.35), transparent 60%), radial-gradient(900px 700px at 40% 110%, rgba(244,114,182,.30), transparent 60%), #e8f1fb;
+}
+[data-style="aurora"][data-theme="dark"] {
+  --canvas: #050816; --text: #f1f5f9; --muted: #b8c4d8; --faint: #8796b0;
+  --surface: rgba(255,255,255,.07); --surface-2: rgba(255,255,255,.11); --surface-3: rgba(255,255,255,.04);
+  --border: rgba(255,255,255,.16); --border-2: rgba(255,255,255,.09);
+  --brand: #5eead4; --brand-d: #99f6e4; --live: #b4175a; --shadow: 0 8px 32px rgba(0,0,0,.45); --shadow-lg: 0 16px 48px rgba(0,0,0,.6);
+  --header-bg: rgba(5,8,22,.6); --nav-bg: rgba(5,8,22,.75);
+  --correct-bg: rgba(52,211,153,.2); --wrong-bg: rgba(244,63,94,.22); --green-d: #6ee7a0;
+  --page-bg: radial-gradient(900px 600px at 10% 0%, rgba(20,184,166,.35), transparent 60%), radial-gradient(800px 600px at 100% 20%, rgba(139,92,246,.38), transparent 60%), radial-gradient(900px 700px at 40% 110%, rgba(236,72,153,.28), transparent 60%), #050816;
+}
+[data-style="aurora"] [style*="background: var(--surface)"], [data-style="aurora"] [style*="background: var(--surface-2)"] {
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+
+/* ───────── 11. SKEUOMORPHISM — metall va relyef ───────── */
+[data-style="skeu"] {
+  --st-r: 12px; --st-r-sm: 8px; --st-bw: 1px;
+  --canvas: #c6c9ce; --text: #1b1f24; --muted: #444a52; --faint: #5f666f;
+  --surface: #eceef1; --surface-2: #d9dce1; --surface-3: #f3f4f6; --border: #8b9098; --border-2: #a9aeb6;
+  --brand: #0a58b3; --brand-d: #07428a; --live: #a61b1b; --brand-cta: #07428a;
+  --shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.12), 0 2px 5px rgba(0,0,0,.35);
+  --shadow-lg: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 20px rgba(0,0,0,.45);
+  --header-bg: #d4d7dc; --nav-bg: #d4d7dc;
+  --correct-bg: #d5ecd9; --wrong-bg: #f0d5d5; --green-d: #17692a;
+  --page-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0, rgba(255,255,255,.07) 1px, transparent 1px, transparent 3px), linear-gradient(180deg, #d2d5da, #bfc3c9);
+}
+[data-style="skeu"][data-theme="dark"] {
+  --canvas: #2a2d32; --text: #f0f2f5; --muted: #c3c8d0; --faint: #959ca7;
+  --surface: #3b3f46; --surface-2: #32353b; --surface-3: #43474f; --border: #15171a; --border-2: #23262a;
+  --brand: #7fb5ff; --brand-d: #a8cdff; --live: #a61b1b;
+  --shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.55);
+  --shadow-lg: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 24px rgba(0,0,0,.65);
+  --header-bg: #33363c; --nav-bg: #33363c; --correct-bg: #1f4a2c; --wrong-bg: #552222; --green-d: #6ee7a0;
+  --page-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 1px, transparent 1px, transparent 3px), linear-gradient(180deg, #31343a, #24272b);
+}
+[data-style="skeu"] [style*="background: var(--surface)"] { background-image: linear-gradient(180deg, rgba(255,255,255,.55), rgba(0,0,0,.05)) !important; }
+[data-style="skeu"][data-theme="dark"] [style*="background: var(--surface)"] { background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(0,0,0,.18)) !important; }
+[data-style="skeu"] button:active { box-shadow: inset 0 2px 5px rgba(0,0,0,.45) !important; }
+
+/* ───────── monoxrom uslublar: gradient plitkalar uslub rangiga bo'yaladi ─────────
+   Faqat `background: linear-gradient(...)` (hero/ikonka-badge). Diagramma (conic/radial) va
+   skeleton (background-size) istisno. Oq matn kontrasti --st-solid bilan kafolatlanadi (≥4.5:1). */
+[data-style="swiss"] { --st-solid: #d4000f; }
+[data-style="flat"] { --st-solid: #1f6fa8; }
+[data-style="editorial"] { --st-solid: #8c2f1b; }
+[data-style="terminal"] { --st-solid: #0b6b2a; }
+[data-style="neo"] { --st-solid: #2b4dff; }
+:is([data-style="swiss"], [data-style="flat"], [data-style="editorial"], [data-style="terminal"], [data-style="neo"])
+  [style*="background: linear-gradient"]:not([style*="background-size"]) { background: var(--st-solid) !important; }
+
+/* inline qattiq yozilgan Telegram-ko'k matn/ikonka ranglari uslub aksentiga yo'naltiriladi */
+[data-style]:not([data-style="dashboard"]) :is([style*="color: rgb(42, 171, 238)"], [style*="color: rgb(31, 143, 202)"]) { color: var(--brand) !important; }
+
+/* `--live` bir vaqtda tugma foni (oq matn bilan) va matn rangi sifatida ishlatiladi; qorong'i fonda
+   matn varianti ochroq bo'lishi shart — alohida token. (Fonda var(--live) bo'lgan elementlarga tegilmaydi.) */
+:where([data-style]) { --live-text: var(--live); }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] { --live-text: #ff8da1; }
+[data-style]:not([data-style="dashboard"]) [style*="color: var(--live)"]:not([style*="background: var(--live)"]):not([style*="background-color: var(--live)"]) { color: var(--live-text) !important; }

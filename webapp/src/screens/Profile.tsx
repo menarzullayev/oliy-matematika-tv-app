@@ -7,6 +7,7 @@ import { getUserStats, getReferral, claimReferral, getMyRank,
 import type { ProfileStats, ReferralInfo } from "../types";
 import { t, LANGS, type Lang } from "../i18n";
 import { Icon } from "../icons";
+import { StylePicker, type StyleId } from "../StylePicker";
 
 /**
  * Profile — spec `vals_profile` (1986-2110) 1:1: identity (avatar/initials + name/role + ID),
@@ -92,6 +93,8 @@ export function Profile({
   density,
   onToggleTheme,
   onToggleDensity,
+  visualStyle,
+  onChangeStyle,
 }: {
   lang: Lang;
   user: UserDto | null;
@@ -103,6 +106,8 @@ export function Profile({
   density: "comfortable" | "compact";
   onToggleTheme: () => void;
   onToggleDensity: () => void;
+  visualStyle: StyleId;
+  onChangeStyle: (s: StyleId) => void;
 }) {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [ref, setRef] = useState<ReferralInfo | null>(null);
@@ -309,6 +314,8 @@ export function Profile({
             />
           </div>
         </div>
+        <div style={{ fontSize: 12.5, color: "var(--muted)", margin: "14px 0 8px" }}>{t(lang, "style_label")}</div>
+        <StylePicker lang={lang} value={visualStyle} onSelect={onChangeStyle} />
       </div>
 
       {/* [№14] Bildirishnomalar — opt-out */}

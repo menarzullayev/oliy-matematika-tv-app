@@ -565,6 +565,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Жауапты жіберу",
 
+  style_label: "Көрнекі стиль",
+
   rc_title: "Ұлттық сертификат бағасы (Rasch)",
 
   rc_unreliable: "Балл есептеу үшін дерек әлі жеткіліксіз — қарапайым пайыз",

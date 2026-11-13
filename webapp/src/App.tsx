@@ -80,6 +80,7 @@ import { LiveDetail } from "./screens/LiveDetail";
 import { LivePlay } from "./screens/LivePlay";
 import { Interaktiv } from "./screens/Interaktiv";
 import { Tools as ToolsScreen } from "./screens/Tools";
+import { normStyle, type StyleId } from "./StylePicker";
 import { AdminTools } from "./screens/AdminTools";
 import { DuelIntro } from "./screens/DuelIntro";
 import { DuelSearch } from "./screens/DuelSearch";
@@ -268,6 +269,7 @@ function AppInner() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [fullscreen, setFullscreen] = useState(false);
+  const [visualStyle, setVisualStyle] = useState<StyleId>("dashboard");
 
   // [Spec] Tema/zichlikni root data-atributiga o'rnatamiz (styles.css CSS var'lari shu orqali).
   useEffect(() => {
@@ -287,6 +289,14 @@ function AppInner() {
     setDensity(initDensity);
     root.dataset.theme = initTheme;
     root.dataset.density = initDensity;
+    let initStyle: StyleId = "dashboard";
+    try {
+      initStyle = normStyle(localStorage.getItem("mp_style"));
+    } catch {
+      /* localStorage yo'q */
+    }
+    setVisualStyle(initStyle);
+    root.dataset.style = initStyle;
   }, []);
 
   function toggleTheme() {
@@ -300,6 +310,16 @@ function AppInner() {
       }
       return nextTheme;
     });
+  }
+
+  function changeStyle(s: StyleId) {
+    setVisualStyle(s);
+    document.documentElement.dataset.style = s;
+    try {
+      localStorage.setItem("mp_style", s);
+    } catch {
+      /* localStorage yo'q */
+    }
   }
 
   function toggleDensity() {
@@ -1142,6 +1162,8 @@ function AppInner() {
         density={density}
         onToggleTheme={toggleTheme}
         onToggleDensity={toggleDensity}
+        visualStyle={visualStyle}
+        onChangeStyle={changeStyle}
       />
     );
   }

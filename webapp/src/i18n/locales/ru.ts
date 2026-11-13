@@ -561,6 +561,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Отправить ответ",
 
+  style_label: "Визуальный стиль",
+
   rc_title: "Оценка Национального сертификата (Rasch)",
 
   rc_unreliable: "Данных для расчёта балла пока недостаточно — обычный процент",
