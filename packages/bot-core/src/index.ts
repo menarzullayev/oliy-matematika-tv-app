@@ -28,8 +28,19 @@ export interface TgFrom {
 
 export const BRAND = "Oliy Matematika TV";
 export const OPEN_LABEL = `🚀 ${BRAND}'ni ochish`;
-export const WELCOME_TEXT = `Assalomu alaykum! <b>${BRAND}</b> — matematika va Milliy sertifikatga tayyorgarlik.\n\nMini App'ni ochish uchun tugmani bosing 👇`;
-export const REFERRAL_TEXT = `🎁 Do'stingiz sizni <b>${BRAND}</b>'ga taklif qildi!\n\nBoshlash uchun tugmani bosing 👇`;
+export const BENEFITS = `• Milliy sertifikat uslubidagi matematika testlari
+• Har savolga to'liq yechim va tushuntirish
+• Natijangiz, takrorlash va sertifikat`;
+export const WELCOME_TEXT = `Assalomu alaykum! <b>${BRAND}</b> — matematika va Milliy sertifikatga tayyorgarlik.
+
+${BENEFITS}
+
+Qayerdan boshlaymiz? 👇`;
+export const REFERRAL_TEXT = `🎁 Do'stingiz sizni <b>${BRAND}</b>'ga taklif qildi!
+
+${BENEFITS}
+
+Boshlash uchun tugmani bosing 👇`;
 export const TARGET_TEXT = "Davom etamizmi? Quyidagi tugma sizni to'g'ridan-to'g'ri kerakli bo'limga olib boradi 👇";
 
 /**
@@ -61,21 +72,49 @@ export function isRefPayload(payload: string): boolean {
   return /^ref_[A-Za-z0-9_-]{1,59}$/.test(payload);
 }
 
-export interface StartReply {
-  text: string;
+export interface StartButton {
   label: string;
   url: string;
 }
 
-/** /start javobini hisoblaydi (sof funksiya — Telegram'siz sinaladi). */
-export function buildStartReply(payload: string, webAppUrl: string): StartReply {
+export interface StartReply {
+  text: string;
+  label: string;
+  url: string;
+  /** Asosiy tugmadan keyin qatorlab qo'yiladigan qo'shimcha bo'lim tugmalari (faqat mavjud bo'limlar). */
+  extra: StartButton[];
+}
+
+/** Haqiqatan mavjud bo'limlar (yangi bo'lim qo'shilganda shu yerga qo'shiladi). */
+const SECTION_BUTTONS: ReadonlyArray<[string, string]> = [
+  ["tests", "📝 Testlar"],
+  ["live", "⚡️ Jonli test"],
+  ["review", "🔁 Takrorlash"],
+  ["psycho", "🧭 Profil o'yini"],
+];
+
+const esc = (v: string): string => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** /start javobini hisoblaydi (sof funksiya — Telegram'siz sinaladi). `name` berilsa salomga qo'shiladi (HTML-escape). */
+export function buildStartReply(payload: string, webAppUrl: string, name?: string): StartReply {
   const p = (payload ?? "").trim();
-  if (isRefPayload(p)) return { text: REFERRAL_TEXT, label: OPEN_LABEL, url: appUrlWithRef(webAppUrl, p) };
+  const hello = name?.trim() ? `Salom, <b>${esc(name.trim().slice(0, 64))}</b>! 👋
+
+` : "";
+  if (isRefPayload(p)) {
+    // referral har bir tugmada saqlanadi — foydalanuvchi qaysi tugmani bossa ham taklif yo'qolmasin
+    const extra = SECTION_BUTTONS.map(([t, label]) => ({ label, url: appUrlWithRef(appUrlWith(webAppUrl, t), p) }));
+    return { text: hello + REFERRAL_TEXT, label: OPEN_LABEL, url: appUrlWithRef(webAppUrl, p), extra };
+  }
   const target = Object.hasOwn(START_TARGETS, p) ? p : "";
+  if (target) {
+    return { text: TARGET_TEXT, label: START_TARGETS[target], url: appUrlWith(webAppUrl, target), extra: [] };
+  }
   return {
-    text: target ? TARGET_TEXT : WELCOME_TEXT,
-    label: target ? START_TARGETS[target] : OPEN_LABEL,
-    url: appUrlWith(webAppUrl, target),
+    text: hello + WELCOME_TEXT,
+    label: OPEN_LABEL,
+    url: webAppUrl,
+    extra: SECTION_BUTTONS.map(([t, label]) => ({ label, url: appUrlWith(webAppUrl, t) })),
   };
 }
 
@@ -90,8 +129,14 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         console.error("bot_onstart_failed", e instanceof Error ? e.message : String(e));
       }
     }
-    const r = buildStartReply(String(ctx.match ?? ""), cfg.webAppUrl);
-    await ctx.reply(r.text, { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp(r.label, r.url) });
+    const r = buildStartReply(String(ctx.match ?? ""), cfg.webAppUrl, ctx.from?.first_name);
+    const kb = new InlineKeyboard().webApp(r.label, r.url);
+    // asosiy tugma alohida qatorda, bo'lim tugmalari ikkitadan
+    r.extra.forEach((b, i) => {
+      if (i % 2 === 0) kb.row();
+      kb.webApp(b.label, b.url);
+    });
+    await ctx.reply(r.text, { parse_mode: "HTML", reply_markup: kb });
   });
 
   bot.on("my_chat_member", async (ctx) => {

@@ -97,3 +97,36 @@ test("my_chat_member: private'da kicked/member -> onBotBlocked; guruh va boshqa 
   await bot.handleUpdate(mcm("private", "left"));
   assert.deepEqual(seen, [[5, true], [5, false]]);
 });
+
+const kbRows = (c) => c.payload.reply_markup.inline_keyboard.map((r) => r.map((b) => b.web_app.url));
+
+test("/start: foyda matni + asosiy tugma + 4 ta MAVJUD bo'lim tugmasi (2 qatorda)", async () => {
+  const { bot, calls } = make();
+  await bot.handleUpdate(cmd("/start"));
+  const rows = kbRows(calls[0]);
+  assert.deepEqual(rows, [[WEB], [`${WEB}?p=tests`, `${WEB}?p=live`], [`${WEB}?p=review`, `${WEB}?p=psycho`]]);
+  const t = String(calls[0].payload.text);
+  assert.ok(t.startsWith("Salom, <b>u</b>!") && t.includes("Milliy sertifikat") && t.includes("yechim"));
+  assert.ok(!/DTM/.test(t), "mavjud bo'lmagan DTM bo'limi va'da qilinmasin");
+});
+
+test("/start ref: HAR tugmada ref saqlanadi (qaysi tugma bosilsa ham taklif yo'qolmasin)", async () => {
+  const { bot, calls } = make();
+  await bot.handleUpdate(cmd("/start ref_u42"));
+  for (const url of kbRows(calls[0]).flat()) assert.ok(url.includes("ref=ref_u42"), url);
+  assert.ok(kbRows(calls[0]).flat().some((u) => u.includes("p=tests") && u.includes("ref=ref_u42")));
+});
+
+test("/start target: bitta tugma (bo'lim tugmalari qo'shilmaydi)", async () => {
+  const { bot, calls } = make();
+  await bot.handleUpdate(cmd("/start live"));
+  assert.deepEqual(kbRows(calls[0]), [[`${WEB}?p=live`]]);
+});
+
+test("ism HTML-escape qilinadi (inyeksiya yo'q) va 64 belgigacha kesiladi", () => {
+  const r = buildStartReply("", WEB, '<b onclick="x">&Ali');
+  assert.ok(r.text.includes("&lt;b onclick=\"x\"&gt;&amp;Ali"), r.text);
+  assert.ok(!r.text.includes("<b onclick"));
+  assert.ok(buildStartReply("", WEB, "x".repeat(500)).text.includes("x".repeat(64)) && !buildStartReply("", WEB, "x".repeat(500)).text.includes("x".repeat(65)));
+  assert.ok(!buildStartReply("", WEB, "  ").text.startsWith("Salom,"), "bo'sh ism — salom qatori yo'q");
+});
