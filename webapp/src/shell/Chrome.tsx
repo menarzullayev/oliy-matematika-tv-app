@@ -280,6 +280,8 @@ export function BottomNav({ active, onSelect, lang }: { active: TabId; onSelect:
             />
             <Icon name={tab.icon} color={col} size={22} />
             <span
+              className="mp-nav-label"
+              data-active={isActive ? "true" : "false"}
               style={{
                 fontSize: 9,
                 fontWeight: isActive ? 800 : 600,

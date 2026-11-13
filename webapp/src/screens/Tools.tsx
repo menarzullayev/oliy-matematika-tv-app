@@ -144,11 +144,11 @@ function Library({ lang }: { lang: Lang }) {
   return (
     <div>
       <input style={{ ...input, marginBottom: 10 }} value={q} placeholder={t(lang, "tl_lib_search")} onChange={(e) => setQ(e.target.value)} maxLength={80} />
-      {rows && rows.length === 0 && <p style={{ opacity: 0.6, fontSize: 13 }}>{t(lang, "tl_lib_empty")}</p>}
+      {rows && rows.length === 0 && <p style={{ color: "var(--muted)", fontSize: 13 }}>{t(lang, "tl_lib_empty")}</p>}
       {rows?.map((r) => (
         <details key={r.id} style={card}>
           <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 14 }}>
-            <span style={{ opacity: 0.6, marginRight: 6 }}>{r.topic}</span>
+            <span style={{ color: "var(--muted)", marginRight: 6 }}>{r.topic}</span>
             {r.statement}
           </summary>
           <ol style={{ paddingLeft: 18, fontSize: 14 }}>
@@ -199,7 +199,7 @@ function Exam({ lang }: { lang: Lang }) {
       <div style={{ fontWeight: 800, margin: "16px 0 8px" }}>{t(lang, "tl_exam_approved")}</div>
       {rows.map((r) => (
         <div key={r.id} style={card}>
-          <div style={{ fontSize: 12, opacity: 0.6 }}>{r.examName}</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>{r.examName}</div>
           <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}>{r.text}</div>
         </div>
       ))}
@@ -239,7 +239,7 @@ function Official({ lang }: { lang: Lang }) {
       <div style={{ fontWeight: 800, margin: "16px 0 8px" }}>{t(lang, "tl_off_list")}</div>
       {list.map((a) => (
         <div key={a.handle} style={card}>
-          <b>{a.title}</b> <span style={{ opacity: 0.6 }}>@{a.handle}</span>
+          <b>{a.title}</b> <span style={{ color: "var(--muted)" }}>@{a.handle}</span>
         </div>
       ))}
     </div>

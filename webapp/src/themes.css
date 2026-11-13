@@ -61,9 +61,9 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: #ecf0f1;
 }
 [data-style="flat"][data-theme="dark"] {
-  --canvas: #1a252f; --text: #ecf0f1; --muted: #aab7b8; --faint: #85929e;
+  --canvas: #1a252f; --text: #ecf0f1; --muted: #aab7b8; --faint: #9aa6b1;
   --surface: #22313f; --surface-2: #2c3e50; --surface-3: #1f2d3a; --border: transparent;
-  --brand: #5dade2; --brand-d: #85c1e9; --live: #c0392b; --header-bg: #1a252f; --nav-bg: #22313f;
+  --brand: #5dade2; --brand-d: #85c1e9; --live: #c0392b; --header-bg: #1a252f; --nav-bg: #1a252f;
   --correct-bg: #14442b; --wrong-bg: #4a1f1b; --green-d: #58d68d;
   --page-bg: #1a252f;
 }
@@ -80,10 +80,10 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: #fef7ff;
 }
 [data-style="material"][data-theme="dark"] {
-  --canvas: #141218; --text: #e6e0e9; --muted: #cac4d0; --faint: #938f99;
+  --canvas: #141218; --text: #e6e0e9; --muted: #cac4d0; --faint: #a49fab;
   --surface: #211f26; --surface-2: #2b2930; --surface-3: #1d1b20; --border: transparent;
   --brand: #d0bcff; --brand-d: #eaddff; --live: #b3261e; --shadow: 0 1px 3px 1px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
-  --header-bg: rgba(20,18,24,.92); --nav-bg: #2b2930; --correct-bg: #123d1d; --wrong-bg: #4a1613; --green-d: #7ddb90;
+  --header-bg: rgba(20,18,24,.92); --nav-bg: #1d1b20; --correct-bg: #123d1d; --wrong-bg: #4a1613; --green-d: #7ddb90;
   --page-bg: #141218;
 }
 
@@ -99,7 +99,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: #f6f1e5;
 }
 [data-style="editorial"][data-theme="dark"] {
-  --canvas: #15130f; --text: #efe9da; --muted: #b8b09d; --faint: #8f8878;
+  --canvas: #15130f; --text: #efe9da; --muted: #b8b09d; --faint: #a29b89;
   --surface: #1e1b15; --surface-2: #2a261d; --surface-3: #191712; --border: #3e382b; --border-2: #2f2a20;
   --brand: #e3a76f; --brand-d: #f0c08e; --live: #9b3a24; --header-bg: #15130f; --nav-bg: #1e1b15;
   --correct-bg: #1c3320; --wrong-bg: #3d1d16; --green-d: #86c98a;
@@ -114,7 +114,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --canvas: #fff4d6; --text: #000000; --muted: #3a3a3a; --faint: #595959;
   --surface: #ffffff; --surface-2: #ffe08a; --surface-3: #fff9e6; --border: #000000; --border-2: #000000;
   --brand: #c1125a; --brand-d: #8f0d43; --live: #c80000; --brand-cta: #8f0d43;
-  --shadow: 5px 5px 0 #000000; --shadow-lg: 8px 8px 0 #000000; --header-bg: #fff4d6; --nav-bg: #ffe08a;
+  --shadow: 5px 5px 0 #000000; --shadow-lg: 8px 8px 0 #000000; --header-bg: #fff4d6; --nav-bg: #ffffff;
   --correct-bg: #b8f2c8; --wrong-bg: #ffc2c2; --green-d: #0a6b2c;
   --page-bg: #fff4d6;
 }
@@ -122,7 +122,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --canvas: #161616; --text: #ffffff; --muted: #d0d0d0; --faint: #a8a8a8;
   --surface: #242424; --surface-2: #3a3320; --surface-3: #1d1d1d; --border: #ffffff; --border-2: #ffffff;
   --brand: #ffd23f; --brand-d: #ffe07a; --live: #c80000; --shadow: 5px 5px 0 #ffffff; --shadow-lg: 8px 8px 0 #ffffff;
-  --header-bg: #161616; --nav-bg: #242424; --correct-bg: #0f4a25; --wrong-bg: #5a1414; --green-d: #6df5a0;
+  --header-bg: #161616; --nav-bg: #161616; --correct-bg: #0f4a25; --wrong-bg: #5a1414; --green-d: #6df5a0;
   --page-bg: #161616;
 }
 [data-style="neo"] button:active { transform: translate(3px, 3px); }
@@ -140,7 +140,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: #f3efe0;
 }
 [data-style="terminal"][data-theme="dark"] {
-  --canvas: #070b07; --text: #7dff9b; --muted: #55c46c; --faint: #3f9a52;
+  --canvas: #070b07; --text: #7dff9b; --muted: #55c46c; --faint: #4fb064;
   --surface: #0c130c; --surface-2: #132013; --surface-3: #0a100a; --border: #1f5a2c; --border-2: #163f1f;
   --brand: #3dff70; --brand-d: #8dffa6; --live: #0b6b2a; --brand-cta: #0b6b2a;
   --shadow: 0 0 0 1px #1f5a2c; --shadow-lg: 0 0 18px rgba(61,255,112,.25); --header-bg: #070b07; --nav-bg: #0c130c;
@@ -177,16 +177,16 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* ───────── 8. NEUMORPHISM — yumshoq bo'rtma ───────── */
 [data-style="neu"] {
   --st-r: 22px; --st-r-sm: 12px; --st-bw: 0px;
-  --canvas: #e0e5ec; --text: #263040; --muted: #4a5568; --faint: #6b7686;
-  --surface: #e0e5ec; --surface-2: #d3d9e3; --surface-3: #e6ebf2; --border: transparent; --border-2: transparent;
+  --canvas: #e9edf3; --text: #263040; --muted: #4a5568; --faint: #566274;
+  --surface: #e9edf3; --surface-2: #dce2ea; --surface-3: #eef1f6; --border: transparent; --border-2: transparent;
   --brand: #3050c8; --brand-d: #233da0; --live: #b3261e; --brand-cta: #233da0;
-  --shadow: 8px 8px 16px #a3b1c6, -8px -8px 16px #ffffff; --shadow-lg: 12px 12px 24px #a3b1c6, -12px -12px 24px #ffffff;
-  --header-bg: #e0e5ec; --nav-bg: #e0e5ec;
+  --shadow: 8px 8px 16px #b3bfd0, -8px -8px 16px #ffffff; --shadow-lg: 12px 12px 24px #b3bfd0, -12px -12px 24px #ffffff;
+  --header-bg: #e9edf3; --nav-bg: #e9edf3;
   --correct-bg: #d3ecdc; --wrong-bg: #f1d6d6; --green-d: #1b6b2f;
-  --page-bg: #e0e5ec;
+  --page-bg: #e9edf3;
 }
 [data-style="neu"][data-theme="dark"] {
-  --canvas: #2b2f36; --text: #e8ecf3; --muted: #b4bccb; --faint: #8b93a3;
+  --canvas: #2b2f36; --text: #e8ecf3; --muted: #b4bccb; --faint: #9ea6b5;
   --surface: #2b2f36; --surface-2: #23272d; --surface-3: #30343c; --border: transparent;
   --brand: #9db4ff; --brand-d: #c0cfff; --live: #b3261e;
   --shadow: 8px 8px 16px #1c1f24, -8px -8px 16px #3a3f48; --shadow-lg: 12px 12px 24px #1c1f24, -12px -12px 24px #3a3f48;
@@ -207,7 +207,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: linear-gradient(160deg, #efe7ff 0%, #ffe4f1 100%);
 }
 [data-style="clay"][data-theme="dark"] {
-  --canvas: #1a1330; --text: #f4eeff; --muted: #c0b4e8; --faint: #9488c4;
+  --canvas: #1a1330; --text: #f4eeff; --muted: #c0b4e8; --faint: #a79bd5;
   --surface: #2b2150; --surface-2: #352a62; --surface-3: #241b44; --border: transparent;
   --brand: #c4b5fd; --brand-d: #ddd6fe; --live: #b4175a;
   --shadow: inset 4px 4px 9px rgba(255,255,255,.10), inset -5px -5px 10px rgba(0,0,0,.35), 10px 14px 26px rgba(0,0,0,.45);
@@ -249,7 +249,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --brand: #0a58b3; --brand-d: #07428a; --live: #a61b1b; --brand-cta: #07428a;
   --shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.12), 0 2px 5px rgba(0,0,0,.35);
   --shadow-lg: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 20px rgba(0,0,0,.45);
-  --header-bg: #d4d7dc; --nav-bg: #d4d7dc;
+  --header-bg: #d4d7dc; --nav-bg: #eceef1;
   --correct-bg: #d5ecd9; --wrong-bg: #f0d5d5; --green-d: #17692a;
   --page-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0, rgba(255,255,255,.07) 1px, transparent 1px, transparent 3px), linear-gradient(180deg, #d2d5da, #bfc3c9);
 }
@@ -269,19 +269,30 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* ───────── monoxrom uslublar: gradient plitkalar uslub rangiga bo'yaladi ─────────
    Faqat `background: linear-gradient(...)` (hero/ikonka-badge). Diagramma (conic/radial) va
    skeleton (background-size) istisno. Oq matn kontrasti --st-solid bilan kafolatlanadi (≥4.5:1). */
-[data-style="swiss"] { --st-solid: #d4000f; }
-[data-style="flat"] { --st-solid: #1f6fa8; }
+[data-style="swiss"] { --st-solid: #b8000d; }
+[data-style="flat"] { --st-solid: #134e75; }
 [data-style="editorial"] { --st-solid: #8c2f1b; }
-[data-style="terminal"] { --st-solid: #0b6b2a; }
-[data-style="neo"] { --st-solid: #2b4dff; }
+[data-style="terminal"] { --st-solid: #095c24; }
+[data-style="neo"] { --st-solid: #1f3fe0; }
 :is([data-style="swiss"], [data-style="flat"], [data-style="editorial"], [data-style="terminal"], [data-style="neo"])
-  [style*="background: linear-gradient"]:not([style*="background-size"]) { background: var(--st-solid) !important; }
+  [style*="background: linear-gradient"]:is([style*="rgb(42, 171, 238)"], [style*="rgb(236, 72, 153)"], [style*="rgb(239, 68, 68)"], [style*="rgb(139, 92, 246)"], [style*="rgb(16, 185, 129)"], [style*="rgb(34, 197, 94)"], [style*="rgb(14, 165, 233)"], [style*="rgb(168, 85, 247)"], [style*="rgb(59, 130, 246)"], [style*="rgb(30, 41, 59)"], [style*="rgb(99, 102, 241)"], [style*="rgb(200, 150, 42)"]):not([style*="background-size"]) { background: var(--st-solid) !important; }
+/* (pastel gradientlar — to'q matnli yumshoq plitkalar — o'z holicha qoladi) */
 
 /* inline qattiq yozilgan Telegram-ko'k matn/ikonka ranglari uslub aksentiga yo'naltiriladi */
-[data-style]:not([data-style="dashboard"]) :is([style*="color: rgb(42, 171, 238)"], [style*="color: rgb(31, 143, 202)"]) { color: var(--brand) !important; }
+[data-style]:not([data-style="dashboard"]) :is([style*="color: rgb(42, 171, 238)"], [style*="color: rgb(31, 143, 202)"]):not([style*="background: rgb(255, 255, 255)"]) { color: var(--brand) !important; }
+/* oq tugma ustidagi ko'k matn: qorong'i uslublarda ochroq --brand oq fonda ko'rinmay qolardi -> to'q aksent */
+[data-style]:not([data-style="dashboard"]) :is([style*="color: rgb(42, 171, 238)"], [style*="color: rgb(31, 143, 202)"])[style*="background: rgb(255, 255, 255)"] { color: var(--brand-cta) !important; }
 
 /* `--live` bir vaqtda tugma foni (oq matn bilan) va matn rangi sifatida ishlatiladi; qorong'i fonda
    matn varianti ochroq bo'lishi shart — alohida token. (Fonda var(--live) bo'lgan elementlarga tegilmaydi.) */
 :where([data-style]) { --live-text: var(--live); }
 [data-style]:not([data-style="dashboard"])[data-theme="dark"] { --live-text: #ff8da1; }
 [data-style]:not([data-style="dashboard"]) [style*="color: var(--live)"]:not([style*="background: var(--live)"]):not([style*="background-color: var(--live)"]) { color: var(--live-text) !important; }
+
+/* `background: var(--brand)` + oq matn (til chipi, CTA tugmalar): qorong'i uslublarda --brand ochiq rang —
+   oq matn ko'rinmay qolardi. To'ldirish uchun kafolatlangan to'q aksent (--brand-cta, har uslubda AA). */
+[data-style]:not([data-style="dashboard"]) [style*="background: var(--brand)"][style*="color: rgb(255, 255, 255)"] { background: var(--brand-cta) !important; }
+
+/* Pastki nav: faol yorliq matni qattiq yozilgan kategoriya ranglarida (qizil/binafsha) — har uslub foni bilan AA
+   bermaydi; ikonka va indikator rangini saqlab, yorliq matni uslub matn rangida. */
+[data-style]:not([data-style="dashboard"]) .mp-nav-label[data-active="true"] { color: var(--text) !important; }
