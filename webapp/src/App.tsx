@@ -79,6 +79,7 @@ import { LiveList } from "./screens/LiveList";
 import { LiveDetail } from "./screens/LiveDetail";
 import { LivePlay } from "./screens/LivePlay";
 import { Interaktiv } from "./screens/Interaktiv";
+import { Tools as ToolsScreen } from "./screens/Tools";
 import { DuelIntro } from "./screens/DuelIntro";
 import { DuelSearch } from "./screens/DuelSearch";
 import { DuelPlay } from "./screens/DuelPlay";
@@ -112,6 +113,7 @@ type Screen =
   | { name: "attempt"; attemptId: string; result?: FinishResult; from?: "home" | "natijalar" }
   | { name: "mistakes-list" }
   | { name: "interaktiv" }
+  | { name: "tools" }
   | { name: "sim-list" }
   | { name: "sim-intro"; sim: SimulatorListItem }
   | { name: "sim-run"; start: SimulatorStart; simLang: string }
@@ -491,6 +493,7 @@ function AppInner() {
         setScreen({ name: "psycho-intro" });
         break;
       case "psycho-intro":
+      case "tools":
         setScreen({ name: "interaktiv" });
         break;
       case "attempt":
@@ -624,6 +627,8 @@ function AppInner() {
         return { immersive: false, brand: true, back: false, tab: "tests", title: t(lang, "tab_tests"), sub: t(lang, "h_home_sub") };
       case "interaktiv":
         return { immersive: false, brand: true, back: false, tab: "interaktiv", title: t(lang, "navb_interaktiv"), sub: t(lang, "ia_hub_sub") };
+      case "tools":
+        return { immersive: false, brand: false, back: true, tab: "interaktiv", title: t(lang, "tl_title") };
       case "sim-list":
         return { immersive: false, brand: false, back: true, tab: "interaktiv", title: t(lang, "simulators_title") };
       case "course-list":
@@ -1017,10 +1022,14 @@ function AppInner() {
         onGoSim={() => setScreen({ name: "sim-list" })}
         onGoDuel={() => setScreen({ name: "duel-intro" })}
         onGoPsycho={() => setScreen({ name: "psycho-intro" })}
+        onGoTools={() => setScreen({ name: "tools" })}
         coursesCount={courses.length}
         simsCount={simulators.length}
       />
     );
+  }
+  if (screen.name === "tools") {
+    return <ToolsScreen lang={lang} />;
   }
   if (screen.name === "duel-intro") {
     return (

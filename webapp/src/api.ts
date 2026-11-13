@@ -784,3 +784,49 @@ export function apiUrl(path: string): string {
   if (path.startsWith("/api/v1")) return path.replace("/api/v1", API_BASE);
   return path;
 }
+
+// ─────────────── Asboblar: solver / kutubxona / imtihon savollari / rasmiy kanallar ───────────────
+export interface SolveOutcome {
+  status: "solved" | "not_a_problem" | "check_unsupported";
+  solution?: { steps: string[]; finalAnswer: string; topic: string | null };
+  verified?: boolean;
+}
+export function solveImage(imageBase64: string, lang: string): Promise<SolveOutcome> {
+  return req<SolveOutcome>("/solver/solve", jsonPost({ imageBase64, lang }));
+}
+export interface LibraryProblem {
+  id: string;
+  topic: string;
+  statement: string;
+  steps: string[];
+  finalAnswer: string;
+}
+export function searchLibrary(q: string): Promise<LibraryProblem[]> {
+  return req<LibraryProblem[]>(`/library/problems?q=${encodeURIComponent(q)}`);
+}
+export interface ApprovedExamQuestion {
+  id: string;
+  examName: string;
+  text: string;
+}
+export function getApprovedExamQuestions(): Promise<ApprovedExamQuestion[]> {
+  return req<ApprovedExamQuestion[]>("/exam-reports/approved");
+}
+export function submitExamQuestion(examName: string, text: string): Promise<{ id: string; status: string }> {
+  return req<{ id: string; status: string }>("/exam-reports", jsonPost({ examName, text }));
+}
+export interface OfficialAsset {
+  kind: string;
+  handle: string;
+  title: string;
+}
+export function getOfficialAssets(): Promise<OfficialAsset[]> {
+  return req<OfficialAsset[]>("/brand/official");
+}
+export type VerifyHandleResult =
+  | { status: "official"; kind: string; title: string }
+  | { status: "not_listed" }
+  | { status: "invalid" };
+export function verifyOfficialHandle(handle: string): Promise<VerifyHandleResult> {
+  return req<VerifyHandleResult>(`/brand/verify?handle=${encodeURIComponent(handle)}`);
+}

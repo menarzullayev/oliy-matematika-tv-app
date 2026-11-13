@@ -31,6 +31,7 @@ export function Interaktiv({
   onGoSim,
   onGoDuel,
   onGoPsycho,
+  onGoTools,
   coursesCount = 0,
   simsCount = 0,
 }: {
@@ -39,6 +40,7 @@ export function Interaktiv({
   onGoSim: () => void;
   onGoDuel: () => void;
   onGoPsycho: () => void;
+  onGoTools?: () => void;
   coursesCount?: number;
   simsCount?: number;
 }) {
@@ -91,6 +93,22 @@ export function Interaktiv({
       badgeBg: softColor("#a855f7", 0.15),
       onOpen: onGoPsycho,
     },
+    ...(onGoTools
+      ? [
+          {
+            key: "tools",
+            title: t(lang, "tl_title"),
+            desc: t(lang, "tl_hub_desc"),
+            icon: "sparkle",
+            grad: "linear-gradient(135deg,#10b981,#06b6d4)",
+            soft: softColor("#10b981", 0.09),
+            badge: t(lang, "tl_solver"),
+            badgeCol: "#059669",
+            badgeBg: softColor("#10b981", 0.15),
+            onOpen: onGoTools,
+          },
+        ]
+      : []),
   ];
 
   return (

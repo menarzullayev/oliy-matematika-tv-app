@@ -560,6 +560,66 @@ export const messages: Translations = {
   live_multi_hint: "Отметьте все верные ответы",
 
   live_submit_multi: "Отправить ответ",
+
+  tl_title: "Инструменты",
+
+  tl_hub_desc: "Решение по фото, библиотека задач, вопросы экзамена, официальные каналы",
+
+  tl_solver: "Решение по фото",
+
+  tl_library: "Библиотека",
+
+  tl_exam: "Вопросы экзамена",
+
+  tl_official: "Официальные каналы",
+
+  tl_solver_pick: "Выберите фото задачи",
+
+  tl_solver_run: "Решить",
+
+  tl_solver_steps: "Шаги решения",
+
+  tl_solver_answer: "Ответ",
+
+  tl_solver_verified: "Независимая проверка согласна с ответом",
+
+  tl_solver_unverified: "Независимая проверка не подтвердила — проверьте результат сами",
+
+  tl_solver_nottask: "На фото не найдена решаемая задача",
+
+  tl_solver_check: "Проверка готового решения пока не поддерживается",
+
+  tl_solver_big: "Фото должно быть меньше 8 МБ",
+
+  tl_lib_search: "Поиск задачи или темы",
+
+  tl_lib_empty: "Задач пока нет",
+
+  tl_lib_answer: "Ответ",
+
+  tl_exam_name: "Название экзамена",
+
+  tl_exam_text: "Текст вопроса, встретившегося на экзамене",
+
+  tl_exam_send: "Отправить",
+
+  tl_exam_sent: "Отправлено — проверит модератор",
+
+  tl_exam_approved: "Одобренные вопросы",
+
+  tl_exam_note: "Перед публикацией вопросы проверяет человек",
+
+  tl_off_check: "Проверить",
+
+  tl_off_ph: "@username или ссылка t.me",
+
+  tl_off_official: "В официальном списке",
+
+  tl_off_notlisted: "Нет в официальном списке (это не значит, что это мошенничество — будьте осторожны)",
+
+  tl_off_invalid: "Некорректный username",
+
+  tl_off_list: "Официальные ресурсы",
   back_to_tests: "К тестам",
   correct_of: "верно",
 

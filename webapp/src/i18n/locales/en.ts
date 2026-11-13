@@ -560,6 +560,66 @@ export const messages: Translations = {
   live_multi_hint: "Select all correct answers",
 
   live_submit_multi: "Submit answer",
+
+  tl_title: "Tools",
+
+  tl_hub_desc: "Photo solver, problem library, exam questions, official channels",
+
+  tl_solver: "Photo solver",
+
+  tl_library: "Library",
+
+  tl_exam: "Exam questions",
+
+  tl_official: "Official channels",
+
+  tl_solver_pick: "Choose a photo of the problem",
+
+  tl_solver_run: "Solve",
+
+  tl_solver_steps: "Solution steps",
+
+  tl_solver_answer: "Answer",
+
+  tl_solver_verified: "Independent check agrees with the answer",
+
+  tl_solver_unverified: "Independent check did not confirm — verify the result yourself",
+
+  tl_solver_nottask: "No solvable problem found in the photo",
+
+  tl_solver_check: "Checking a finished solution is not supported yet",
+
+  tl_solver_big: "The photo must be under 8 MB",
+
+  tl_lib_search: "Search problems or topics",
+
+  tl_lib_empty: "No problems yet",
+
+  tl_lib_answer: "Answer",
+
+  tl_exam_name: "Exam name",
+
+  tl_exam_text: "Text of a question you met in the exam",
+
+  tl_exam_send: "Submit",
+
+  tl_exam_sent: "Submitted — a moderator will review it",
+
+  tl_exam_approved: "Approved questions",
+
+  tl_exam_note: "A human reviews questions before they are published",
+
+  tl_off_check: "Check",
+
+  tl_off_ph: "@username or t.me link",
+
+  tl_off_official: "On the official list",
+
+  tl_off_notlisted: "Not on the official list (this does not mean fraud — be careful)",
+
+  tl_off_invalid: "Invalid username",
+
+  tl_off_list: "Official resources",
   back_to_tests: "Back to tests",
   correct_of: "correct",
 

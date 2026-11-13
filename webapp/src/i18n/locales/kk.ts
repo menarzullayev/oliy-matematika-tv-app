@@ -564,6 +564,66 @@ export const messages: Translations = {
   live_multi_hint: "Барлық дұрыс жауаптарды белгілеңіз",
 
   live_submit_multi: "Жауапты жіберу",
+
+  tl_title: "Құралдар",
+
+  tl_hub_desc: "Фотодан шешім, есептер кітапханасы, емтихан сұрақтары, ресми арналар",
+
+  tl_solver: "Фотодан шешім",
+
+  tl_library: "Кітапхана",
+
+  tl_exam: "Емтихан сұрақтары",
+
+  tl_official: "Ресми арналар",
+
+  tl_solver_pick: "Есеп фотосын таңдаңыз",
+
+  tl_solver_run: "Шешу",
+
+  tl_solver_steps: "Шешім қадамдары",
+
+  tl_solver_answer: "Жауап",
+
+  tl_solver_verified: "Тәуелсіз тексеру жауаппен келіседі",
+
+  tl_solver_unverified: "Тәуелсіз тексеру растамады — нәтижені өзіңіз де тексеріңіз",
+
+  tl_solver_nottask: "Фотода шешілетін есеп табылмады",
+
+  tl_solver_check: "Дайын шешімді тексеру әзірге қолдау таппайды",
+
+  tl_solver_big: "Фото 8 МБ-тан кіші болуы керек",
+
+  tl_lib_search: "Есеп немесе тақырып іздеу",
+
+  tl_lib_empty: "Әзірге есеп жоқ",
+
+  tl_lib_answer: "Жауап",
+
+  tl_exam_name: "Емтихан атауы",
+
+  tl_exam_text: "Емтиханда кездескен сұрақ мәтіні",
+
+  tl_exam_send: "Жіберу",
+
+  tl_exam_sent: "Жіберілді — модератор қарайды",
+
+  tl_exam_approved: "Мақұлданған сұрақтар",
+
+  tl_exam_note: "Жарияланбас бұрын сұрақтарды адам тексереді",
+
+  tl_off_check: "Тексеру",
+
+  tl_off_ph: "@username немесе t.me сілтемесі",
+
+  tl_off_official: "Ресми тізімде",
+
+  tl_off_notlisted: "Ресми тізімде жоқ (бұл алаяқтық дегенді білдірмейді — сақ болыңыз)",
+
+  tl_off_invalid: "Қате username",
+
+  tl_off_list: "Ресми ресурстар",
   back_to_tests: "Тесттерге оралу",
   correct_of: "дұрыс",
 
