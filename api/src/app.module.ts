@@ -12,6 +12,7 @@ import { MaterialsModule } from "./materials/materials.module";
 import { PaymentModule } from "./payment/payment.module";
 import { PricingModule } from "./pricing/pricing.module";
 import { SolverModule } from "./solver/solver.module";
+import { ExamReportsModule } from "./exam-reports/exam-reports.module";
 import { CertificatesModule } from "./certificates/certificates.module";
 import { UserModule } from "./user/user.module";
 import { AdminModule } from "./admin/admin.module";
@@ -36,6 +37,7 @@ import { HealthController } from "./health/health.controller";
     PaymentModule,
     PricingModule,
     SolverModule,
+    ExamReportsModule,
     CertificatesModule,
     UserModule,
     AdminModule,

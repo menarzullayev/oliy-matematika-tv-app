@@ -988,3 +988,21 @@ model SolveLog {
   @@index([userId, createdAt])
   @@map("solve_logs")
 }
+
+// Post-exam questions (F5/DEC-007): nothing is published without human moderation.
+model ExamReport {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  examName   String    @map("exam_name")
+  text       String
+  dedupeKey  String    @map("dedupe_key")
+  status     String    @default("pending") // pending | approved | rejected | taken_down
+  reviewedBy String?   @map("reviewed_by")
+  reviewNote String?   @map("review_note")
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, dedupeKey])
+  @@index([status, createdAt])
+  @@map("exam_reports")
+}
