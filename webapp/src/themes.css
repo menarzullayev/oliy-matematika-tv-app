@@ -353,3 +353,5 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* amber (#d97706) matn: yorug' mavzuda to'q, qorong'i mavzuda och */
 [data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(217, 119, 6)"]:not([style*="background: rgb(217, 119, 6)"]):not([style*="background-color: rgb(217, 119, 6)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #92400e !important; }
 [data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(217, 119, 6)"]:not([style*="background: rgb(217, 119, 6)"]):not([style*="background-color: rgb(217, 119, 6)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #fbbf24 !important; }
+/* oq matnli yashil to'ldirish (So'rov yuborish): qorong'i mavzuda --green ochiq — to'q yashil to'ldirish (oq bilan ≥5:1) */
+[data-style]:not([data-style="dashboard"]) [style*="background: var(--green)"][style*="color: rgb(255, 255, 255)"] { background: #15803d !important; }

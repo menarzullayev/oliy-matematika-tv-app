@@ -46,8 +46,8 @@ function Exam({ lang }: { lang: Lang }) {
           <div style={{ fontSize: 12, color: "var(--muted)" }}>{r.examName}</div>
           <div style={{ whiteSpace: "pre-wrap", fontSize: 14, margin: "4px 0 8px" }}>{r.text}</div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button style={btn("#16a34a")} onClick={() => void act(r.id, "approved")}>{t(lang, "at_approve")}</button>
-            <button style={btn("#ef4444")} onClick={() => void act(r.id, "rejected")}>{t(lang, "at_reject")}</button>
+            <button style={btn("#15803d")} onClick={() => void act(r.id, "approved")}>{t(lang, "at_approve")}</button>
+            <button style={btn("#b91c1c")} onClick={() => void act(r.id, "rejected")}>{t(lang, "at_reject")}</button>
           </div>
         </div>
       ))}
@@ -76,8 +76,8 @@ function Library({ lang }: { lang: Lang }) {
             <ol style={{ paddingLeft: 18, fontSize: 13, margin: "4px 0" }}>{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
             <div style={{ fontWeight: 800, marginBottom: 8 }}>= {r.finalAnswer}</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button style={btn("#16a34a")} onClick={() => void act(r.id, "approved")}>{t(lang, "at_approve")}</button>
-              <button style={btn("#ef4444")} onClick={() => void act(r.id, "rejected")}>{t(lang, "at_reject")}</button>
+              <button style={btn("#15803d")} onClick={() => void act(r.id, "approved")}>{t(lang, "at_approve")}</button>
+              <button style={btn("#b91c1c")} onClick={() => void act(r.id, "rejected")}>{t(lang, "at_reject")}</button>
             </div>
           </div>
         );
@@ -150,7 +150,7 @@ function Pricing({ lang }: { lang: Lang }) {
           <div style={{ fontSize: 13, margin: "4px 0" }}>{r.amount.toLocaleString("ru-RU")} · {r.durationDays ?? "—"} · <b>{r.status}</b></div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {(next[r.status] ?? []).map((s) => (
-              <button key={s} style={btn(s === "retired" ? "#ef4444" : "#2AABEE")} onClick={() => void setStatus(r.code, s)}>{s}</button>
+              <button key={s} style={btn(s === "retired" ? "#b91c1c" : "#1a78ab")} onClick={() => void setStatus(r.code, s)}>{s}</button>
             ))}
           </div>
         </div>
@@ -204,7 +204,7 @@ function Brand({ lang }: { lang: Lang }) {
       {rows?.map((r) => (
         <div key={r.id} style={{ ...card, display: "flex", alignItems: "center", gap: 8, opacity: r.active ? 1 : 0.5 }}>
           <div style={{ flex: 1 }}><b>{r.title}</b> <span style={{ color: "var(--muted)" }}>@{r.handle} · {r.kind}</span></div>
-          <button style={btn(r.active ? "#ef4444" : "#16a34a")} onClick={() => void toggle(r)}>{r.active ? t(lang, "at_deactivate") : t(lang, "at_activate")}</button>
+          <button style={btn(r.active ? "#b91c1c" : "#15803d")} onClick={() => void toggle(r)}>{r.active ? t(lang, "at_deactivate") : t(lang, "at_activate")}</button>
         </div>
       ))}
     </div>
