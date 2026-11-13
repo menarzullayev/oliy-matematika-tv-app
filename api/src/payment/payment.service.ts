@@ -17,12 +17,15 @@ import {
   PaymentProvider,
 } from "./payment.provider";
 import { tierCatalog } from "./tiers";
+import { PricingService } from "../pricing/pricing.service";
 
 interface CreateRequestDto {
   tier: string;
   ext?: string;
   mime?: string;
   base64?: string; // chek rasmi (base64) — ixtiyoriy (keyin yuklash mumkin)
+  planCode?: string; // narx dvigateli tarifi (berilsa narx SERVERda quote'dan olinadi)
+  promoCode?: string;
 }
 
 const MAX_RECEIPT_BYTES = Number(
@@ -37,6 +40,7 @@ export class PaymentService implements OnModuleInit {
     private readonly prisma: PrismaService,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly pricing: PricingService,
   ) {}
 
   /** Boot'da bir marta — deploy paytida allaqachon muddati o'tganlarni darhol tozalaydi. */
@@ -138,31 +142,54 @@ export class PaymentService implements OnModuleInit {
 
   /** To'lov so'rovi yuboradi (chek base64 → StorageProvider). Pending yaratiladi. */
   async createRequest(userId: string, dto: CreateRequestDto) {
-    if (!(PAID_TIERS as readonly string[]).includes(dto.tier)) {
-      throw new BadRequestException("tier: standart | pro bo'lishi kerak");
+    // Chekni OLDINDAN tekshiramiz: xato bo'lsa promo band qilinmaydi / yetim qator qolmaydi.
+    let receipt: Buffer | null = null;
+    if (dto.base64) {
+      receipt = Buffer.from(dto.base64, "base64");
+      if (receipt.length === 0) throw new BadRequestException("Chek bo'sh");
+      if (receipt.length > MAX_RECEIPT_BYTES) {
+        throw new BadRequestException(`Chek juda katta (max ${MAX_RECEIPT_BYTES} bayt)`);
+      }
     }
-    const s = await this.settings();
-    const amount = this.priceFor(dto.tier, s);
+    let tier = dto.tier;
+    let amount = 0;
+    let snapshot: { planCode: string; promoCode: string | null; listPrice: number; durationDays: number | null } | null = null;
+    if (dto.planCode) {
+      // Narx dvigateli: summa va muddat SERVER quote'dan (client summasi hech qachon qabul qilinmaydi).
+      const q = await this.pricing.quoteFor(userId, String(dto.planCode), dto.promoCode, new Date(), true);
+      if (!(PAID_TIERS as readonly string[]).includes(q.tier)) {
+        throw new BadRequestException("Bu tarif pullik tarif emas (standart | pro)");
+      }
+      if (q.finalPrice <= 0) throw new BadRequestException("To'lov summasi 0 bo'lgan tarif so'rovi qabul qilinmaydi");
+      tier = q.tier;
+      amount = q.finalPrice;
+      const promo = q.appliedPromo;
+      if (promo && !(await this.pricing.reservePromo(promo))) {
+        throw new BadRequestException("Promo kod limiti tugagan");
+      }
+      snapshot = { planCode: q.plan, promoCode: promo, listPrice: q.listPrice, durationDays: q.durationDays };
+    } else {
+      if (!(PAID_TIERS as readonly string[]).includes(dto.tier)) {
+        throw new BadRequestException("tier: standart | pro bo'lishi kerak");
+      }
+      const s = await this.settings();
+      amount = this.priceFor(dto.tier, s);
+    }
 
     // Avval yozuv (id kerak — chek storage kalitini yasash uchun).
     const request = await this.prisma.paymentRequest.create({
       data: {
         userId,
-        tier: dto.tier,
+        tier,
         amount,
         method: this.provider.method,
         status: "pending",
+        ...(snapshot ?? {}),
       },
     });
 
-    if (dto.base64) {
-      const buffer = Buffer.from(dto.base64, "base64");
-      if (buffer.length === 0) throw new BadRequestException("Chek bo'sh");
-      if (buffer.length > MAX_RECEIPT_BYTES) {
-        throw new BadRequestException(
-          `Chek juda katta (max ${MAX_RECEIPT_BYTES} bayt)`,
-        );
-      }
+    if (receipt) {
+      const buffer = receipt;
       const ext = (dto.ext ?? "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8);
       const key = join("receipts", `${request.id}${ext ? "." + ext : ""}`);
       await this.storage.put(key, buffer, dto.mime);

@@ -891,6 +891,10 @@ model PaymentRequest {
   receiptStorageKey String?  @map("receipt_storage_key")
   status           String    @default("pending") // pending | approved | rejected
   note             String?   // admin izohi (rad sababi va h.k.)
+  planCode         String?   @map("plan_code") // narx dvigateli tarifi (snapshot)
+  promoCode        String?   @map("promo_code")
+  listPrice        Int?      @map("list_price") // chegirmadan oldingi narx (snapshot)
+  durationDays     Int?      @map("duration_days") // tarif muddati (snapshot) — keyin tarif o'zgarsa ham shu amal qiladi
   reviewedBy       String?   @map("reviewed_by")
   reviewedAt       DateTime? @map("reviewed_at")
   createdAt        DateTime  @default(now()) @map("created_at")

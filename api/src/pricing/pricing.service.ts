@@ -123,10 +123,11 @@ export class PricingService {
   }
 
   /** Narx taklifi (hech narsa yozmaydi). Yaroqsiz promo jimgina e'tiborsiz emas — aniq xabar. */
-  async quoteFor(userId: string, code: string, promoCode?: unknown, now = new Date()) {
+  async quoteFor(userId: string, code: string, promoCode?: unknown, now = new Date(), strictPromo = false) {
     const plan = await this.prisma.pricingPlan.findUnique({ where: { code } });
     if (!plan) throw new NotFoundException("Tarif topilmadi");
-    const bought = await this.prisma.paymentRequest.count({ where: { userId, status: "approved", tier: plan.tier } });
+    // pending ham sanaladi: ko'p so'rov yuborib maxPerUser'ni aylanib o'tib bo'lmasin
+    const bought = await this.prisma.paymentRequest.count({ where: { userId, planCode: plan.code, status: { in: ["pending", "approved"] } } });
     const p = isPurchasable(plan, now, plan.maxPerUser != null ? bought : 0);
     if (!p.ok) throw new BadRequestException(`Tarif sotuvda emas: ${p.reason}`);
     const promos: Promo[] = [];
@@ -139,9 +140,29 @@ export class PricingService {
         (pr.expiresAt && pr.expiresAt <= now) ||
         (pr.maxUses != null && pr.usedCount >= pr.maxUses) ||
         (pr.planCode && pr.planCode !== plan.code);
+      if (bad && strictPromo) throw new BadRequestException("Promo kod yaroqsiz");
       if (bad) promoNote = "Promo kod yaroqsiz";
       else promos.push({ code: pr.code, percentOff: pr.percentOff, amountOff: pr.amountOff });
     }
-    return { plan: plan.code, ...quote(plan, promos), promoNote };
+    return { plan: plan.code, ...quote(plan, promos), promoNote, durationDays: plan.durationDays, tier: plan.tier };
+  }
+
+  /**
+   * Promo ishlatilishini band qiladi (checkout paytida). SQLite tranzaksiyasi ketma-ket bajariladi,
+   * shuning uchun tekshiruv + increment bo'linmas. Limit tugagan bo'lsa false.
+   */
+  async reservePromo(code: string, now = new Date()): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const pr = await tx.pricingPromo.findUnique({ where: { code } });
+      if (!pr || !pr.active || (pr.expiresAt && pr.expiresAt <= now)) return false;
+      if (pr.maxUses != null && pr.usedCount >= pr.maxUses) return false;
+      await tx.pricingPromo.update({ where: { code }, data: { usedCount: { increment: 1 } } });
+      return true;
+    });
+  }
+
+  /** To'lov rad etilganda promo'ni qaytaradi (0 dan pastga tushmaydi). */
+  async releasePromo(code: string): Promise<void> {
+    await this.prisma.pricingPromo.updateMany({ where: { code, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
   }
 }

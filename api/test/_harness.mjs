@@ -94,6 +94,9 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
       JWT_ACCESS_TTL: "3600",
       JWT_REFRESH_TTL: "2592000",
       NODE_ENV: "test",
+      // test-only: production defaults (5 payment POST/min, 60 req/min) stay unchanged unless overridden
+      PAYMENT_THROTTLE_LIMIT: process.env.PAYMENT_THROTTLE_LIMIT ?? "1000",
+      THROTTLE_LIMIT: process.env.THROTTLE_LIMIT ?? "1000",
       BOT_MODE: "polling",
       CORS_ORIGINS: "",
       ROOT_TELEGRAM_IDS: "",

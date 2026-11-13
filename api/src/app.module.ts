@@ -26,7 +26,7 @@ import { HealthController } from "./health/health.controller";
     // Global rate-limit [ADR-0030]: default 60 so'rov/daqiqa har IP.
     // Nozik endpoint'lar (auth/login, payment) o'z `@Throttle` bilan qattiqroq.
     ThrottlerModule.forRoot([
-      { name: "default", ttl: seconds(60), limit: 60 },
+      { name: "default", ttl: seconds(60), limit: Number(process.env.THROTTLE_LIMIT) || 60 },
     ]),
     PrismaModule,
     RedisModule,

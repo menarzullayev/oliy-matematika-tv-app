@@ -9,5 +9,6 @@ import { PricingController, PricingAdminController } from "./pricing.controller"
   imports: [JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" })],
   providers: [PricingService, JwtGuard, RolesGuard],
   controllers: [PricingController, PricingAdminController],
+  exports: [PricingService],
 })
 export class PricingModule {}

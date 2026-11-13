@@ -5,6 +5,8 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { computeExpiry } from "./subscription";
+import { extendExpiry } from "../pricing/pricing";
+import { PricingService } from "../pricing/pricing.service";
 
 interface ReviewDto {
   status: "approved" | "rejected";
@@ -21,7 +23,10 @@ interface SettingsDto {
 
 @Injectable()
 export class PaymentAdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pricing: PricingService,
+  ) {}
 
   /** Barcha to'lov so'rovlari (filtr: status). */
   async listRequests(status?: string) {
@@ -62,8 +67,10 @@ export class PaymentAdminService {
       throw new BadRequestException("So'rov allaqachon ko'rib chiqilgan");
     }
 
-    const updated = await this.prisma.paymentRequest.update({
-      where: { id },
+    // Atomik holat o'tishi: ikki admin bir vaqtda tasdiqlasa obuna IKKI marta uzaytirilmasin
+    // (oldingi update() holatni qayta tekshirmasdi).
+    const flipped = await this.prisma.paymentRequest.updateMany({
+      where: { id, status: "pending" },
       data: {
         status: dto.status,
         note: dto.note ?? null,
@@ -71,8 +78,11 @@ export class PaymentAdminService {
         reviewedAt: new Date(),
       },
     });
+    if (flipped.count !== 1) throw new BadRequestException("So'rov allaqachon ko'rib chiqilgan");
+    const updated = { id, status: dto.status };
 
     if (dto.status !== "approved") {
+      if (request.promoCode) await this.pricing.releasePromo(request.promoCode); // rad etilgan to'lov promo'ni egallamaydi
       return { id: updated.id, status: updated.status };
     }
 
@@ -89,7 +99,11 @@ export class PaymentAdminService {
     const currentExpiry = existing?.expiresAt
       ? existing.expiresAt.getTime()
       : null;
-    const expiresAt = new Date(computeExpiry(request.tier, now, currentExpiry));
+    // Narx dvigateli so'rovi: muddat so'rov paytidagi SNAPSHOT'dan (tarif keyin o'zgarsa ham).
+    const expiresAt =
+      request.planCode && request.durationDays
+        ? extendExpiry(currentExpiry === null ? null : new Date(currentExpiry), new Date(now), request.durationDays)
+        : new Date(computeExpiry(request.tier, now, currentExpiry));
 
     let subscriptionId: string;
     if (existing) {

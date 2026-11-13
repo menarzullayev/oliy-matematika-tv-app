@@ -24,7 +24,7 @@ export class PaymentController {
   }
 
   // To'lov so'rovi anti-spam [ADR-0030]: 5 so'rov/daqiqa.
-  @Throttle({ default: { limit: 5, ttl: seconds(60) } })
+  @Throttle({ default: { limit: Number(process.env.PAYMENT_THROTTLE_LIMIT) || 5, ttl: seconds(60) } })
   @Post("requests")
   create(
     @Req() req: { user: { sub: string } },
