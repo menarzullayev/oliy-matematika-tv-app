@@ -1023,3 +1023,15 @@ model LibraryProblem {
   @@index([status, topic])
   @@map("library_problems")
 }
+
+// Brand protection (F9): official channel/group/bot list for user-side verification.
+model BrandAsset {
+  id        String   @id @default(uuid())
+  kind      String // channel | group | bot
+  handle    String   @unique // normalized, lower-case, no @
+  title     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("brand_assets")
+}
