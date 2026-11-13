@@ -4,6 +4,7 @@ import { getAttemptReview } from "../api";
 import type { ReviewTopicAgg } from "../types";
 import { Icon } from "../icons";
 import { t } from "../i18n";
+import { RaschCard } from "./RaschCard";
 import type { Lang } from "../i18n";
 import type { FinishResult } from "../types";
 
@@ -408,6 +409,7 @@ export function TestResult({
         )}
 
         {/* [T33] Ulashish — soxtalashtirib bo'lmaydigan server-karta */}
+        {!isPractice && <RaschCard lang={lang} attemptId={result.attemptId} />}
         {!isPractice && onShare && (
           <button
             onClick={onShare}

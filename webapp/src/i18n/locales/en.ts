@@ -561,6 +561,14 @@ export const messages: Translations = {
 
   live_submit_multi: "Submit answer",
 
+  rc_title: "National certificate score (Rasch)",
+
+  rc_unreliable: "Not enough data to compute a score yet — plain percentage",
+
+  rc_next: "Next grade",
+
+  rc_unofficial: "Grade bands are approximate and not confirmed by an official source.",
+
   at_title: "Moderation and plans",
 
   at_sub: "Exam questions, library, plans, official resources",

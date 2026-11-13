@@ -1,3 +1,4 @@
+import { ClaudeCliSolverProvider } from "./claude-cli.provider";
 import { type RawSolution, type Solution, type SolveInput, type SolverProvider, SolverUnavailableError, type Triage } from "./solver";
 
 /** Standart: yoqilmagan. Haqiqiy LLM provayder (kalit kerak) ataylab ulanmagan. */
@@ -20,5 +21,8 @@ export class MockSolverProvider implements SolverProvider {
 }
 
 export function providerFromEnv(): SolverProvider {
-  return process.env.SOLVER_PROVIDER === "mock" ? new MockSolverProvider() : new DisabledSolverProvider();
+  // Faqat aniq opt-in: standart — o'chiq. "claude-cli" haqiqiy model chaqiradi (xarajat; rasmlar mashinadan chiqadi).
+  if (process.env.SOLVER_PROVIDER === "mock") return new MockSolverProvider();
+  if (process.env.SOLVER_PROVIDER === "claude-cli") return new ClaudeCliSolverProvider();
+  return new DisabledSolverProvider();
 }
