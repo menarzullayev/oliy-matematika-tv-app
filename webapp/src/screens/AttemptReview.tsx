@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MathText } from "../MathText";
 import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
@@ -266,7 +267,7 @@ export function AttemptReview({
                     >
                       {q.order}
                     </span>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{q.content}</div>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}><MathText text={q.content} /></div>
                     <Icon name={state === "ok" ? "checkCircle" : state === "bad" ? "xCircle" : "help"} color={accent} size={19} />
                   </div>
                   {q.skipped ? (
@@ -274,11 +275,11 @@ export function AttemptReview({
                   ) : (
                     <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                       <div style={{ fontSize: 12, color: state === "bad" ? BAD : "var(--muted)" }}>
-                        {t(lang, "your_answer")}: {q.yourText}
+                        {t(lang, "your_answer")}: <MathText text={q.yourText} />
                       </div>
                       {state === "bad" && (
                         <div style={{ fontSize: 12, color: GOOD }}>
-                          {t(lang, "correct")}: {q.correctText}
+                          {t(lang, "correct")}: <MathText text={q.correctText} />
                         </div>
                       )}
                     </div>
@@ -296,7 +297,7 @@ export function AttemptReview({
                         lineHeight: 1.55,
                       }}
                     >
-                      💡 {q.explanation}
+                      💡 <MathText text={q.explanation} />
                     </div>
                   )}
                 </div>

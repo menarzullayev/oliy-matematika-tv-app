@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { MathText } from "../MathText";
 import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
@@ -340,7 +341,7 @@ export function LivePlay({
           {boardPanel(true)}
 
           {/* Savol */}
-          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}>{q.content}</div>
+          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}><MathText text={q.content} /></div>
 
           {isMulti && !answered && (
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", marginBottom: 8 }}>
@@ -401,7 +402,7 @@ export function LivePlay({
                   fontSize: 14,
                 }}
               >
-                <span style={{ flex: 1 }}>{o.text}</span>
+                <span style={{ flex: 1 }}><MathText text={o.text} /></span>
                 <span style={{ fontWeight: 800 }}>{mark}</span>
               </button>
             );

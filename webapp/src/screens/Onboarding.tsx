@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MathText } from "../MathText";
 import type { UserDto } from "@malakapro/shared";
 import { t, LANGS, LANG_META, type Lang } from "../i18n";
 import { haptic, getSafeAreaInsets, getTelegram } from "../telegram";
@@ -796,7 +797,7 @@ export default function Onboarding({
                     animation: reduceMotion ? undefined : "mpRise .4s ease .14s both",
                   }}
                 >
-                  <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12, lineHeight: 1.42, color: "var(--text)" }}>{sampleQ.content}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12, lineHeight: 1.42, color: "var(--text)" }}><MathText text={sampleQ.content} /></div>
                   {sampleQ.options.map((o) => {
                     const picked = samplePicked === o.id;
                     let bg = "var(--surface-2)";
@@ -839,7 +840,7 @@ export default function Onboarding({
                           transition: "background .18s ease, border-color .18s ease, color .18s ease",
                         }}
                       >
-                        <span>{o.text}</span>
+                        <span><MathText text={o.text} /></span>
                         {picked && sampleCorrect != null && <b>{sampleCorrect ? "✓" : "✗"}</b>}
                       </button>
                     );

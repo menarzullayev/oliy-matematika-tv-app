@@ -77,3 +77,23 @@ export type PracticeKind = (typeof PRACTICE_KINDS)[number];
 export function isPracticeKind(kind: string | null | undefined): boolean {
   return (PRACTICE_KINDS as readonly string[]).includes(kind ?? "");
 }
+
+// ───────────── Matematik matn (LaTeX) ajratish — REQ-010 / DEF-007 ─────────────
+/** Matnni oddiy bo'laklar va formulalar (`\( ... \)` inline, `\[ ... \]` display) ga ajratadi. */
+export type MathSeg = { kind: "text"; value: string } | { kind: "math"; value: string; display: boolean };
+
+export function splitMath(input: string): MathSeg[] {
+  const out: MathSeg[] = [];
+  if (typeof input !== "string" || input === "") return out;
+  const re = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(input)) !== null) {
+    if (m.index > last) out.push({ kind: "text", value: input.slice(last, m.index) });
+    const display = m[2] !== undefined;
+    out.push({ kind: "math", value: (display ? m[2] : m[1]).trim(), display });
+    last = m.index + m[0].length;
+  }
+  if (last < input.length) out.push({ kind: "text", value: input.slice(last) });
+  return out;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MathText } from "../MathText";
 import { isPracticeKind } from "@malakapro/shared";
 import type { CSSProperties } from "react";
 import { Icon } from "../icons";
@@ -452,7 +453,7 @@ export function TestRun({
             key={i}
             style={{ fontSize: 19, fontWeight: 750, lineHeight: 1.4, marginBottom: 18, animation: "mpRise .3s ease both" }}
           >
-            {q?.content}
+            <MathText text={q?.content} />
           </div>
 
           {/* Variantlar */}
@@ -566,7 +567,7 @@ export function TestRun({
                     textDecoration: eliminated ? "line-through" : "none",
                   }}
                 >
-                  {o.text}
+                  <MathText text={o.text} />
                 </span>
                 <span style={{ fontSize: 17, flex: "none", fontWeight: 800 }}>{mark}</span>
               </button>
@@ -676,7 +677,7 @@ export function TestRun({
               <div style={{ fontSize: 11, fontWeight: 800, color: "var(--brand)", textTransform: "uppercase", letterSpacing: ".04em" }}>
                 💡 {t(lang, "expl_hdr")}
               </div>
-              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55, marginTop: 6 }}>{rec!.expl}</div>
+              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55, marginTop: 6 }}><MathText text={rec!.expl} /></div>
             </div>
           )}
         </div>

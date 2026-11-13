@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { MathText } from "../MathText";
 import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
@@ -451,7 +452,7 @@ export function DuelPlay({
           <TimerBar i={i} active={!answered} lang={lang} />
 
           {/* Savol */}
-          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}>{q.content}</div>
+          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}><MathText text={q.content} /></div>
 
           {/* Variantlar */}
           {q.options.map((o) => {
@@ -504,7 +505,7 @@ export function DuelPlay({
                   fontSize: 14,
                 }}
               >
-                <span style={{ flex: 1 }}>{o.text}</span>
+                <span style={{ flex: 1 }}><MathText text={o.text} /></span>
                 <span style={{ fontWeight: 800 }}>{mark}</span>
               </button>
             );
@@ -542,7 +543,7 @@ export function DuelPlay({
           {answered && explanation && (
             <div style={{ marginTop: 12, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 13, padding: "12px 13px", display: "flex", gap: 9, alignItems: "flex-start", boxShadow: "var(--shadow)" }}>
               <span style={{ fontSize: 15, flex: "none" }}>💡</span>
-              <span style={{ flex: 1, fontSize: 12.5, color: "var(--text)", lineHeight: 1.5 }}>{explanation}</span>
+              <span style={{ flex: 1, fontSize: 12.5, color: "var(--text)", lineHeight: 1.5 }}><MathText text={explanation} /></span>
             </div>
           )}
           {bothDone && (

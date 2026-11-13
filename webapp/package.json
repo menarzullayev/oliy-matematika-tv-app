@@ -13,12 +13,14 @@
   },
   "dependencies": {
     "@malakapro/shared": "workspace:*",
+    "katex": "0.16.11",
     "pdfjs-dist": "^6.1.200",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
+    "@types/katex": "0.16.7",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
