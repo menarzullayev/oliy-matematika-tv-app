@@ -108,6 +108,8 @@ test("/start: foyda matni + asosiy tugma + 4 ta MAVJUD bo'lim tugmasi (2 qatorda
   const t = String(calls[0].payload.text);
   assert.ok(t.startsWith("Salom, <b>u</b>!") && t.includes("Milliy sertifikat") && t.includes("yechim"));
   assert.ok(!/DTM/.test(t), "mavjud bo'lmagan DTM bo'limi va'da qilinmasin");
+  assert.ok(!t.includes("Assalomu alaykum"), "ism bilan salom ikki marta chiqmasin");
+  assert.ok(buildStartReply("", WEB).text.startsWith("Assalomu alaykum!"), "ismsiz — oddiy salom");
 });
 
 test("/start ref: HAR tugmada ref saqlanadi (qaysi tugma bosilsa ham taklif yo'qolmasin)", async () => {

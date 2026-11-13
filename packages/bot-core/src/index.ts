@@ -31,11 +31,12 @@ export const OPEN_LABEL = `🚀 ${BRAND}'ni ochish`;
 export const BENEFITS = `• Milliy sertifikat uslubidagi matematika testlari
 • Har savolga to'liq yechim va tushuntirish
 • Natijangiz, takrorlash va sertifikat`;
-export const WELCOME_TEXT = `Assalomu alaykum! <b>${BRAND}</b> — matematika va Milliy sertifikatga tayyorgarlik.
+export const WELCOME_BODY = `<b>${BRAND}</b> — matematika va Milliy sertifikatga tayyorgarlik.
 
 ${BENEFITS}
 
 Qayerdan boshlaymiz? 👇`;
+export const WELCOME_TEXT = `Assalomu alaykum! ${WELCOME_BODY}`;
 export const REFERRAL_TEXT = `🎁 Do'stingiz sizni <b>${BRAND}</b>'ga taklif qildi!
 
 ${BENEFITS}
@@ -111,7 +112,7 @@ export function buildStartReply(payload: string, webAppUrl: string, name?: strin
     return { text: TARGET_TEXT, label: START_TARGETS[target], url: appUrlWith(webAppUrl, target), extra: [] };
   }
   return {
-    text: hello + WELCOME_TEXT,
+    text: hello ? hello + WELCOME_BODY : WELCOME_TEXT, // ism bo'lsa salom bitta
     label: OPEN_LABEL,
     url: webAppUrl,
     extra: SECTION_BUTTONS.map(([t, label]) => ({ label, url: appUrlWith(webAppUrl, t) })),
