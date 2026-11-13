@@ -6,7 +6,7 @@
     "start": "node dist/main.js",
     "dev": "nest start --watch",
     "lint": "echo \"(api) lint skip\"",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "seed": "node prisma/seed.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",

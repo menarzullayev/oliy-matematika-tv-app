@@ -57,12 +57,28 @@ export function prerequisitesMissing() {
   return null;
 }
 
+import { createServer } from "node:net";
+
+async function freePort(preferred) {
+  const tryListen = (p) =>
+    new Promise((res) => {
+      const srv = createServer();
+      srv.once("error", () => res(null));
+      srv.listen(p, "127.0.0.1", () => {
+        const actual = srv.address().port;
+        srv.close(() => res(actual));
+      });
+    });
+  return (await tryListen(preferred)) ?? (await tryListen(0)) ?? preferred;
+}
+
 /**
  * Serverni ko'taradi. Qaytaradi: { BASE, prisma, stop() }.
  * `stop()` — serverni o'ldiradi va temp DB fayllarini tozalaydi (finally'da chaqiring).
  */
 export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
-  const port = portBase + (process.pid % 900);
+  // Free port from the OS: fixed `portBase + pid % 900` collided between parallel test files (flaky).
+  const port = await freePort(portBase + (process.pid % 900));
   const dbFile = `${tag}-${process.pid}.db`;
   const tmpDb = join(apiDir, "prisma", dbFile);
   copyFileSync(SEED_DB, tmpDb);
