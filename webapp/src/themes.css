@@ -53,9 +53,9 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* ───────── 2. FLAT — soyasiz, toza ranglar ───────── */
 [data-style="flat"] {
   --st-r: 6px; --st-r-sm: 4px; --st-bw: 0px;
-  --canvas: #ecf0f1; --text: #1f2d3a; --muted: #566573; --faint: #7f8c8d;
+  --canvas: #ecf0f1; --text: #1f2d3a; --muted: #566573; --faint: #66767a;
   --surface: #ffffff; --surface-2: #e3e8ea; --surface-3: #f4f6f7; --border: transparent; --border-2: transparent;
-  --brand: #1f6fa8; --brand-d: #175a8a; --live: #c0392b; --brand-cta: #175a8a;
+  --brand: #1a6396; --brand-d: #134e75; --live: #c0392b; --brand-cta: #134e75;
   --shadow: none; --shadow-lg: none; --header-bg: #ecf0f1; --nav-bg: #ffffff;
   --correct-bg: #d5f5e3; --wrong-bg: #fadbd8; --green-d: #166534;
   --page-bg: #ecf0f1;
@@ -63,7 +63,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 [data-style="flat"][data-theme="dark"] {
   --canvas: #1a252f; --text: #ecf0f1; --muted: #aab7b8; --faint: #9aa6b1;
   --surface: #22313f; --surface-2: #2c3e50; --surface-3: #1f2d3a; --border: transparent;
-  --brand: #5dade2; --brand-d: #85c1e9; --live: #c0392b; --header-bg: #1a252f; --nav-bg: #1a252f;
+  --brand: #7cc0ec; --brand-d: #a3d3f2; --live: #c0392b; --header-bg: #1a252f; --nav-bg: #1a252f;
   --correct-bg: #14442b; --wrong-bg: #4a1f1b; --green-d: #58d68d;
   --page-bg: #1a252f;
 }
@@ -71,7 +71,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* ───────── 3. MATERIAL — balandlik va soyalar (MD3 tonal) ───────── */
 [data-style="material"] {
   --st-r: 14px; --st-r-sm: 8px; --st-bw: 0px;
-  --canvas: #fef7ff; --text: #1d1b20; --muted: #49454f; --faint: #79747e;
+  --canvas: #fef7ff; --text: #1d1b20; --muted: #49454f; --faint: #6b6672;
   --surface: #ffffff; --surface-2: #f3edf7; --surface-3: #f7f2fa; --border: transparent; --border-2: transparent;
   --brand: #6750a4; --brand-d: #4f378b; --live: #b3261e; --brand-cta: #4f378b;
   --shadow: 0 1px 3px 1px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); --shadow-lg: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
@@ -132,7 +132,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 [data-style="terminal"] {
   --font: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
   --st-r: 0px; --st-r-sm: 0px; --st-bw: 1px;
-  --canvas: #f3efe0; --text: #14301a; --muted: #3f5f45; --faint: #62806a;
+  --canvas: #f3efe0; --text: #14301a; --muted: #3f5f45; --faint: #4f6e58;
   --surface: #fbf8ea; --surface-2: #e7e2cd; --surface-3: #f7f3e2; --border: #14301a; --border-2: #b9b49c;
   --brand: #0b6b2a; --brand-d: #07501f; --live: #0b6b2a; --brand-cta: #07501f;
   --shadow: none; --shadow-lg: 0 0 0 1px #14301a; --header-bg: #f3efe0; --nav-bg: #fbf8ea;
@@ -246,7 +246,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --st-r: 12px; --st-r-sm: 8px; --st-bw: 1px;
   --canvas: #c6c9ce; --text: #1b1f24; --muted: #444a52; --faint: #5f666f;
   --surface: #eceef1; --surface-2: #d9dce1; --surface-3: #f3f4f6; --border: #8b9098; --border-2: #a9aeb6;
-  --brand: #0a58b3; --brand-d: #07428a; --live: #a61b1b; --brand-cta: #07428a;
+  --brand: #084a99; --brand-d: #063a78; --live: #a61b1b; --brand-cta: #063a78;
   --shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.12), 0 2px 5px rgba(0,0,0,.35);
   --shadow-lg: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 20px rgba(0,0,0,.45);
   --header-bg: #d4d7dc; --nav-bg: #eceef1;
@@ -254,7 +254,7 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
   --page-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0, rgba(255,255,255,.07) 1px, transparent 1px, transparent 3px), linear-gradient(180deg, #d2d5da, #bfc3c9);
 }
 [data-style="skeu"][data-theme="dark"] {
-  --canvas: #2a2d32; --text: #f0f2f5; --muted: #c3c8d0; --faint: #959ca7;
+  --canvas: #2a2d32; --text: #f0f2f5; --muted: #c3c8d0; --faint: #aab1bc;
   --surface: #3b3f46; --surface-2: #32353b; --surface-3: #43474f; --border: #15171a; --border-2: #23262a;
   --brand: #7fb5ff; --brand-d: #a8cdff; --live: #a61b1b;
   --shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.55);
@@ -296,3 +296,46 @@ button { transition: transform .12s ease, box-shadow .12s ease, background-color
 /* Pastki nav: faol yorliq matni qattiq yozilgan kategoriya ranglarida (qizil/binafsha) — har uslub foni bilan AA
    bermaydi; ikonka va indikator rangini saqlab, yorliq matni uslub matn rangida. */
 [data-style]:not([data-style="dashboard"]) .mp-nav-label[data-active="true"] { color: var(--text) !important; }
+
+/* Yorug' mavzu: qattiq yozilgan kategoriya aksent MATN ranglari (chip/badge) to'q AA variantlariga.
+   Rangli foni bor (soft tint) chiplar ham shu bilan o'qiladi; to'q rangli to'ldirilgan elementlarga tegilmaydi.
+   Dashboard o'zgarishsiz. Qorong'i mavzuda kerak emas (audit 0 regressiya). */
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(219, 39, 119)"]:not([style*="background: rgb(219, 39, 119)"]):not([style*="background-color: rgb(219, 39, 119)"]):not([style*="gradient"]) { color: #9d174d !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(124, 58, 237)"]:not([style*="background: rgb(124, 58, 237)"]):not([style*="background-color: rgb(124, 58, 237)"]):not([style*="gradient"]) { color: #5b21b6 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(147, 51, 234)"]:not([style*="background: rgb(147, 51, 234)"]):not([style*="background-color: rgb(147, 51, 234)"]):not([style*="gradient"]) { color: #6b21a8 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(5, 150, 105)"]:not([style*="background: rgb(5, 150, 105)"]):not([style*="background-color: rgb(5, 150, 105)"]):not([style*="gradient"]) { color: #065f46 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(139, 92, 246)"]:not([style*="background: rgb(139, 92, 246)"]):not([style*="background-color: rgb(139, 92, 246)"]):not([style*="gradient"]) { color: #5b21b6 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(245, 158, 11)"]:not([style*="background: rgb(245, 158, 11)"]):not([style*="background-color: rgb(245, 158, 11)"]):not([style*="gradient"]) { color: #92400e !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(100, 116, 139)"]:not([style*="background: rgb(100, 116, 139)"]):not([style*="background-color: rgb(100, 116, 139)"]):not([style*="gradient"]) { color: #475569 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(34, 197, 94)"]:not([style*="background: rgb(34, 197, 94)"]):not([style*="background-color: rgb(34, 197, 94)"]):not([style*="gradient"]) { color: #166534 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(20, 184, 166)"]:not([style*="background: rgb(20, 184, 166)"]):not([style*="background-color: rgb(20, 184, 166)"]):not([style*="gradient"]) { color: #0f766e !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(236, 72, 153)"]:not([style*="background: rgb(236, 72, 153)"]):not([style*="background-color: rgb(236, 72, 153)"]):not([style*="gradient"]) { color: #9d174d !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(239, 68, 68)"]:not([style*="background: rgb(239, 68, 68)"]):not([style*="background-color: rgb(239, 68, 68)"]):not([style*="gradient"]) { color: #b91c1c !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(99, 102, 241)"]:not([style*="background: rgb(99, 102, 241)"]):not([style*="background-color: rgb(99, 102, 241)"]):not([style*="gradient"]) { color: #4338ca !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(14, 165, 233)"]:not([style*="background: rgb(14, 165, 233)"]):not([style*="background-color: rgb(14, 165, 233)"]):not([style*="gradient"]) { color: #0369a1 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(168, 85, 247)"]:not([style*="background: rgb(168, 85, 247)"]):not([style*="background-color: rgb(168, 85, 247)"]):not([style*="gradient"]) { color: #7e22ce !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(59, 130, 246)"]:not([style*="background: rgb(59, 130, 246)"]):not([style*="background-color: rgb(59, 130, 246)"]):not([style*="gradient"]) { color: #1d4ed8 !important; }
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(16, 185, 129)"]:not([style*="background: rgb(16, 185, 129)"]):not([style*="background-color: rgb(16, 185, 129)"]):not([style*="gradient"]) { color: #047857 !important; }
+
+/* Yorug' mavzu: kategoriya tokenlari matn sifatida ham (chip/tab), oq matnli to'ldirish sifatida ham ishlatiladi —
+   ikkalasida AA uchun to'qroq variantlar. Qorong'i mavzu va dashboard o'zgarishsiz. */
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) {
+  --test: #1a78ab; --sim: #6d28d9; --course: #15803d; --material: #0f766e; --cert: #047857; --premium: #7c2d12; --gold: #7c2d12; --duel: #4338ca;
+}
+
+/* qizil matn hard-coded OQ pill/chip ustida (LIVE, Qatnashish): qorong'i uslublarda ham to'q qizil */
+[data-style]:not([data-style="dashboard"]) [style*="color: rgb(239, 68, 68)"][style*="background: rgb(255, 255, 255)"] { color: #b91c1c !important; }
+/* amber-jigarrang tintli chip matni (Reyting): yorug' uslublarda to'qroq */
+[data-style]:not([data-style="dashboard"]):not([data-theme="dark"]) [style*="color: rgb(180, 83, 9)"]:not([style*="background: rgb(180, 83, 9)"]) { color: #7c2d12 !important; }
+
+/* Qorong'i mavzu: yorug' mavzu uchun yozilgan to'q kategoriya matn ranglari (chip) qorong'i tintda o'qilmaydi -> och variantlar. */
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(219, 39, 119)"]:not([style*="background: rgb(219, 39, 119)"]):not([style*="background-color: rgb(219, 39, 119)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #f9a8d4 !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(124, 58, 237)"]:not([style*="background: rgb(124, 58, 237)"]):not([style*="background-color: rgb(124, 58, 237)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #c4b5fd !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(147, 51, 234)"]:not([style*="background: rgb(147, 51, 234)"]):not([style*="background-color: rgb(147, 51, 234)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #d8b4fe !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(5, 150, 105)"]:not([style*="background: rgb(5, 150, 105)"]):not([style*="background-color: rgb(5, 150, 105)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #6ee7b7 !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(180, 83, 9)"]:not([style*="background: rgb(180, 83, 9)"]):not([style*="background-color: rgb(180, 83, 9)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #fbbf24 !important; }
+
+/* qorong'i mavzu: yana ikki qattiq yozilgan chip matn rangi (pro / free) */
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(139, 92, 246)"]:not([style*="background: rgb(139, 92, 246)"]):not([style*="background-color: rgb(139, 92, 246)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #c4b5fd !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(100, 116, 139)"]:not([style*="background: rgb(100, 116, 139)"]):not([style*="background-color: rgb(100, 116, 139)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #cbd5e1 !important; }
+[data-style]:not([data-style="dashboard"])[data-theme="dark"] [style*="color: rgb(236, 72, 153)"]:not([style*="background: rgb(236, 72, 153)"]):not([style*="background-color: rgb(236, 72, 153)"]):not([style*="gradient"]):not([style*="background: rgb(255, 255, 255)"]) { color: #f9a8d4 !important; }
