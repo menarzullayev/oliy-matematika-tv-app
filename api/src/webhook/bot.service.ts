@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
-import { Bot, InlineKeyboard } from "grammy";
+import { Bot } from "grammy";
+import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 import type { Update } from "grammy/types";
 import { logger } from "../common/logger";
 
@@ -13,7 +14,7 @@ import { logger } from "../common/logger";
  *  — `webhook`: API `POST /webhook/:secret` orqali Telegram update'larини qabul qiladi
  *    va shu yerdagi grammY bot'ga `handleUpdate` bilan uzatadi.
  *
- * Handler'lar `bot/src/index.ts` bilan bir xil (/start → Mini App tugmasi).
+ * Handler'lar `@malakapro/bot-core` da (polling `bot/` bilan YAGONA manba — DEF-030).
  */
 @Injectable()
 export class BotService implements OnModuleInit {
@@ -34,13 +35,8 @@ export class BotService implements OnModuleInit {
     }
     const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
     const bot = new Bot(token);
-    bot.command("start", async (ctx) => {
-      const kb = new InlineKeyboard().webApp("🚀 Oliy Matematika TV'ni ochish", webAppUrl);
-      await ctx.reply(
-        "Assalomu alaykum! <b>Oliy Matematika TV</b> — matematika va Milliy sertifikatga tayyorgarlik.\n\nMini App'ni ochish uchun tugmani bosing 👇",
-        { parse_mode: "HTML", reply_markup: kb },
-      );
-    });
+    // DEF-030: polling (`bot/`) bilan YAGONA handler manbasi — referral, chuqur havolalar, admin media.
+    registerHandlers(bot, { webAppUrl, adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS) });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).
     await bot.init().catch((err: Error) => logger.warn("bot_init_failed", { message: err.message }));

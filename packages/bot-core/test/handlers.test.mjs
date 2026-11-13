@@ -1,0 +1,75 @@
+/** bot-core: handler'lar Telegram'siz — grammy transformer chiquvchi chaqiruvlarni ushlaydi (DEF-030). */
+import { test } from "node:test";
+import assert from "node:assert";
+import { Bot } from "grammy";
+import { buildStartReply, isRefPayload, registerHandlers, parseAdminIds, START_TARGETS } from "../dist/index.js";
+
+const WEB = "https://math.example.uz/";
+const INFO = { id: 1, is_bot: true, first_name: "t", username: "tbot", can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false, can_connect_to_business: false, has_main_web_app: false, has_topics_enabled: false, allows_users_to_create_topics: false };
+
+function make(adminIds = ["7"]) {
+  const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+  const calls = [];
+  bot.api.config.use(async (_prev, method, payload) => {
+    calls.push({ method, payload });
+    return { ok: true, result: { message_id: 1, date: 1, chat: { id: 5, type: "private" } } };
+  });
+  registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(adminIds) });
+  return { bot, calls };
+}
+const upd = (extra, from = 5) => ({ update_id: 1, message: { message_id: 1, date: 1, chat: { id: from, type: "private" }, from: { id: from, is_bot: false, first_name: "u" }, ...extra } });
+const cmd = (text) => upd({ text, entities: [{ type: "bot_command", offset: 0, length: 6 }] });
+const kbUrl = (c) => c.payload.reply_markup.inline_keyboard[0][0].web_app.url;
+
+test("buildStartReply: oddiy / ref / target / noma'lum payload", () => {
+  assert.equal(buildStartReply("", WEB).url, WEB);
+  assert.equal(buildStartReply("ref_abc123", WEB).url, `${WEB}?ref=ref_abc123`);
+  assert.equal(buildStartReply("tests", WEB).url, `${WEB}?p=tests`);
+  assert.equal(buildStartReply("tests", WEB).label, START_TARGETS.tests);
+  assert.equal(buildStartReply("hack", WEB).url, WEB, "noma'lum target ro'yxatdan tashqari — oddiy start");
+  assert.equal(buildStartReply("constructor", WEB).url, WEB, "prototip kalitlari target emas");
+});
+
+test("isRefPayload: faqat xavfsiz belgilar va uzunlik", () => {
+  assert.ok(isRefPayload("ref_abc-123_X"));
+  for (const bad of ["ref_", "ref", "ref_a b", "ref_<script>", "ref_" + "a".repeat(60), "REF_abc", "xref_abc", "ref_a/b", "ref_a?x=1"]) assert.equal(isRefPayload(bad), false, bad);
+  // yaroqsiz ref payload — ref parametri URL'ga TUSHMAYDI
+  assert.equal(buildStartReply("ref_a?x=1&evil=1", WEB).url, WEB);
+});
+
+test("WEBHOOK/POLLING YAGONA: /start ref_<id> -> tugma URL'da ?ref= (DEF-030 regressiyasi)", async () => {
+  const { bot, calls } = make();
+  await bot.handleUpdate(cmd("/start ref_u42"));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, "sendMessage");
+  assert.equal(kbUrl(calls[0]), `${WEB}?ref=ref_u42`);
+  assert.ok(String(calls[0].payload.text).includes("taklif qildi"));
+});
+
+test("/start va /start tests ishlaydi", async () => {
+  const { bot, calls } = make();
+  await bot.handleUpdate(cmd("/start"));
+  await bot.handleUpdate(cmd("/start live"));
+  assert.equal(kbUrl(calls[0]), WEB);
+  assert.equal(kbUrl(calls[1]), `${WEB}?p=live`);
+  assert.ok(String(calls[0].payload.text).includes("Oliy Matematika TV"));
+});
+
+test("admin media: admin file_id oladi, oddiy foydalanuvchi JIM (sizib chiqmaydi)", async () => {
+  const photo = { photo: [{ file_id: "SMALL", file_unique_id: "a", width: 10, height: 10 }, { file_id: "BIG_FILE_ID", file_unique_id: "b", width: 100, height: 100 }] };
+  const a = make(["7"]);
+  await a.bot.handleUpdate(upd(photo, 7));
+  assert.equal(a.calls.length, 1);
+  assert.ok(String(a.calls[0].payload.text).includes("BIG_FILE_ID") && !String(a.calls[0].payload.text).includes("SMALL"));
+  const u = make(["7"]);
+  await u.bot.handleUpdate(upd(photo, 5));
+  assert.equal(u.calls.length, 0, "oddiy foydalanuvchiga file_id berildi");
+  const noAdmins = make([]);
+  await noAdmins.bot.handleUpdate(upd(photo, 7));
+  assert.equal(noAdmins.calls.length, 0, "adminIds bo'sh bo'lsa HAMMA rad etiladi");
+});
+
+test("parseAdminIds", () => {
+  assert.deepEqual([...parseAdminIds(" 1, 2 ,,3")], ["1", "2", "3"]);
+  assert.deepEqual([...parseAdminIds(undefined)], []);
+});

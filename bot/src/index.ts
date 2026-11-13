@@ -3,7 +3,8 @@ import { resolve } from "path";
 config({ path: resolve(__dirname, "../../.env") });
 
 import { closeSync, openSync, utimesSync } from "fs";
-import { Bot, InlineKeyboard } from "grammy";
+import { Bot } from "grammy";
+import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 
 /**
  * Heartbeat — jarayon PID-namespace tufayli jaildan `ps` bilan ko'rinmaydi.
@@ -40,106 +41,11 @@ if (!token) {
   process.exit(1);
 }
 const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
-// [gibrid] Faqat adminlar media yuborganda file_id qaytariladi (oddiy userga sizmasin).
-const ADMIN_IDS = new Set(
-  (process.env.ROOT_TELEGRAM_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-);
 
 const bot = new Bot(token);
 
-/**
- * [№14] Deep-link payloadlari: `/start <target>` (re-engagement xabarlaridagi
- * tugmadan keladi). `?startapp=` ishlatilmaydi — u BotFather'да "Main Mini App"
- * yoqilishini talab qiladi (has_main_web_app), aks holda klient
- * "Bot Application not found" deydi. `?start=` esa har doim ishlaydi.
- * Target Mini App'ga URL query (`?p=`) orqali uzatiladi.
- */
-const START_TARGETS: Record<string, string> = {
-  tests: "📝 Testlarga o'tish",
-  live: "⚡️ Jonli testga o'tish",
-  review: "🔁 Takrorlashni boshlash",
-  psycho: "🧭 Profil o'yinini ochish",
-};
-
-/** `?p=<target>` ni xavfsiz qo'shadi (yo'l/slash normallashtiriladi). */
-function appUrlWith(target: string): string {
-  if (!target) return webAppUrl;
-  try {
-    const u = new URL(webAppUrl);
-    u.searchParams.set("p", target);
-    return u.toString();
-  } catch {
-    return webAppUrl;
-  }
-}
-
-/** [referral] `?ref=ref_<id>` — Mini App birinchi kirishда avto-claim qiladi. */
-function appUrlWithRef(ref: string): string {
-  try {
-    const u = new URL(webAppUrl);
-    u.searchParams.set("ref", ref);
-    return u.toString();
-  } catch {
-    return webAppUrl;
-  }
-}
-
-bot.command("start", async (ctx) => {
-  const payload = (ctx.match ?? "").trim();
-  // [referral] `ref_<id>` — do'st taklif havolasi: Mini App'ga ?ref= bilan uzatamiz.
-  if (payload.startsWith("ref_")) {
-    await ctx.reply(
-      "🎁 Do'stingiz sizni <b>Oliy Matematika TV</b>'ga taklif qildi!\n\nBoshlash uchun tugmani bosing 👇",
-      { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("🚀 Oliy Matematika TV'ni ochish", appUrlWithRef(payload)) },
-    );
-    return;
-  }
-  const target = Object.hasOwn(START_TARGETS, payload) ? payload : "";
-  const url = appUrlWith(target);
-  const label = target ? START_TARGETS[target] : "🚀 Oliy Matematika TV'ni ochish";
-  const text = target
-    ? "Davom etamizmi? Quyidagi tugma sizni to'g'ridan-to'g'ri kerakli bo'limga olib boradi 👇"
-    : "Assalomu alaykum! <b>Oliy Matematika TV</b> — matematika va Milliy sertifikatga tayyorgarlik.\n\nMini App'ni ochish uchun tugmani bosing 👇";
-  await ctx.reply(text, {
-    parse_mode: "HTML",
-    reply_markup: new InlineKeyboard().webApp(label, url),
-  });
-});
-
-/**
- * [gibrid] Admin media (video/audio/photo/document) yuborsa — Telegram file_id'ni
- * qaytaradi. Admin uni Mini App admin panelida "Telegram media qo'shish"ga joylaydi
- * (katta video o'z serverimizda saqlanmaydi). Oddiy foydalanuvchiga file_id BERILMAYDI.
- */
-bot.on(["message:video", "message:audio", "message:voice", "message:photo", "message:document"], async (ctx) => {
-  if (!ADMIN_IDS.has(String(ctx.from?.id))) return;
-  const msg = ctx.message;
-  let fileId = "";
-  let type = "";
-  if (msg?.video) {
-    fileId = msg.video.file_id;
-    type = "video";
-  } else if (msg?.audio) {
-    fileId = msg.audio.file_id;
-    type = "audio";
-  } else if (msg?.voice) {
-    fileId = msg.voice.file_id;
-    type = "audio";
-  } else if (msg?.photo?.length) {
-    fileId = msg.photo[msg.photo.length - 1].file_id; // eng katta o'lcham
-    type = "image";
-  } else if (msg?.document) {
-    fileId = msg.document.file_id;
-    const m = msg.document.mime_type ?? "";
-    type = m.startsWith("video/") ? "video" : m.startsWith("audio/") ? "audio" : m.startsWith("image/") ? "image" : "document";
-  }
-  if (!fileId) return;
-  await ctx.reply(
-    `📎 <b>Telegram file_id</b> (turi: <b>${type}</b>):\n<code>${fileId}</code>\n\n` +
-      `Mini App → Admin → Materiallar → mavzu → "Telegram media qo'shish"ga joylang.`,
-    { parse_mode: "HTML" },
-  );
-});
+// DEF-030: handler'lar API'dagi webhook boti bilan YAGONA manbadan (@malakapro/bot-core).
+registerHandlers(bot, { webAppUrl, adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS) });
 
 bot.catch((err) => {
   // eslint-disable-next-line no-console
