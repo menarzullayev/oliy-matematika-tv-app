@@ -123,7 +123,7 @@ export class LiveGateway implements OnGatewayConnection {
   @SubscribeMessage("answer")
   async onAnswer(
     @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() body: { sessionId: string; questionId: string; optionId: string },
+    @MessageBody() body: { sessionId: string; questionId: string; optionId?: string; optionIds?: string[] },
   ) {
     try {
       const userId = this.userId(client);
@@ -135,7 +135,7 @@ export class LiveGateway implements OnGatewayConnection {
         client.emit("answer_result", { ...prev, questionId: body.questionId, duplicate: true });
         return prev;
       }
-      const res = await this.live.answer(userId, body.sessionId, body.questionId, body.optionId);
+      const res = await this.live.answer(userId, body.sessionId, body.questionId, body.optionIds ?? (body.optionId as string));
       cache.set(key, res);
       client.emit("answer_result", { ...res, questionId: body.questionId }); // is_correct submit'dan keyin
       await this.broadcastLeaderboard(body.sessionId);

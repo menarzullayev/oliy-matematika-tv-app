@@ -61,3 +61,43 @@ export function botScore(
   }
   return score;
 }
+
+// ───────────── Ko'p tanlovli (multi_select) baholash — REQ-004 / EVID-038 ─────────────
+// EVID-038: raqobatchida "2+ variant tanlash ba'zan qayd etilmaydi". Yechim: tanlov YAGONA
+// atomik yuboriladi (butun to'plam bitta so'rovda), server to'plamni to'liq solishtiradi.
+// Qoida: to'liq mos kelsa — to'liq ball; bitta ham ortiqcha/yetishmagan bo'lsa — 0 (qisman ball yo'q).
+
+export const MAX_SELECTION = 10;
+
+export type SelectionResult =
+  | { valid: true; isCorrect: boolean; ids: string[] }
+  | { valid: false; error: string };
+
+/**
+ * `submitted` — client yuborgan variant id(lar)i (string yoki string[]). Dublikatlar bitta deb
+ * hisoblanadi (double-tap ikki marta sanalmaydi). Noma'lum id, bo'sh to'plam yoki
+ * single_choice'ga 2+ variant — yaroqsiz (jimgina qisman ball EMAS).
+ */
+export function scoreSelection(
+  questionType: string,
+  submitted: unknown,
+  options: ReadonlyArray<{ id: string; isCorrect: boolean }>,
+): SelectionResult {
+  const raw = Array.isArray(submitted) ? submitted : [submitted];
+  if (raw.length === 0 || raw.length > MAX_SELECTION * 4) return { valid: false, error: "Variant tanlanmagan yoki juda ko'p" };
+  if (!raw.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)) {
+    return { valid: false, error: "Variant identifikatori noto'g'ri" };
+  }
+  const ids = [...new Set(raw as string[])].sort();
+  if (ids.length > MAX_SELECTION) return { valid: false, error: "Juda ko'p variant" };
+  const byId = new Map(options.map((o) => [o.id, o.isCorrect]));
+  if (!ids.every((id) => byId.has(id))) return { valid: false, error: "Variant topilmadi" };
+  const multi = questionType === "multi_select";
+  if (!multi && ids.length !== 1) return { valid: false, error: "Bu savolda aynan bitta variant tanlanadi" };
+  // single_choice: eski xatti-harakat (tanlangan variant to'g'rimi) saqlanadi.
+  const correctIds = options.filter((o) => o.isCorrect).map((o) => o.id).sort();
+  const isCorrect = multi
+    ? correctIds.length > 0 && ids.length === correctIds.length && ids.every((id, i) => id === correctIds[i])
+    : byId.get(ids[0]) === true;
+  return { valid: true, isCorrect, ids };
+}
