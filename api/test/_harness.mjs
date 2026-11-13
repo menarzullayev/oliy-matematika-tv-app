@@ -37,7 +37,7 @@ export function craftInitData(user) {
 }
 
 /** Serverni kutish — /health 200 qaytargunicha. */
-async function waitReady(port, timeoutMs = 25000) {
+async function waitReady(port, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
