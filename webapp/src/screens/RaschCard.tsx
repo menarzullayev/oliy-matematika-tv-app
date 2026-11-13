@@ -38,14 +38,19 @@ export function RaschCard({ lang, attemptId }: { lang: Lang; attemptId: string }
           {t(lang, "rc_unreliable")} ({d.fallbackPercentage}%)
         </div>
       )}
-      <div style={{ fontSize: 13.5, lineHeight: 1.45, marginBottom: 6 }}>{d.explanation.summary}</div>
-      <ol style={{ paddingLeft: 18, margin: 0, fontSize: 12.5, lineHeight: 1.45 }}>
-        {d.explanation.steps.map((s, i) => (
-          <li key={i} style={{ marginBottom: 4 }}>
-            {s}
-          </li>
-        ))}
-      </ol>
+      {d.reliable && (
+        <>
+          <div style={{ fontSize: 13.5, lineHeight: 1.45, marginBottom: 6 }}>{d.explanation.summary}</div>
+          <ol style={{ paddingLeft: 18, margin: 0, fontSize: 12.5, lineHeight: 1.45 }}>
+            {d.explanation.steps.map((s, i) => (
+              <li key={i} style={{ marginBottom: 4 }}>
+                {s}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {/* Ishonchsiz holatda server qadamlari kalibrlangan ma'lumotga tayanadi — chalg'itmaslik uchun ko'rsatilmaydi. */}
       {d.reliable && d.explanation.pointsToNextGrade != null && d.explanation.nextGrade && (
         <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>
           {t(lang, "rc_next")} {d.explanation.nextGrade}: +{d.explanation.pointsToNextGrade}
