@@ -1,0 +1,17 @@
+# Oliy Matematika TV - alohida tunnel (malakapro config.yml tegilmagan).
+# DEF-020: socket.io ham API'ga yo'naltiriladi (Live/Duel websocket); /health ham tashqaridan o'lchanadi.
+tunnel: aad7cbed-b247-42ee-a786-6d8fd95c41c7
+credentials-file: /home/hsm/.cloudflared/aad7cbed-b247-42ee-a786-6d8fd95c41c7.json
+ingress:
+  - hostname: math.bugvector.uz
+    path: /api/.*
+    service: http://127.0.0.1:8020
+  - hostname: math.bugvector.uz
+    path: /socket.io/.*
+    service: http://127.0.0.1:8020
+  - hostname: math.bugvector.uz
+    path: /health
+    service: http://127.0.0.1:8020
+  - hostname: math.bugvector.uz
+    service: http://127.0.0.1:8021
+  - service: http_status:404
