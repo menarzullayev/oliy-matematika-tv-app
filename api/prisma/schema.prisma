@@ -939,3 +939,41 @@ model Referral {
   @@id([referrerId, referredId])
   @@map("referrals")
 }
+
+// ─────────────── Narx dvigateli (REQ-003 / DEC-008) ───────────────
+// Admin sozlaydigan tariflar: subscription | one_time | freemium_gate. Bir vaqtda bir nechtasi faol.
+// O'tgan to'lovlar bu jadvalga bog'lanmaydi (narx snapshot'i to'lov yozuvida) — tarifni o'zgartirish tarixni buzmaydi.
+model PricingPlan {
+  id           String    @id @default(uuid())
+  code         String    @unique
+  kind         String // subscription | one_time | freemium_gate
+  name         String
+  description  String    @default("")
+  amount       Int       @default(0) // so'm, butun
+  durationDays Int?      @map("duration_days")
+  tier         String    @default("standart") // free | standart | pro (entitlement)
+  status       String    @default("draft") // draft | active | paused | retired
+  startsAt     DateTime? @map("starts_at")
+  endsAt       DateTime? @map("ends_at")
+  maxPerUser   Int?      @map("max_per_user")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("pricing_plans")
+}
+
+// Promo-kod: bitta xaridda faqat BITTASI qo'llanadi (stack yo'q) — pricing.ts quote().
+model PricingPromo {
+  id         String    @id @default(uuid())
+  code       String    @unique
+  percentOff Int?      @map("percent_off")
+  amountOff  Int?      @map("amount_off")
+  planCode   String?   @map("plan_code") // null = barcha tariflar
+  active     Boolean   @default(true)
+  expiresAt  DateTime? @map("expires_at")
+  maxUses    Int?      @map("max_uses")
+  usedCount  Int       @default(0) @map("used_count")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("pricing_promos")
+}
