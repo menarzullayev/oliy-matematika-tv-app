@@ -66,7 +66,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       });
       // Non-blocking: alert javobni kechiktirmaydi.
       void notifyAdmin(
-        `🚨 <b>Malaka Pro API 500</b>\n${method} ${path}\n<code>${escapeHtml(message)}</code>`,
+        `🚨 <b>Oliy Matematika TV API 500</b>\n${method} ${path}\n<code>${escapeHtml(message)}</code>`,
       );
     } else {
       logger.warn("http_exception", { status, method, path, message });

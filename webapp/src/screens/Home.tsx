@@ -395,7 +395,7 @@ export function Home(props: HomeProps) {
   }
 
   // ── profile hero ma'lumotlari (REAL yoki halol "—") ──
-  const name = user?.fullName || "Malaka Pro";
+  const name = user?.fullName || "Oliy Matematika TV";
   const initials = initialsOf(user?.fullName);
   const [photoBroken, setPhotoBroken] = useState(false);
   const photoUrl = getTelegram()?.initDataUnsafe?.user?.photo_url;

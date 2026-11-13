@@ -809,10 +809,10 @@ export class TestsService {
     if (isPracticeKind(attempt.kind)) throw new BadRequestException("Mashq natijasi ulashilmaydi");
     const { result } = await this.computeFinish(attemptId);
     const title = tr(attempt.test?.translations ?? [], lang)?.title ?? "Test";
-    const botUser = process.env.BOT_USERNAME || "MalakaProBot";
+    const botUser = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const passedMark = result.passed ? " ✅" : "";
     const text =
-      `📊 <b>Malaka Pro</b> — "${title}"\n` +
+      `📊 <b>Oliy Matematika TV</b> — "${title}"\n` +
       `Natija: <b>${result.score}/${result.total}</b> (${result.percentage}%)${passedMark}\n\n` +
       `🎓 Attestatsiyaga tayyorgarlik: https://t.me/${botUser}`;
     const token = process.env.BOT_TOKEN;
@@ -825,7 +825,7 @@ export class TestsService {
         result: {
           type: "article",
           id: attemptId.slice(0, 32),
-          title: "Malaka Pro natijasi",
+          title: "Oliy Matematika TV natijasi",
           input_message_content: { message_text: text, parse_mode: "HTML" },
         },
         allow_user_chats: true,

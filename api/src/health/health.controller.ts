@@ -11,7 +11,7 @@ export class HealthController {
     const pong = await this.redis.ping();
     return {
       status: "ok",
-      service: "malakapro-api",
+      service: "oliymat-api",
       redis: pong === "PONG" ? "up" : "disabled",
       ts: Date.now(),
     };

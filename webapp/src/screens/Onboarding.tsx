@@ -382,7 +382,7 @@ export default function Onboarding({
                 animation: reduceMotion ? undefined : "mpRise .4s ease .12s both",
               }}
             >
-              Malaka Pro
+              Oliy Matematika TV
             </div>
             <div
               style={{

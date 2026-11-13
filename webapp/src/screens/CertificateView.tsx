@@ -86,7 +86,7 @@ export function CertificateView({
           >
             <Icon name="cap" color="#fff" size={26} />
           </div>
-          <div style={{ fontSize: 15, fontWeight: 900, letterSpacing: 3, color: "#16233b", marginTop: 12 }}>MALAKA PRO</div>
+          <div style={{ fontSize: 15, fontWeight: 900, letterSpacing: 3, color: "#16233b", marginTop: 12 }}>OLIY MATEMATIKA TV</div>
           <div style={{ fontSize: 9, letterSpacing: 3, color: "#c8962a", fontWeight: 800, marginTop: 3 }}>TA’LIM SERTIFIKATI</div>
 
           {/* DIVIDER */}
@@ -149,7 +149,7 @@ export function CertificateView({
             </div>
             <div style={{ textAlign: "center", flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: "Georgia,'Times New Roman',serif", fontStyle: "italic", fontSize: 18, color: "#16233b", lineHeight: 1 }}>
-                Malaka Pro
+                Oliy Matematika TV
               </div>
               <div style={{ width: "88%", height: 1, background: "#c9b892", margin: "3px auto 4px" }} />
               <div style={{ fontSize: 8.5, color: "#94a3b8" }}>Ma’muriyat imzosi</div>

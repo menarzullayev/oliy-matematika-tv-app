@@ -15,7 +15,7 @@ Bu **HestiaCP jail**: `/` va `/tmp` (harness scratchpad ham) **tmpfs — sessiya
 ## Deploy (jonli: malakapro.bugvector.uz)
 - **Webapp:** `cd /home/hsm/apps/malakapro && pnpm --filter webapp build` → `webapp/dist` → static-server (:8011) **darhol** beradi (restart shart EMAS). Tekshir: `curl -s :8011/ | grep -o 'index-[A-Za-z0-9_]*\.js'`.
 - **API/bot (:8010) restart** (kod o'zgarsa) jaildan MUMKIN EMAS (PID izolyatsiya). Host-namespace launcher orqali:
-  `curl -sk -m45 "https://hsm.sammu.uz/_mp_boot.php?token=mp_9f3c2a7e5b8d41062c9a4d7f&action=restart"` (`-k` majburiy — cert eskirgan; javob `RESTARTED`+500 NORMAL). Tasdiq: `tail api.log | grep api_started` (yangi PID) + `curl :8010/api/v1/payment/tiers` → 401.
+  `curl -sk -m45 "https://hsm.sammu.uz/_mp_boot.php?token=<REDACTED-in-oliymat-fork>&action=restart"` (`-k` majburiy — cert eskirgan; javob `RESTARTED`+500 NORMAL). Tasdiq: `tail api.log | grep api_started` (yangi PID) + `curl :8010/api/v1/payment/tiers` → 401.
 
 ## Ish qoidalari (agentlar uchun ham)
 - **Build-verify majburiy:** har o'zgarishdan keyin `cd webapp && npx tsc --noEmit` (vite build tip tekshirmaydi!) + `pnpm --filter webapp build`; API uchun `pnpm -r build && pnpm -r test`. Yashil bo'lmasa — tugatilmagan.

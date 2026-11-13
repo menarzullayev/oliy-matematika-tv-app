@@ -117,7 +117,7 @@ export class UserService {
     const count = await this.prisma.referral.count({
       where: { referrerId: userId },
     });
-    const botUser = process.env.BOT_USERNAME || "MalakaProBot";
+    const botUser = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const code = this.refCode(userId);
     return {
       code,

@@ -35,9 +35,9 @@ export class BotService implements OnModuleInit {
     const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
     const bot = new Bot(token);
     bot.command("start", async (ctx) => {
-      const kb = new InlineKeyboard().webApp("🚀 Malaka Pro'ni ochish", webAppUrl);
+      const kb = new InlineKeyboard().webApp("🚀 Oliy Matematika TV'ni ochish", webAppUrl);
       await ctx.reply(
-        "Assalomu alaykum! <b>Malaka Pro</b> — ta'lim menejerlari uchun super-app.\n\nMini App'ni ochish uchun tugmani bosing 👇",
+        "Assalomu alaykum! <b>Oliy Matematika TV</b> — matematika va Milliy sertifikatga tayyorgarlik.\n\nMini App'ni ochish uchun tugmani bosing 👇",
         { parse_mode: "HTML", reply_markup: kb },
       );
     });

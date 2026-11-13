@@ -170,7 +170,7 @@ export class ReengageService {
    * Main Mini App yoqilgach `MINIAPP_MAIN=1` qo'yilsa — bir tap'lik havola.
    */
   private deepLink(reason: Reason): string {
-    const bot = process.env.BOT_USERNAME || "MalakaProBot";
+    const bot = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const target = reason === "live_soon" ? "live" : reason === "review_due" ? "review" : "tests";
     return process.env.MINIAPP_MAIN === "1"
       ? `https://t.me/${bot}?startapp=${target}`

@@ -9,7 +9,8 @@ import { Bot, InlineKeyboard } from "grammy";
  * Heartbeat — jarayon PID-namespace tufayli jaildan `ps` bilan ko'rinmaydi.
  * Shu fayl mtime'i "bot tirik" signalidir (watchdog shuni o'qiydi).
  */
-const HEARTBEAT = "/home/hsm/logs/malakapro/bot.heartbeat";
+// DEF-003: eski MalakaPro (jonli) bilan TO'QNASHMASLIK uchun yo'l sozlanadi; standart — alohida oliymat katalogi.
+const HEARTBEAT = process.env.BOT_HEARTBEAT_FILE || "/home/hsm/logs/oliymat/bot.heartbeat";
 function beat(): void {
   try {
     utimesSync(HEARTBEAT, new Date(), new Date());
@@ -88,17 +89,17 @@ bot.command("start", async (ctx) => {
   // [referral] `ref_<id>` — do'st taklif havolasi: Mini App'ga ?ref= bilan uzatamiz.
   if (payload.startsWith("ref_")) {
     await ctx.reply(
-      "🎁 Do'stingiz sizni <b>Malaka Pro</b>'ga taklif qildi!\n\nBoshlash uchun tugmani bosing 👇",
-      { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("🚀 Malaka Pro'ni ochish", appUrlWithRef(payload)) },
+      "🎁 Do'stingiz sizni <b>Oliy Matematika TV</b>'ga taklif qildi!\n\nBoshlash uchun tugmani bosing 👇",
+      { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp("🚀 Oliy Matematika TV'ni ochish", appUrlWithRef(payload)) },
     );
     return;
   }
   const target = Object.hasOwn(START_TARGETS, payload) ? payload : "";
   const url = appUrlWith(target);
-  const label = target ? START_TARGETS[target] : "🚀 Malaka Pro'ni ochish";
+  const label = target ? START_TARGETS[target] : "🚀 Oliy Matematika TV'ni ochish";
   const text = target
     ? "Davom etamizmi? Quyidagi tugma sizni to'g'ridan-to'g'ri kerakli bo'limga olib boradi 👇"
-    : "Assalomu alaykum! <b>Malaka Pro</b> — ta'lim menejerlari uchun super-app.\n\nMini App'ni ochish uchun tugmani bosing 👇";
+    : "Assalomu alaykum! <b>Oliy Matematika TV</b> — matematika va Milliy sertifikatga tayyorgarlik.\n\nMini App'ni ochish uchun tugmani bosing 👇";
   await ctx.reply(text, {
     parse_mode: "HTML",
     reply_markup: new InlineKeyboard().webApp(label, url),
@@ -178,7 +179,7 @@ async function startWithRetry(): Promise<void> {
 async function main(): Promise<void> {
   await bot.api
     .setChatMenuButton({
-      menu_button: { type: "web_app", text: "Malaka Pro", web_app: { url: webAppUrl } },
+      menu_button: { type: "web_app", text: "Oliy Matematika TV", web_app: { url: webAppUrl } },
     })
     .catch(() => undefined);
   await bot.api

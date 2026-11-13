@@ -645,7 +645,7 @@ function AppInner() {
   } {
     switch (name) {
       case "list":
-        return { immersive: false, brand: true, back: false, tab: "home", title: "Malaka Pro", sub: t(lang, "h_home_sub") };
+        return { immersive: false, brand: true, back: false, tab: "home", title: "Oliy Matematika TV", sub: t(lang, "h_home_sub") };
       case "tests":
         return { immersive: false, brand: true, back: false, tab: "tests", title: t(lang, "tab_tests"), sub: t(lang, "h_home_sub") };
       case "interaktiv":

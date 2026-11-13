@@ -48,7 +48,7 @@ export class CertificatesService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException("Foydalanuvchi topilmadi");
 
-    let title = dto.title ?? "Malaka Pro sertifikati";
+    let title = dto.title ?? "Oliy Matematika TV sertifikati";
     let score: number | null = null;
     if (dto.attemptId) {
       const attempt = await this.prisma.attempt.findUnique({
@@ -270,7 +270,7 @@ export class CertificatesService {
         doc
           .fontSize(14)
           .fillColor("#64748b")
-          .text("Malaka Pro", { align: "center" });
+          .text("Oliy Matematika TV", { align: "center" });
 
         doc.moveDown(2);
         doc

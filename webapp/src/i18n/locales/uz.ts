@@ -526,8 +526,8 @@ export const messages = {
   verify_date: "Berilgan sana",
   verify_cert: "Sertifikat",
   verify_checking: "Reyestrda tekshirilmoqda…",
-  verify_registry: "Malaka Pro rasmiy reyestrida tasdiqlandi",
-  verify_footer: "Tasdiqlangan · Malaka Pro reyestri",
+  verify_registry: "Oliy Matematika TV rasmiy reyestrida tasdiqlandi",
+  verify_footer: "Tasdiqlangan · Oliy Matematika TV reyestri",
 
   // ── Profil / referral ──
   profile_title: "Profil",
@@ -690,8 +690,8 @@ export const messages = {
   h_invite_cta: "Taklif qilish",
   share_word: "Ulashish",
   share_story: "Story'ga",
-  share_cert_msg: "Malaka Pro'da rasmiy sertifikat oldim — haqiqiyligini tekshiring:",
-  ref_invite_msg: "Malaka Pro — ta'lim menejerlari uchun attestatsiya platformasi. Qo'shiling:",
+  share_cert_msg: "Oliy Matematika TV'da rasmiy sertifikat oldim — haqiqiyligini tekshiring:",
+  ref_invite_msg: "Oliy Matematika TV — matematika va Milliy sertifikatga tayyorgarlik platformasi. Qo'shiling:",
   wt_title: "Zaif mavzular",
   wt_practice: "Mashq qilish",
   wt_locked: "Tahlil ochilishi uchun kamida {n} ta javob kerak — ko‘proq test yeching",
