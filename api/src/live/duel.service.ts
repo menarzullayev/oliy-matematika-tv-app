@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { botScore, duelWinner, pointsForAnswer } from "./scoring";
+import { botScore, duelWinner, pointsForAnswer, scoreSelection } from "./scoring";
 
 /** Prisma unique-constraint (P2002) xatosimi — idempotentlik uchun. */
 function isUniqueViolation(e: unknown): boolean {
@@ -180,7 +180,7 @@ export class DuelService {
   }
 
   /** Duel javobini server-side baholaydi va user1 (chaqiruvchi) balini yangilaydi. */
-  async answer(userId: string, duelId: string, questionId: string, optionId: string) {
+  async answer(userId: string, duelId: string, questionId: string, optionIds: string | string[]) {
     const duel = await this.prisma.duel.findUnique({ where: { id: duelId } });
     if (!duel) throw new NotFoundException("Duel topilmadi");
     if (duel.status === "finished") throw new BadRequestException("Duel tugagan");
@@ -192,10 +192,16 @@ export class DuelService {
     if (!questionIds.includes(questionId)) {
       throw new BadRequestException("Savol bu duelga tegishli emas");
     }
-    const option = await this.prisma.option.findFirst({
-      where: { id: optionId, questionId, isDeleted: false },
+    const question = await this.prisma.question.findFirst({
+      where: { id: questionId, isDeleted: false },
+      include: { options: { where: { isDeleted: false }, select: { id: true, isCorrect: true } } },
     });
-    if (!option) throw new BadRequestException("Variant topilmadi");
+    if (!question) throw new BadRequestException("Savol topilmadi");
+    // [REQ-004] Live bilan bir xil: to'plam atomik, aniq moslik (qisman ball yo'q).
+    const sel = scoreSelection(question.type, optionIds, question.options);
+    if (!sel.valid) throw new BadRequestException(sel.error);
+    const option = { isCorrect: sel.isCorrect };
+    const optionId = sel.ids.join(",");
 
     // [P8] O'rganish qatlami: javob berilgandan KEYIN izoh oshkor bo'ladi
     // (server-adolat saqlanadi — submitdan oldin emas). uz fallback.

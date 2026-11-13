@@ -186,7 +186,7 @@ export class LiveGateway implements OnGatewayConnection {
   @SubscribeMessage("duel_answer")
   async onDuelAnswer(
     @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() body: { duelId: string; questionId: string; optionId: string },
+    @MessageBody() body: { duelId: string; questionId: string; optionId?: string; optionIds?: string[] },
   ) {
     try {
       const userId = this.userId(client);
@@ -198,7 +198,7 @@ export class LiveGateway implements OnGatewayConnection {
         client.emit("duel_answer_result", { ...prev, questionId: body.questionId, duplicate: true });
         return prev;
       }
-      const res = await this.duel.answer(userId, body.duelId, body.questionId, body.optionId);
+      const res = await this.duel.answer(userId, body.duelId, body.questionId, body.optionIds ?? (body.optionId as string));
       cache.set(key, res);
       client.emit("duel_answer_result", { ...res, questionId: body.questionId });
       // [O6] Real duel — raqibga "javob berdi" broadcast (KALITSIZ, ball emas:

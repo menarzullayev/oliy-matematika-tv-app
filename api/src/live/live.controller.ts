@@ -54,9 +54,9 @@ export class LiveController {
   duelAnswer(
     @Req() req: { user: { sub: string } },
     @Param("id") id: string,
-    @Body() b: { questionId: string; optionId: string },
+    @Body() b: { questionId: string; optionId?: string; optionIds?: string[] },
   ) {
-    return this.duel.answer(req.user.sub, id, b.questionId, b.optionId);
+    return this.duel.answer(req.user.sub, id, b.questionId, b.optionIds ?? (b.optionId as string));
   }
 
   @Post("duels/:id/finish")
