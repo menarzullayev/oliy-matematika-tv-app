@@ -49,7 +49,7 @@ export async function run(cmd, env, fetchImpl = fetch) {
     if (!/^https:\/\//.test(env.PUBLIC_URL ?? "")) return { ok: false, text: "PUBLIC_URL https bo'lishi shart" };
     if ((env.WEBHOOK_SECRET ?? "").length < 24) return { ok: false, text: "WEBHOOK_SECRET kamida 24 belgi" };
     if (!/^[A-Za-z0-9_-]+$/.test(env.WEBHOOK_SECRET)) return { ok: false, text: "WEBHOOK_SECRET faqat A-Z a-z 0-9 _ - (URL yo'liga tushadi)" };
-    const r = await api("setWebhook", { url: webhookUrl(env), max_connections: 20, drop_pending_updates: false });
+    const r = await api("setWebhook", { url: webhookUrl(env), max_connections: 20, drop_pending_updates: false, allowed_updates: ["message", "my_chat_member"] });
     return { ok: !!r.ok, text: mask(r.ok ? "webhook o'rnatildi" : `Telegram xatosi: ${r.description}`, env) };
   }
   if (cmd === "delete") {

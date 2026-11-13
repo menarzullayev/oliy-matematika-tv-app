@@ -73,3 +73,27 @@ test("parseAdminIds", () => {
   assert.deepEqual([...parseAdminIds(" 1, 2 ,,3")], ["1", "2", "3"]);
   assert.deepEqual([...parseAdminIds(undefined)], []);
 });
+
+test("onStart: /start foydalanuvchi va payload bilan chaqiriladi; hook xatosi javobni TO'SMAYDI", async () => {
+  const seen = [];
+  const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+  const calls = [];
+  bot.api.config.use(async (_p, method, payload) => { calls.push({ method, payload }); return { ok: true, result: { message_id: 1, date: 1, chat: { id: 5, type: "private" } } }; });
+  registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(), onStart: async (from, p) => { seen.push([from.id, from.first_name, p]); throw new Error("db down"); } });
+  await bot.handleUpdate(cmd("/start ref_u9"));
+  assert.deepEqual(seen, [[5, "u", "ref_u9"]]);
+  assert.equal(calls.length, 1, "hook yiqilsa ham /start javobi ketadi");
+});
+
+test("my_chat_member: private'da kicked/member -> onBotBlocked; guruh va boshqa status e'tiborsiz", async () => {
+  const seen = [];
+  const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+  bot.api.config.use(async () => ({ ok: true, result: true }));
+  registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(), onBotBlocked: async (id, b) => { seen.push([id, b]); } });
+  const mcm = (chatType, status, id = 5) => ({ update_id: 2, my_chat_member: { chat: { id, type: chatType }, from: { id, is_bot: false, first_name: "u" }, date: 1, old_chat_member: { status: "member", user: { id: 1, is_bot: true, first_name: "t" } }, new_chat_member: { status, user: { id: 1, is_bot: true, first_name: "t" } } } });
+  await bot.handleUpdate(mcm("private", "kicked"));
+  await bot.handleUpdate(mcm("private", "member"));
+  await bot.handleUpdate(mcm("group", "kicked"));
+  await bot.handleUpdate(mcm("private", "left"));
+  assert.deepEqual(seen, [[5, true], [5, false]]);
+});

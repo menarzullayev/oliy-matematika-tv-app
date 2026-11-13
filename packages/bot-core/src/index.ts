@@ -10,6 +10,20 @@ export interface HandlerConfig {
   webAppUrl: string;
   /** Faqat shu Telegram ID'lar media yuborganda file_id oladi. */
   adminIds: ReadonlySet<string>;
+  /** /start bosilganda (DB yozuvi uchun). Xato /start javobini to'sMAYDI. */
+  onStart?: (from: TgFrom, startParam: string) => Promise<void>;
+  /** Foydalanuvchi botni bloklasa/qayta yoqsa (my_chat_member, faqat private chat). */
+  onBotBlocked?: (userId: number, blocked: boolean) => Promise<void>;
+}
+
+/** Telegram `message.from` dan bizga kerak bo'lgan qism. */
+export interface TgFrom {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  language_code?: string;
+  is_premium?: boolean;
 }
 
 export const BRAND = "Oliy Matematika TV";
@@ -69,8 +83,27 @@ const MEDIA = ["message:video", "message:audio", "message:voice", "message:photo
 
 export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
   bot.command("start", async (ctx) => {
+    if (cfg.onStart && ctx.from && !ctx.from.is_bot) {
+      try {
+        await cfg.onStart(ctx.from, String(ctx.match ?? "").trim());
+      } catch (e) {
+        console.error("bot_onstart_failed", e instanceof Error ? e.message : String(e));
+      }
+    }
     const r = buildStartReply(String(ctx.match ?? ""), cfg.webAppUrl);
     await ctx.reply(r.text, { parse_mode: "HTML", reply_markup: new InlineKeyboard().webApp(r.label, r.url) });
+  });
+
+  bot.on("my_chat_member", async (ctx) => {
+    const u = ctx.myChatMember;
+    if (!cfg.onBotBlocked || u.chat.type !== "private") return;
+    const status = u.new_chat_member.status;
+    if (status !== "kicked" && status !== "member") return;
+    try {
+      await cfg.onBotBlocked(u.from.id, status === "kicked");
+    } catch (e) {
+      console.error("bot_blocked_hook_failed", e instanceof Error ? e.message : String(e));
+    }
   });
 
   /**

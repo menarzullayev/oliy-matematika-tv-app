@@ -3,6 +3,7 @@ import { JwtService } from "@nestjs/jwt";
 import { createHmac } from "crypto";
 import type { AuthResponse, Lang, Role, UserDto } from "@malakapro/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { cleanStartParam, extrasFields, profileFields, type TgUserLike } from "./telegram-profile";
 import { evaluateRefresh, refreshExpiry } from "./refresh-rotation";
 
 @Injectable()
@@ -13,7 +14,7 @@ export class AuthService {
   ) {}
 
   /** Telegram WebApp initData ni HMAC bilan tekshirish */
-  private verifyInitData(initData: string): Record<string, string> & { id: number } {
+  private verifyInitData(initData: string): { user: TgUserLike & Record<string, string>; chatType?: string; chatInstance?: string; startParam?: string } {
     const token = process.env.BOT_TOKEN;
     if (!token) throw new UnauthorizedException("BOT_TOKEN sozlanmagan");
     const params = new URLSearchParams(initData);
@@ -33,36 +34,39 @@ export class AuthService {
     }
     const userJson = params.get("user");
     if (!userJson) throw new UnauthorizedException("initData: user yo'q");
-    return JSON.parse(userJson);
+    return {
+      user: JSON.parse(userJson),
+      chatType: params.get("chat_type") ?? undefined,
+      chatInstance: params.get("chat_instance") ?? undefined,
+      startParam: params.get("start_param") ?? undefined,
+    };
   }
 
   async login(initData: string): Promise<AuthResponse> {
-    const tg = this.verifyInitData(initData);
+    const verified = this.verifyInitData(initData);
+    const tg = verified.user;
     const telegramId = String(tg.id);
     const roots = (process.env.ROOT_TELEGRAM_IDS ?? "")
       .split(",")
       .map((s) => s.trim());
     const isSuper = roots.includes(telegramId);
-    const fullName =
-      [tg["first_name"], tg["last_name"]].filter(Boolean).join(" ") || "User";
-    // Yangi foydalanuvchi HAR DOIM o'zbek tili bilan boshlanadi — Telegram
-    // `language_code`'iga tayanmaymiz (auditoriya o'zbek, lekin ko'p hollarda
-    // Telegram mijoz tili inglizcha bo'ladi). Til faqat foydalanuvchining O'ZI
-    // "Tilni tanlang" ekranida yoki Profildan ochiq tanlashi bilan o'zgaradi.
     const language: Lang = "uz";
 
+    const now = new Date();
+    const param = cleanStartParam(verified.startParam);
+    const common = { ...profileFields(tg), ...extrasFields(verified), lastSeenAt: now };
     const user = await this.prisma.user.upsert({
       where: { telegramId },
       create: {
         telegramId,
-        fullName,
-        username: tg["username"] ?? null,
+        ...common,
         language,
         role: isSuper ? "superadmin" : "user",
+        ...(param ? { firstStartParam: param, lastStartParam: param } : {}),
       },
       update: {
-        fullName,
-        username: tg["username"] ?? null,
+        ...common,
+        ...(param ? { lastStartParam: param } : {}),
         ...(isSuper ? { role: "superadmin" } : {}),
       },
     });

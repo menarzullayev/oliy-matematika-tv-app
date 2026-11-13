@@ -24,6 +24,20 @@ model User {
   notifyOptOut  Boolean   @default(false) @map("notify_opt_out") // [№14] re-engagement xabarlaridan voz kechish
   lastReengageAt DateTime? @map("last_reengage_at") // [№14] kuniga max 1 xabar nazorati
   bonusFreezes  Int       @default(0) @map("bonus_freezes") // [№23] 7-kunlik quest seriyasi mukofoti
+  // ── Telegramdan olinadigan profil/voronka maydonlari (DATA_CAPTURE_DECISIONS.md) ──
+  lastName       String?   @map("last_name")
+  tgLanguage     String?   @map("tg_language") // Telegram ilovasi tili (language_code); UI tili `language` dan alohida
+  firstStartParam String?  @map("first_start_param") // birinchi kirish manbasi (ref_…, tests, …)
+  lastStartParam String?   @map("last_start_param")
+  firstStartAt   DateTime? @map("first_start_at")
+  lastStartAt    DateTime? @map("last_start_at")
+  startCount     Int       @default(0) @map("start_count")
+  allowsWritePm  Boolean?  @map("allows_write_pm")
+  photoUrl       String?   @map("photo_url")
+  chatType       String?   @map("chat_type")
+  chatInstance   String?   @map("chat_instance")
+  lastSeenAt     DateTime? @map("last_seen_at")
+  botBlockedAt   DateTime? @map("bot_blocked_at")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
   attempts          Attempt[]
