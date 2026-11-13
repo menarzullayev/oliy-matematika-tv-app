@@ -69,3 +69,15 @@ test("dailyLimit: tier bo'yicha ortib boradi", () => {
   assert.ok(dailyLimit("standart") < dailyLimit("pro"));
   assert.equal(dailyLimit("nope"), dailyLimit("free"));
 });
+
+test("runPipeline: model solvable=false desa -> 'unreadable' (yechim uydirilmaydi, verify chaqirilmaydi)", async () => {
+  let verifyCalled = false;
+  const r = await runPipeline(
+    prov({ solve: async () => ({ solvable: false, steps: ["savol yo'q", "to'liq emas"], finalAnswer: "aniq javob yo'q" }), verify: async () => { verifyCalled = true; return { agrees: true }; } }),
+    input,
+  );
+  assert.equal(r.status, "unreadable");
+  assert.equal(verifyCalled, false, "rad javob tekshiruvchiga berildi");
+  // solvable=true yoki yo'q bo'lsa oddiy oqim
+  assert.equal((await runPipeline(prov({ solve: async () => ({ ...good, solvable: true }) }), input)).status, "solved");
+});

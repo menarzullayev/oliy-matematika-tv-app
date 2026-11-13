@@ -565,6 +565,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Жауапты жіберу",
 
+  tl_solver_unreadable: "Есеп шарты толық емес немесе оқылмады — суретті толық әрі анығырақ түсіріңіз",
+
   style_label: "Көрнекі стиль",
 
   rc_title: "Ұлттық сертификат бағасы (Rasch)",

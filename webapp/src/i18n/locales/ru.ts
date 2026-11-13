@@ -561,6 +561,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Отправить ответ",
 
+  tl_solver_unreadable: "Условие неполное или нечитаемое — сфотографируйте задачу целиком и чётче",
+
   style_label: "Визуальный стиль",
 
   rc_title: "Оценка Национального сертификата (Rasch)",

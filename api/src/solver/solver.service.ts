@@ -30,7 +30,7 @@ export function dailyLimit(tier: string): number {
 }
 
 const DAY = 86_400_000;
-const COUNTED = ["pending", "solved", "not_a_problem", "check_unsupported"];
+const COUNTED = ["pending", "solved", "not_a_problem", "check_unsupported", "unreadable"];
 
 @Injectable()
 export class SolverService {

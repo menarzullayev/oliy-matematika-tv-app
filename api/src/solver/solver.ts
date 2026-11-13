@@ -22,6 +22,8 @@ export interface SolveInput {
 }
 export type Triage = { kind: "task" | "check" | "none" };
 export interface RawSolution {
+  /** false = shart to'liq emas / o'qib bo'lmaydi (model halol aytadi) */
+  solvable?: unknown;
   steps?: unknown;
   finalAnswer?: unknown;
   topic?: unknown;
@@ -63,13 +65,18 @@ export function normalizeSolution(raw: RawSolution): Solution | null {
 export type SolveOutcome =
   | { status: "not_a_problem" }
   | { status: "check_unsupported" }
+  | { status: "unreadable" }
   | { status: "solved"; solution: Solution; verified: boolean };
 
 export async function runPipeline(p: SolverProvider, input: SolveInput): Promise<SolveOutcome> {
   const t = await p.triage(input);
   if (t.kind === "none") return { status: "not_a_problem" };
   if (t.kind === "check") return { status: "check_unsupported" }; // MVP: faqat yechish
-  const sol = normalizeSolution(await p.solve(input));
+  const raw = await p.solve(input);
+  // Model o'zi "shart to'liq emas/o'qilmadi" desa — yechim UYDIRILMAYDI va tekshiruvchiga berilmaydi
+  // (benchmark: tekshiruvchi rad javobga ham 'rozi' bo'lgan).
+  if (raw && raw.solvable === false) return { status: "unreadable" };
+  const sol = normalizeSolution(raw);
   if (!sol) throw new SolverFailedError("Model yaroqli bosqichma-bosqich yechim bermadi");
   let verified = false;
   try {

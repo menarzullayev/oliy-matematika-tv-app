@@ -789,7 +789,7 @@ export function apiUrl(path: string): string {
 
 // ─────────────── Asboblar: solver / kutubxona / imtihon savollari / rasmiy kanallar ───────────────
 export interface SolveOutcome {
-  status: "solved" | "not_a_problem" | "check_unsupported";
+  status: "solved" | "not_a_problem" | "check_unsupported" | "unreadable";
   solution?: { steps: string[]; finalAnswer: string; topic: string | null };
   verified?: boolean;
 }

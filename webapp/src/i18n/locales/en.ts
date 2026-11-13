@@ -561,6 +561,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Submit answer",
 
+  tl_solver_unreadable: "The problem is incomplete or unreadable — retake the photo with the whole statement, sharper",
+
   style_label: "Visual style",
 
   rc_title: "National certificate score (Rasch)",

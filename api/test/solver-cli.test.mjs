@@ -87,3 +87,13 @@ test("providerFromEnv: standart O'CHIQ; claude-cli faqat aniq opt-in", () => {
     else process.env.SOLVER_PROVIDER = prev;
   }
 });
+
+test("solve sxemasi solvable talab qiladi; solvable=false pipeline'ni 'unreadable' qiladi", async () => {
+  const f = fake((n) => ok(n === 1 ? { kind: "task" } : { solvable: false, steps: ["a", "b"], finalAnswer: "x" }));
+  const p = new ClaudeCliSolverProvider(f.run, { triage: "t", solve: "s", verify: "v" }, 1000);
+  assert.equal((await runPipeline(p, input)).status, "unreadable");
+  const schema = JSON.parse(f.calls[1].args[f.calls[1].args.indexOf("--json-schema") + 1]);
+  assert.ok(schema.required.includes("solvable"));
+  assert.ok(f.calls[1].system.includes("solvable=false"));
+  assert.equal(f.calls.length, 2, "verify chaqirilmasligi kerak");
+});

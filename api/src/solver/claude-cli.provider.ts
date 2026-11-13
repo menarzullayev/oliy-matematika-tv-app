@@ -59,7 +59,7 @@ to be checked; "none" = anything else (chatter, ads, no readable problem).`;
 const solvePrompt = (lang: string) => `${SAFETY}
 Solve the problem in the image. Reply in language "${lang}" (uz = Uzbek). Give the FULL worked solution as
 an ordered list of steps (at least 2, each one short and self-contained), then finalAnswer. Never give
-an answer without steps. If the problem is unreadable or ambiguous, say so in the steps instead of guessing.
+an answer without steps. If the problem statement is incomplete (cut off, no question), unreadable or ambiguous, set solvable=false and DO NOT guess; otherwise solvable=true.
 topic = short topic name.`;
 
 const verifyPrompt = (s: Solution) => `${SAFETY}
@@ -70,8 +70,8 @@ Candidate final answer: ${JSON.stringify(s.finalAnswer)}`;
 const TRIAGE_SCHEMA = { type: "object", properties: { kind: { enum: ["task", "check", "none"] } }, required: ["kind"], additionalProperties: false };
 const SOLVE_SCHEMA = {
   type: "object",
-  properties: { steps: { type: "array", items: { type: "string" } }, finalAnswer: { type: "string" }, topic: { type: "string" } },
-  required: ["steps", "finalAnswer"],
+  properties: { solvable: { type: "boolean" }, steps: { type: "array", items: { type: "string" } }, finalAnswer: { type: "string" }, topic: { type: "string" } },
+  required: ["solvable", "steps", "finalAnswer"],
   additionalProperties: false,
 };
 const VERIFY_SCHEMA = { type: "object", properties: { agrees: { type: "boolean" } }, required: ["agrees"], additionalProperties: false };
@@ -138,7 +138,7 @@ export class ClaudeCliSolverProvider implements SolverProvider {
 
   async solve(i: SolveInput): Promise<RawSolution> {
     const o = await this.call(this.models.solve, solvePrompt(i.lang), SOLVE_SCHEMA, i);
-    return { steps: o.steps, finalAnswer: o.finalAnswer, topic: o.topic };
+    return { solvable: o.solvable, steps: o.steps, finalAnswer: o.finalAnswer, topic: o.topic };
   }
 
   async verify(i: SolveInput, s: Solution): Promise<{ agrees: boolean }> {

@@ -109,6 +109,7 @@ function Solver({ lang }: { lang: Lang }) {
         {busy ? "…" : t(lang, "tl_solver_run")}
       </button>
       {out?.status === "not_a_problem" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_nottask")}</p>}
+      {out?.status === "unreadable" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_unreadable")}</p>}
       {out?.status === "check_unsupported" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_check")}</p>}
       {out?.status === "solved" && out.solution && (
         <div style={{ ...card, marginTop: 12 }}>
