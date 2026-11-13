@@ -73,7 +73,9 @@ test("E2E: login → tests → attempt → answer → finish → cert + refresh 
         }),
       );
       assert.equal(a.status, 201);
-      assert.equal(a.body.data.isCorrect, true, "to'g'ri variant xato deb baholandi");
+      // K2 (CBT): oddiy test rejimida to'g'rilik javob paytida YASHIRIN (null) — oracle yo'q.
+      // To'g'ri baholash quyida finish natijasi (100%) bilan tasdiqlanadi.
+      assert.equal(a.body.data.isCorrect, null, "K2 REGRESSIYA: CBT rejimida to'g'rilik answer() javobida sizdi");
     }
 
     // 6) Yakunlash → 100%.

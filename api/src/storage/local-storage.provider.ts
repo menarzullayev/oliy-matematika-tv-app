@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { createReadStream, existsSync } from "fs";
 import { mkdir, stat, unlink, writeFile } from "fs/promises";
-import { dirname, join, resolve } from "path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
 import { Readable } from "stream";
 import { StorageProvider } from "./storage.provider";
 import { makeToken } from "./signing";
@@ -26,7 +26,9 @@ export class LocalStorageProvider implements StorageProvider {
     }
     // Path traversal himoyasi: normalizatsiya qilingan yo'l root ichida qolishi shart.
     const target = resolve(this.root, key);
-    if (target !== this.root && !target.startsWith(this.root + "/")) {
+    // path.relative platformadan mustaqil (Windows'da "\\" separator: root + "/" tekshiruvi har doim rad etardi)
+    const rel = relative(this.root, target);
+    if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) {
       throw new Error("Storage key noto'g'ri (traversal)");
     }
     return target;
