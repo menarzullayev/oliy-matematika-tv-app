@@ -118,6 +118,7 @@ export class LiveService {
         id: q.id,
         content: tr(q.translations, lang)?.content ?? "",
         points: q.points,
+        type: q.type, // single_choice | multi_select (is_correct YUBORILMAYDI)
         options: q.options.map((o) => ({
           id: o.id,
           text: tr(o.translations, lang)?.text ?? "",

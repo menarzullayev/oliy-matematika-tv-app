@@ -560,6 +560,10 @@ export const messages: Translations = {
   language: "Тіл",
 
   no_question: "Бұл тестте сұрақ жоқ",
+
+  live_multi_hint: "Барлық дұрыс жауаптарды белгілеңіз",
+
+  live_submit_multi: "Жауапты жіберу",
   back_to_tests: "Тесттерге оралу",
   correct_of: "дұрыс",
 

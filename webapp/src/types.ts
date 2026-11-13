@@ -341,6 +341,7 @@ export interface LiveQuestion {
   id: string;
   content: string;
   points: number;
+  type?: string; // multi_select bo'lsa bir nechta variant tanlanadi
   options: LiveQuestionOption[];
 }
 

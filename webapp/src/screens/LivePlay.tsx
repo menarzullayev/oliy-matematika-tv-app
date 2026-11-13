@@ -46,6 +46,7 @@ export function LivePlay({
   const [i, setI] = useState(0);
   const [feedback, setFeedback] = useState<boolean | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedSet, setPickedSet] = useState<string[]>([]); // multi_select: yuborishdan oldingi belgilar
   const [score, setScore] = useState(join.score);
   const [gain, setGain] = useState<{ delta: number; correct: boolean; timedOut: boolean } | null>(null);
   const [board, setBoard] = useState<Leaderboard | null>(null);
@@ -98,7 +99,24 @@ export function LivePlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
+  const isMulti = q?.type === "multi_select";
+
+  /** multi_select: faqat belgilaydi (server'ga yubormaydi) — butun to'plam BITTA atomik yuboriladi [EVID-038]. */
+  function toggle(optId: string) {
+    if (busy || feedback !== null) return;
+    setPickedSet((s) => (s.includes(optId) ? s.filter((x) => x !== optId) : [...s, optId]));
+  }
+
+  function submitMulti() {
+    if (busy || feedback !== null || !q || pickedSet.length === 0) return;
+    setPicked(pickedSet.join(","));
+    setBusy(true);
+    socketRef.current.emit("answer", { sessionId: join.sessionId, questionId: q.id, optionIds: pickedSet });
+    setTimeout(() => setBusy(false), 6000);
+  }
+
   function pick(optId: string) {
+    if (isMulti) return toggle(optId);
     if (busy || feedback !== null || !q) return;
     setPicked(optId);
     setBusy(true); // [FIX-6] natija kelguncha bloklangan (300ms timer emas)
@@ -114,6 +132,7 @@ export function LivePlay({
   function next() {
     setFeedback(null);
     setPicked(null);
+    setPickedSet([]);
     setGain(null);
     if (i + 1 < test.questions.length) {
       setI(i + 1);
@@ -323,6 +342,11 @@ export function LivePlay({
           {/* Savol */}
           <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}>{q.content}</div>
 
+          {isMulti && !answered && (
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", marginBottom: 8 }}>
+              {t(lang, "live_multi_hint")}
+            </div>
+          )}
           {/* Variantlar */}
           {q.options.map((o) => {
             let bg = "var(--surface)";
@@ -330,13 +354,21 @@ export function LivePlay({
             let cl = "var(--text)";
             let op = 1;
             let mark = "";
+            const chosen = isMulti ? pickedSet.includes(o.id) : o.id === picked;
+            if (isMulti && !answered && chosen) {
+              bg = "var(--surface-2)";
+              bd = "var(--live)";
+              mark = "☑";
+            } else if (isMulti && !answered) {
+              mark = "☐";
+            }
             if (answered) {
-              if (feedback === true && o.id === picked) {
+              if (feedback === true && chosen) {
                 bg = "var(--correct-bg)";
                 bd = "var(--green)";
                 cl = "var(--green-d)";
                 mark = "✓";
-              } else if (feedback === false && o.id === picked) {
+              } else if (feedback === false && chosen) {
                 bg = "var(--wrong-bg)";
                 bd = "var(--live)";
                 cl = "var(--live)";
@@ -374,6 +406,28 @@ export function LivePlay({
               </button>
             );
           })}
+
+          {isMulti && !answered && (
+            <button
+              onClick={submitMulti}
+              disabled={busy || pickedSet.length === 0}
+              style={{
+                width: "100%",
+                border: "none",
+                borderRadius: 13,
+                background: "var(--live)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 15,
+                padding: 14,
+                cursor: pickedSet.length === 0 || busy ? "default" : "pointer",
+                opacity: pickedSet.length === 0 || busy ? 0.5 : 1,
+                marginTop: 4,
+              }}
+            >
+              {t(lang, "live_submit_multi")}
+            </button>
+          )}
 
           {/* Feedback + gain + next */}
           {answered && (

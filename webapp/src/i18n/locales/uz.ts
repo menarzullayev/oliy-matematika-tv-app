@@ -578,6 +578,8 @@ export const messages = {
 
   // ── Test ishlash ──
   no_question: "Bu testda savol yo‘q",
+  live_multi_hint: "Bir nechta to‘g‘ri javobni belgilang",
+  live_submit_multi: "Javobni yuborish",
   back_to_tests: "Testlarga qaytish",
   correct_of: "to‘g‘ri",
 

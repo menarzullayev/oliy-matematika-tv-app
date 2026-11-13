@@ -556,6 +556,10 @@ export const messages: Translations = {
   language: "Language",
 
   no_question: "This test has no questions",
+
+  live_multi_hint: "Select all correct answers",
+
+  live_submit_multi: "Submit answer",
   back_to_tests: "Back to tests",
   correct_of: "correct",
 
