@@ -5,9 +5,15 @@ const path = require("path");
 
 const ROOT = path.join(__dirname, "..", "webapp", "dist");
 const PORT = Number(process.env.STATIC_PORT || 8011);
-// Ops: Claude usage dashboard — build'da o'chmaydigan alohida ildizdan (maxfiy prefiks)
-const USAGE_PREFIX = "/usage-f18f38e9f8";
-const USAGE_ROOT = "/home/hsm/apps/usage-monitor/public";
+// DEF-018: eski MalakaPro jonli serveridagi PRIVAT ops dashboard (Claude usage) shu faylga qattiq yozilgan edi —
+// ommaviy domenda ochilib qolmasin: endi FAQAT STATIC_USAGE_ROOT berilsagina yoqiladi (standart: O'CHIQ).
+const USAGE_PREFIX = process.env.STATIC_USAGE_PREFIX || "/usage-f18f38e9f8";
+const USAGE_ROOT = process.env.STATIC_USAGE_ROOT || "";
+// Prefiks emas, KATALOG chegarasi bo'yicha tekshiruv (".../dist-secret" ".../dist" prefiksiga mos kelib qolardi).
+function inside(root, target) {
+  const rel = path.relative(root, target);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -47,12 +53,19 @@ function serveIndex(res) {
 
 http
   .createServer((req, res) => {
-    let p = decodeURIComponent((req.url || "/").split("?")[0]);
-    if (p === USAGE_PREFIX || p.startsWith(USAGE_PREFIX + "/")) {
+    let p;
+    try {
+      p = decodeURIComponent((req.url || "/").split("?")[0]);
+    } catch {
+      res.writeHead(400);
+      res.end("bad request");
+      return;
+    }
+    if (USAGE_ROOT && (p === USAGE_PREFIX || p.startsWith(USAGE_PREFIX + "/"))) {
       let up = p.slice(USAGE_PREFIX.length) || "/";
       if (up === "/") up = "/index.html";
       const ufp = path.join(USAGE_ROOT, up);
-      if (!ufp.startsWith(USAGE_ROOT)) {
+      if (!inside(USAGE_ROOT, ufp)) {
         res.writeHead(403);
         res.end();
         return;
@@ -73,7 +86,7 @@ http
     }
     if (p === "/") p = "/index.html";
     const fp = path.join(ROOT, p);
-    if (!fp.startsWith(ROOT)) {
+    if (!inside(ROOT, fp)) {
       res.writeHead(403);
       res.end();
       return;
@@ -92,5 +105,5 @@ http
   })
   .listen(PORT, "127.0.0.1", () => {
     // eslint-disable-next-line no-console
-    console.log(`[malakapro-static] webapp on 127.0.0.1:${PORT}`);
+    console.log(`[oliymat-static] webapp on 127.0.0.1:${PORT}`);
   });
