@@ -1006,3 +1006,20 @@ model ExamReport {
   @@index([status, createdAt])
   @@map("exam_reports")
 }
+
+// Problem library (F6): only admin-approved entries are public; user suggestions are moderated.
+model LibraryProblem {
+  id          String   @id @default(uuid())
+  topic       String
+  statement   String
+  steps       String // JSON string[]
+  finalAnswer String   @map("final_answer")
+  dedupeKey   String   @unique @map("dedupe_key")
+  status      String   @default("pending") // pending | approved | rejected
+  suggestedBy String?  @map("suggested_by")
+  reviewedBy  String?  @map("reviewed_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([status, topic])
+  @@map("library_problems")
+}
