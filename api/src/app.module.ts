@@ -11,6 +11,7 @@ import { LiveModule } from "./live/live.module";
 import { MaterialsModule } from "./materials/materials.module";
 import { PaymentModule } from "./payment/payment.module";
 import { PricingModule } from "./pricing/pricing.module";
+import { SolverModule } from "./solver/solver.module";
 import { CertificatesModule } from "./certificates/certificates.module";
 import { UserModule } from "./user/user.module";
 import { AdminModule } from "./admin/admin.module";
@@ -34,6 +35,7 @@ import { HealthController } from "./health/health.controller";
     MaterialsModule,
     PaymentModule,
     PricingModule,
+    SolverModule,
     CertificatesModule,
     UserModule,
     AdminModule,

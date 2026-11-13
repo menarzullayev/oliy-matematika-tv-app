@@ -977,3 +977,14 @@ model PricingPromo {
 
   @@map("pricing_promos")
 }
+
+model SolveLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  status    String // solved | not_a_problem | check_unsupported | failed
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("solve_logs")
+}
