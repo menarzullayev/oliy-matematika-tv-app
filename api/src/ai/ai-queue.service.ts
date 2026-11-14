@@ -67,8 +67,18 @@ export class AiQueueService {
   }
 
   /** Xarajat haqiqiy qiymat bilan yoziladi. */
-  async complete(jobId: string, costUsd: number): Promise<void> {
-    await this.prisma.aiJob.update({ where: { id: jobId }, data: { status: "done", costUsd: Math.max(0, costUsd), finishedAt: new Date() } });
+  async complete(jobId: string, costUsd: number, extra?: Record<string, unknown>): Promise<void> {
+    const data: { status: string; costUsd: number; finishedAt: Date; meta?: string } = { status: "done", costUsd: Math.max(0, costUsd), finishedAt: new Date() };
+    if (extra) {
+      // kuzatuv uchun qisqa natija belgilari (final_answer, verified) mavjud meta'ga qo'shiladi
+      const cur = await this.prisma.aiJob.findUnique({ where: { id: jobId }, select: { meta: true } });
+      let meta: Record<string, unknown> = {};
+      try {
+        meta = cur?.meta ? JSON.parse(cur.meta) : {};
+      } catch {}
+      data.meta = JSON.stringify({ ...meta, ...extra });
+    }
+    await this.prisma.aiJob.update({ where: { id: jobId }, data });
   }
 
   /** Xato bo'lsa ish kvotadan CHIQARILADI (failed hisoblanmaydi), lekin sarflangan xarajat byudjetga yoziladi. */

@@ -16,6 +16,7 @@ export interface PipelineResult {
   question?: string;
   verified?: boolean;
   reasons?: string[];
+  final_answer?: string;
   cost_usd?: number;
   error?: string;
 }
@@ -184,7 +185,11 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
           text += "\n\n> ⚠️ Tekshiruvchi bu yechimni to'liq tasdiqlamadi. Natijani o'zingiz ham tekshirib ko'ring.";
         }
         await this.sendRich(chatId, text, replyTo);
-        await this.queue.complete(job.id, cost);
+        await this.queue.complete(job.id, cost, {
+          verified: res.verified !== false,
+          final_answer: String(res.final_answer ?? "").slice(0, 200),
+          reasons: (res.reasons ?? []).map((r) => String(r).slice(0, 120)).slice(0, 4),
+        });
         return;
       }
       // aniqlashtirish kerak / yechib bo'lmadi: foydalanuvchi urinishi qaytariladi (failed), xarajat byudjetda qoladi

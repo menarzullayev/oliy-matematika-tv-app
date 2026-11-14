@@ -91,13 +91,17 @@ test("worker: solved+verified -> rich yuboriladi, ish done, xarajat yoziladi, ra
   svc.runPipeline = async (img, cap) => {
     gotImg = img;
     assert.equal(cap, "yech");
-    return { status: "solved", message: "# Yechim\n$$x=2$$", verified: true, cost_usd: 0.07 };
+    return { status: "solved", message: "# Yechim\n$$x=2$$", verified: true, cost_usd: 0.07, final_answer: "x=2" };
   };
   await svc.tick();
   await new Promise((r) => setTimeout(r, 50));
   const j = await prisma.aiJob.findFirst();
   assert.equal(j.status, "done");
   assert.equal(j.costUsd, 0.07);
+  const meta = JSON.parse(j.meta);
+  assert.equal(meta.final_answer, "x=2");
+  assert.equal(meta.verified, true);
+  assert.equal(meta.caption, "yech", "avvalgi meta saqlanadi");
   assert.deepEqual(sent.map((s) => s.t), ["rich"]);
   assert.equal(sent[0].reply, 7);
   assert.ok(gotImg && !existsSync(gotImg), "rasm ish tugagach o'chirilgan");
