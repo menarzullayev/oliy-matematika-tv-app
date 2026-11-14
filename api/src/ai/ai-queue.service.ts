@@ -3,7 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { decideQuota, tashkentDayStart, tashkentMonthKey, tashkentMonthStart, type QuotaDecision } from "./ai-quota";
 
-export type AiKind = "image_solve" | "psycho" | "material" | "smm" | "tool";
+export type AiKind = "image_solve" | "psycho" | "material" | "smm" | "tool" | "practice"; // "practice": [workstream G]
 
 export type EnqueueResult =
   | { ok: true; jobId: string; free: boolean; remainingFree: number }

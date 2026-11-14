@@ -17,6 +17,8 @@ import { langChangedReply } from "./ai-replies";
 import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./ai-router";
 // [/workstream A]
+import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
+import { withPracticeButton } from "./ai-quiz"; // [workstream G]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -125,6 +127,12 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   /** Haiku router seam (python entry aisolver/router.py). null => deterministic heuristic only. */
   classifier: ClassifyFn | null = null;
   // [/workstream A]
+  // [workstream G] practice quiz; seams go through `this` so tests can override tgCall/execPython
+  private _quiz?: AiQuizService;
+  get quiz(): AiQuizService {
+    return (this._quiz ??= new AiQuizService(this.prisma, this.queue, () => ({ dir: this.dir, exec: (a, s) => this.execPython(a, s), tg: (m, b) => this.tgCall(m, b) })));
+  }
+  // [/workstream G]
 
   constructor(
     private readonly prisma: PrismaService,
@@ -293,7 +301,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
           text += "\n\n> ⚠️ Tekshiruvchi bu yechimni to'liq tasdiqlamadi. Natijani o'zingiz ham tekshirib ko'ring.";
         }
         const short = res.style === undefined || res.style === "short";
-        await this.sendRich(chatId, text, replyTo, short ? bfKeyboard(job.id) : undefined); // "Batafsil" under every short solution
+        await this.sendRich(chatId, text, replyTo, short ? withPracticeButton(bfKeyboard(job.id), job.id) : undefined); // "Batafsil" under every short solution; [workstream G] + "Mashq" row
         logger.info("ai_job_cost", { jobId: job.id, provider: res.provider, cost_usd: cost });
         await this.queue.complete(job.id, cost, {
           provider: res.provider,
@@ -429,6 +437,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
     if (cb.data.startsWith("lang:")) return this.handleLangCallback(cb); // [workstream A] /til buttons
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
+    if (cb.data.startsWith("qz:")) return this.quiz.handleCallback(cb); // [workstream G] "Mashq" button
     const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
     if (!m) return { toast: "Noma'lum tugma" };
     const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
