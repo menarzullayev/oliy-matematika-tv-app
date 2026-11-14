@@ -17,6 +17,10 @@ import { langChangedReply } from "./ai-replies";
 import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./ai-router";
 // [/workstream A]
+// [workstream E]
+import { cleanOldDocs, docsDirOf, isPersonalDose, DOSE_REDIRECT, makePythonClassifier, runCreateJob, runExplainJob, type CreateResult, type ExplainResult } from "./ai-intent-run";
+import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from "./ai-quota";
+// [/workstream E]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -48,7 +52,11 @@ const STAGE_TEXT: Record<string, string> = {
   repair: "✍️ Yechim telefon uchun tartiblanmoqda…",
   verify: "🔎 Yechim mustaqil tekshirilmoqda…",
   expand: "📚 Batafsil yechim yozilmoqda…",
+  explain: "💡 Javob tayyorlanmoqda…", // [workstream E]
+  create: "📄 Hujjat tayyorlanmoqda…", // [workstream E]
 };
+const DOCS_TTL_DAYS = Math.max(1, Number(process.env.AI_DOCS_TTL_DAYS ?? 7)); // [workstream E] created documents live this long
+const DOCS_CLEAN_EVERY_MS = 60 * 60_000;
 
 const REPLY = {
   accepted: (left: number, ahead = 0, concurrency = 2) => {
@@ -56,6 +64,11 @@ const REPLY = {
     const where = ahead > 0 ? `Navbatda ${ahead + 1}-o'rindasiz, taxminan ${eta}–${eta + 1} daqiqa.` : "Yechim taxminan 1–2 daqiqada keladi.";
     return `⏳ Qabul qilindi. ${where}\nBugun yana <b>${left}</b> ta bepul urinish qoldi.`;
   },
+  // [workstream E]
+  acceptedIntent: (intent: "explain" | "create", left: number) =>
+    intent === "explain"
+      ? `💡 Qabul qilindi. Javob taxminan 1 daqiqada keladi.\nBugun yana <b>${left}</b> ta bepul tushuntirish qoldi.`
+      : `📄 Qabul qilindi. Hujjat taxminan 2–3 daqiqada tayyor bo'ladi.\nBugun yana <b>${left}</b> ta hujjat yaratish qoldi.`,
   disabled: "Bu xizmat hali yoqilmagan. Tez orada ishga tushadi.",
   daily: "Bugungi bepul limit tugadi. Ertaga qayta urinib ko'ring.",
   budget: "Xizmat vaqtincha to'xtatilgan. Keyinroq urinib ko'ring.",
@@ -128,7 +141,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly queue: AiQueueService,
+    readonly queue: AiQueueService, // [workstream E] public: the intent runners use it
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -137,6 +150,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     mkdirSync(this.dir, { recursive: true });
+    // [workstream E] Haiku router on in production; AI_ROUTER_MODEL=0 keeps the deterministic heuristic only
+    if (process.env.AI_ROUTER_MODEL !== "0" && !this.classifier) this.classifier = makePythonClassifier((a, t) => this.execPython(a, undefined, t));
     // qayta ishga tushganda faqat "running" (jarayon o'lgan) yopiladi; navbatdagilar davom etadi
     const n = await this.prisma.aiJob
       .updateMany({ where: { status: "running" }, data: { status: "failed", error: "restart_recovered", finishedAt: new Date() } })
@@ -171,16 +186,29 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     );
     if (pre.done) return pre.reply;
     // [/workstream A]
+    // [workstream E] intent dispatch: solve | explain | create, each with its own daily limit (ai-quota.ts)
+    const intent: QuotaIntent = pre.intent === "explain" || pre.intent === "create" ? pre.intent : "solve";
     const caption = req.caption.slice(0, MAX_TEXT);
-    const q = await this.queue.enqueue(user.id, "image_solve", {
-      kind: req.kind,
-      chatId: req.chatId,
-      messageId: req.messageId,
-      caption,
-      intent: pre.intent, // [workstream A] stored per job
-      router: pre.source,
-    });
-    if (!q.ok) return q.reason === "daily_limit" ? REPLY.daily : q.reason === "budget" ? REPLY.budget : REPLY.disabled;
+    if (intent === "explain" && isPersonalDose(caption)) return DOSE_REDIRECT[pre.lang]; // personal dose question: redirect, no job, no quota
+    if (pre.costUsd > 0) await this.recordRouterCost(user.id, pre.costUsd, pre.intent, pre.source, pre.lang);
+    const q = await this.queue.enqueue(
+      user.id,
+      KIND_OF_INTENT[intent],
+      {
+        kind: req.kind,
+        chatId: req.chatId,
+        messageId: req.messageId,
+        caption,
+        intent: pre.intent, // [workstream A] stored per job
+        router: pre.source,
+        lang: pre.lang,
+      },
+      new Date(),
+      { unlimited: isAdminUser(user) },
+    );
+    if (!q.ok) return quotaDenyReply(q.reason, intent, pre.lang);
+    if (intent !== "solve") return REPLY.acceptedIntent(intent, q.remainingFree);
+    // [/workstream E]
     if (req.kind === "photo" && req.fileId) {
       try {
         mkdirSync(this.dir, { recursive: true });
@@ -239,6 +267,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   async tick(): Promise<void> {
     await this.expireAwaiting().catch(() => 0);
+    this.cleanDocs(); // [workstream E]
     while (this.running < this.maxConcurrent) {
       const job = await this.claim();
       if (!job) return;
@@ -254,6 +283,18 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const replyTo = Number(job.meta.messageId) || undefined;
     const img = job.meta.kind === "photo" ? this.imagePath(job.id) : null;
     let keepImage = false;
+    // [workstream E] explain / create jobs run their own pipeline (text only; no scan, no Batafsil)
+    if (job.meta.intent === "explain" || job.meta.intent === "create") {
+      try {
+        await (job.meta.intent === "explain" ? runExplainJob(this, job) : runCreateJob(this, job));
+      } catch (e) {
+        const msg = String((e as Error).message ?? e).slice(0, 200);
+        logger.warn("ai_intent_job_failed", { jobId: job.id, intent: job.meta.intent, message: msg });
+        await this.queue.fail(job.id, msg).catch(() => {});
+        await this.sendText(chatId, REPLY.failed, replyTo).catch(() => {});
+      }
+      return;
+    }
     try {
       if (img && !existsSync(img)) throw new Error("image_missing");
       let caption = String(job.meta.caption ?? "");
@@ -341,7 +382,54 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     return (await this.execPython(["-m", "aisolver.product", "--scan", "--image", imagePath])) as ScanResult;
   }
 
-  private async execPython(baseArgs: string[], onStage?: (stage: string) => void): Promise<any> {
+  // [workstream E] explain / create / router entry points (all through product.py, same provider env + --out contract)
+  async runExplain(text: string, onStage?: (stage: string) => void): Promise<ExplainResult> {
+    return (await this.execPython(["-m", "aisolver.product", "--explain", `--text=${text}`], onStage)) as ExplainResult;
+  }
+
+  async runCreate(text: string, o: { pages: number; outDir: string }, onStage?: (stage: string) => void): Promise<CreateResult> {
+    mkdirSync(o.outDir, { recursive: true });
+    return (await this.execPython(["-m", "aisolver.product", "--create", `--text=${text}`, "--pages", String(o.pages), "--out-dir", o.outDir], onStage)) as CreateResult;
+  }
+
+  /** Router cost of a TASK message (non-task rows are written by the preflight): lands in the monthly budget as a kind=router row. */
+  async recordRouterCost(userId: string, costUsd: number, intent: string, source: string, lang: string): Promise<void> {
+    await this.prisma.aiJob
+      .create({ data: { userId, kind: "router", status: "failed", error: "router_cost", costUsd, finishedAt: new Date(), meta: JSON.stringify({ intent, source, lang }) } })
+      .catch((e) => logger.warn("ai_router_cost_failed", { message: String(e?.message ?? e).slice(0, 120) }));
+  }
+
+  /** Multipart upload of a created document (JSON tgCall cannot carry files). The path was validated by checkCreateResult. */
+  async sendDocument(chatId: number, path: string, caption: string, replyTo?: number): Promise<void> {
+    const token = process.env.BOT_TOKEN!;
+    const bytes = readFileSync(path);
+    const r = await fetchRetry(`https://api.telegram.org/bot${token}/sendDocument`, () => {
+      const form = new FormData();
+      form.set("chat_id", String(chatId));
+      if (caption) form.set("caption", caption);
+      if (replyTo) form.set("reply_parameters", JSON.stringify({ message_id: replyTo, allow_sending_without_reply: true }));
+      form.set("document", new Blob([bytes]), path.split(/[\\/]/).pop() || "document");
+      return { method: "POST", body: form, signal: AbortSignal.timeout(60_000) };
+    });
+    const j = (await r.json()) as { ok: boolean; description?: string };
+    if (!j.ok) throw new Error(`sendDocument_failed:${String(j.description ?? "").slice(0, 80)}`);
+  }
+
+  /** Created documents older than AI_DOCS_TTL_DAYS are removed (hourly, from tick). */
+  private lastDocsClean = 0;
+  cleanDocs(now = Date.now()): number {
+    if (now - this.lastDocsClean < DOCS_CLEAN_EVERY_MS) return 0;
+    this.lastDocsClean = now;
+    try {
+      return cleanOldDocs(docsDirOf(this.dir), DOCS_TTL_DAYS * 86_400_000, now);
+    } catch (e) {
+      logger.warn("ai_docs_clean_failed", { message: String((e as Error).message ?? e).slice(0, 120) });
+      return 0;
+    }
+  }
+  // [/workstream E]
+
+  private async execPython(baseArgs: string[], onStage?: (stage: string) => void, timeoutMs = PIPELINE_TIMEOUT_MS): Promise<any> {
     const envFile = process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
     const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
     // provider switch (ai_config.provider, read on every call: no deploy needed). No automatic fallback.
@@ -364,7 +452,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         stderr = (stderr + chunk).slice(-800);
         for (const m of chunk.matchAll(/@@STAGE (\w+)/g)) onStage?.(m[1]);
       });
-      const timer = setTimeout(() => child.kill("SIGKILL"), PIPELINE_TIMEOUT_MS);
+      const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
       child.on("error", (e) => {
         clearTimeout(timer);
         resolveP({ status: "error", error: mask(e.message) });
