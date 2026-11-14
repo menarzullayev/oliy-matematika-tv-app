@@ -106,6 +106,41 @@ def expand_solution(statement: str, short_message: str, model: str = "sonnet", t
         return {"status": "error", "error": str(e)[:300], "message": "", "cost_usd": round(_cost(), 4), "seconds": round(time.time() - t0, 1)}
 
 
+MIN_EXPANDED_CHARS = 400  # decision 3: a shorter "batafsil" is a failed expansion (2/10 came out empty in the eval)
+
+
+def good_expansion(res: dict) -> bool:
+    """Guard for the Batafsil result: the call succeeded and the text is a real full solution."""
+    return res.get("status") == "ok" and len((res.get("message") or "").strip()) >= MIN_EXPANDED_CHARS
+
+
+def expand_with_guard(statement: str, short_message: str, model: str = "sonnet", timeout: int = 300) -> dict:
+    """Batafsil with the guard: expand -> (bad? one retry) -> (still bad? fresh full-style solve from the statement).
+    Costs of all attempts are summed. Returns {status ok|error, message, cost_usd, seconds, path expand|retry|scratch, attempts}."""
+    t0 = time.time()
+    cost = 0.0
+    last_err = ""
+    for attempt, path in ((1, "expand"), (2, "retry")):
+        r = expand_solution(statement, short_message, model, timeout)
+        cost += float(r.get("cost_usd") or 0)
+        if good_expansion(r):
+            lint_fixed, _ = autofix(r["message"])
+            return {"status": "ok", "message": lint_fixed, "cost_usd": round(cost, 4), "seconds": round(time.time() - t0, 1), "path": path, "attempts": attempt}
+        last_err = r.get("error") or "too_short"
+        if "provider_key_missing" in last_err:  # a config problem: retries cannot help and must not spend anything
+            return {"status": "error", "error": last_err[:300], "message": "", "cost_usd": round(cost, 4), "seconds": round(time.time() - t0, 1), "path": path, "attempts": attempt}
+    # from scratch, text only (the photo is deleted after the job); escalation off: this path must stay cheap
+    try:
+        s = solve_task([], statement, models={"solve": model}, escalate_to="", style="full")
+    except llm.LLMError as e:  # solve_task reports model failures as a dict; this guards provider errors raised before it
+        return {"status": "error", "error": llm.mask(str(e))[:300], "message": "", "cost_usd": round(cost, 4), "seconds": round(time.time() - t0, 1), "path": "scratch", "attempts": 3}
+    cost += float(s.get("cost_usd") or 0)
+    done = {"cost_usd": round(cost, 4), "seconds": round(time.time() - t0, 1), "path": "scratch", "attempts": 3}
+    if s.get("status") == "solved" and len((s.get("message") or "").strip()) >= MIN_EXPANDED_CHARS:
+        return {"status": "ok", "message": s["message"], "verified": s.get("verified"), **done}
+    return {"status": "error", "error": (s.get("error") or last_err or s.get("status") or "failed")[:300], "message": "", **done}
+
+
 def _solve_system(style: str = "short") -> str:
     return _prompt("solve").replace("{format}", _prompt("format")) + PRODUCT_NOTE + {"short": SHORT_NOTE, "full": FULL_NOTE, "both": SHORT_NOTE + BOTH_NOTE}.get(style, "")
 
@@ -424,9 +459,15 @@ def main() -> int:
     ap.add_argument("--out", help="write the JSON result here")
     ap.add_argument("--scan", action="store_true", help="only list the problems on the image(s)")
     ap.add_argument("--language", choices=["uz-latn", "uz-cyrl", "ru", "en"], help="stored reply language/script (default: read from the text)")
+    ap.add_argument("--expand", action="store_true", help="Batafsil: expand --short-file for the task in --text (with guard)")
+    ap.add_argument("--short-file", help="file with the short solution (for --expand)")
     ap.add_argument("--warm", action="store_true", help="keep the prompt cache warm (no task)")
     a = ap.parse_args()
-    res = warm_cache() if a.warm else scan_task(a.image) if a.scan else solve_task(a.image, a.text, language=a.language)
+    if a.expand:
+        short = Path(a.short_file).read_text(encoding="utf-8") if a.short_file else ""
+        res = expand_with_guard(a.text, short)
+    else:
+        res = warm_cache() if a.warm else scan_task(a.image) if a.scan else solve_task(a.image, a.text, language=a.language)
     out = json.dumps(res, ensure_ascii=False, indent=2)
     if a.out:
         Path(a.out).write_text(out, encoding="utf-8")

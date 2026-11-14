@@ -33,6 +33,39 @@ class LLMError(RuntimeError):
     pass
 
 
+PROVIDER_KEY = {"subscription": "CLAUDE_CODE_OAUTH_TOKEN", "api": "ANTHROPIC_API_KEY"}
+_CREDENTIALS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+
+
+def provider_env(base=None) -> dict:
+    """Environment for the claude CLI. AISOLVER_PROVIDER (set by the API worker from ai_config) selects exactly one
+    credential: `subscription` -> CLAUDE_CODE_OAUTH_TOKEN, `api` -> ANTHROPIC_API_KEY; the other is removed (the CLI
+    prefers an API key when both exist, which would silently bill the wrong account). Unset = environment unchanged
+    (local development). No fallback between providers: a missing key is an error."""
+    env = dict(os.environ if base is None else base)
+    provider = env.get("AISOLVER_PROVIDER", "").strip()
+    if not provider:
+        return env
+    if provider not in PROVIDER_KEY:
+        raise LLMError(f"unknown provider: {provider[:20]}")
+    if not env.get(PROVIDER_KEY[provider]):
+        raise LLMError(f"provider_key_missing:{provider}")
+    for k in _CREDENTIALS:
+        if k != PROVIDER_KEY[provider]:
+            env.pop(k, None)
+    return env
+
+
+def mask(text: str, env=None) -> str:
+    """Never let a credential value reach an error message / log."""
+    env = os.environ if env is None else env
+    for k in _CREDENTIALS:
+        v = env.get(k) or ""
+        if len(v) > 8:
+            text = text.replace(v, "***")
+    return text
+
+
 def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600) -> dict:
     global last_usage
     content = []
@@ -63,6 +96,7 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
     budget = os.environ.get("AISOLVER_MAX_BUDGET_USD", "0.8")   # hard cap per single call
     if budget:
         cmd += ["--max-budget-usd", budget]
+    env = provider_env()
     fd, prompt_file = tempfile.mkstemp(prefix="tgsolver_", suffix=".md")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -70,7 +104,7 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         cmd[cmd.index("--system-prompt-file") + 1] = prompt_file
         p = subprocess.run(
             cmd, input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
-            capture_output=True, text=True, encoding="utf-8", timeout=timeout,
+            capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         raise LLMError(f"{model}: timeout after {timeout}s") from None
@@ -88,11 +122,11 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         if obj.get("type") == "result":
             result = obj
     if result is None:
-        raise LLMError(f"{model}: no result (rc={p.returncode}) {p.stderr[:300]}")
+        raise LLMError(mask(f"{model}: no result (rc={p.returncode}) {p.stderr[:300]}", env))
     usage = result.get("usage") or {}
     last_usage = {"input": usage.get("input_tokens", 0), "cache_create": usage.get("cache_creation_input_tokens", 0),
                   "cache_read": usage.get("cache_read_input_tokens", 0), "output": usage.get("output_tokens", 0),
                   "cost": result.get("total_cost_usd") or 0}
     if result.get("is_error") or not isinstance(result.get("structured_output"), dict):
-        raise LLMError(f"{model}: {str(result.get('result'))[:300]}")
+        raise LLMError(mask(f"{model}: {str(result.get('result'))[:300]}", env))
     return result["structured_output"]

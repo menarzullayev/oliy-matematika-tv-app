@@ -62,6 +62,17 @@ export class AiQueueService {
     return res;
   }
 
+  /** "Batafsil" gate: only enabled + monthly budget (no daily quota: the button never creates a job). */
+  async extraAllowed(now = new Date()): Promise<"ok" | "disabled" | "budget"> {
+    const cfg = await this.config();
+    const [inFlight, spent] = await Promise.all([
+      this.prisma.aiJob.count({ where: { status: { in: ["queued", "running"] } } }),
+      this.prisma.aiJob.aggregate({ _sum: { costUsd: true }, where: { status: { in: ["done", "failed"] }, createdAt: { gte: tashkentMonthStart(now) } } }),
+    ]);
+    const d = decideQuota({ enabled: cfg.enabled, dailyFreeLimit: 1, usedToday: 0, monthlyBudgetUsd: cfg.monthlyBudgetUsd, spentMonthUsd: spent._sum.costUsd ?? 0, inFlight, estCostUsd: cfg.estCostUsd });
+    return d.allow ? "ok" : d.reason === "budget" ? "budget" : "disabled";
+  }
+
   async start(jobId: string): Promise<void> {
     await this.prisma.aiJob.updateMany({ where: { id: jobId, status: "queued" }, data: { status: "running" } });
   }
@@ -95,7 +106,7 @@ export class AiQueueService {
     return r.count;
   }
 
-  private async alertAdmins(text: string): Promise<void> {
+  async alertAdmins(text: string): Promise<void> {
     const token = process.env.BOT_TOKEN;
     const ids = (process.env.ROOT_TELEGRAM_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     if (!token || !ids.length) return;

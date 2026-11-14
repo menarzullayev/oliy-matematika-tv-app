@@ -8,6 +8,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
+import { buildProviderEnv, maskSecrets, normalizeProvider, ProviderHealth, type AiProvider } from "./ai-provider";
+import { BF_MAX_SOLUTION_CHARS, BF_MAX_TRIES_PER_JOB, BF_RUNNING_STALE_MS, BF_TTL_MS, BF_MAX_STATEMENT_CHARS, BF_TEXT, bfKeyboard, decideBatafsil, parseBfData, type BfMeta, type ExpandResult } from "./ai-batafsil";
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -20,6 +22,8 @@ export interface PipelineResult {
   escalated?: boolean;
   models?: { solve?: string; verify?: string };
   style?: string;
+  problem_statement?: string;
+  provider?: AiProvider;
   cost_usd?: number;
   error?: string;
 }
@@ -36,6 +40,7 @@ const STAGE_TEXT: Record<string, string> = {
   solve: "📖 Masala o'qilmoqda va yechilmoqda…",
   repair: "✍️ Yechim telefon uchun tartiblanmoqda…",
   verify: "🔎 Yechim mustaqil tekshirilmoqda…",
+  expand: "📚 Batafsil yechim yozilmoqda…",
 };
 
 const REPLY = {
@@ -102,6 +107,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   private timer: NodeJS.Timeout | null = null;
   private warmTimer: NodeJS.Timeout | null = null;
   lastWarmAt = 0;
+  readonly health = new ProviderHealth(); // consecutive provider failures (alert at 3, no automatic switch)
+  private bfRunning = 0;
   private running = 0;
   private readonly maxConcurrent = Math.max(1, Number(process.env.AI_MAX_CONCURRENT ?? 2));
   readonly dir = process.env.AI_STORAGE_DIR || resolve(__dirname, "../../storage/ai");
@@ -263,8 +270,14 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         if (res.verified === false) {
           text += "\n\n> ⚠️ Tekshiruvchi bu yechimni to'liq tasdiqlamadi. Natijani o'zingiz ham tekshirib ko'ring.";
         }
-        await this.sendRich(chatId, text, replyTo);
+        const short = res.style === undefined || res.style === "short";
+        await this.sendRich(chatId, text, replyTo, short ? bfKeyboard(job.id) : undefined); // "Batafsil" under every short solution
+        logger.info("ai_job_cost", { jobId: job.id, provider: res.provider, cost_usd: cost });
         await this.queue.complete(job.id, cost, {
+          provider: res.provider,
+          // kept for the "Batafsil" button (expansion needs the short solution and the task as read)
+          solution: String(res.message ?? "").slice(0, BF_MAX_SOLUTION_CHARS),
+          statement: String(res.problem_statement ?? "").slice(0, BF_MAX_STATEMENT_CHARS),
           verified: res.verified !== false,
           final_answer: String(res.final_answer ?? "").slice(0, 200),
           escalated: res.escalated === true,
@@ -309,13 +322,19 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   private async execPython(baseArgs: string[], onStage?: (stage: string) => void): Promise<any> {
     const envFile = process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
     const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
+    // provider switch (ai_config.provider, read on every call: no deploy needed). No automatic fallback.
+    const provider = normalizeProvider((await this.queue.config().catch(() => null))?.provider);
+    const pe = buildProviderEnv(provider, secrets);
+    if (!pe.ok) {
+      await this.noteProvider(provider, false);
+      return { status: "error", error: pe.error, provider };
+    }
     const out = join(this.dir, `${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
     const args = [...baseArgs, "--out", out];
     const tuning = Object.fromEntries(Object.entries(process.env).filter(([k, v]) => k.startsWith("AISOLVER_") && typeof v === "string")) as Record<string, string>;
-    const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? homedir(), PYTHONIOENCODING: "utf-8", ...tuning, ...secrets };
-    const secretValues = Object.values(secrets).filter((v) => v.length > 8);
-    const mask = (t: string) => secretValues.reduce((s, v) => s.split(v).join("***"), t);
-    return await new Promise<any>((resolveP) => {
+    const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? homedir(), PYTHONIOENCODING: "utf-8", ...tuning, ...pe.env };
+    const mask = (t: string) => maskSecrets(t, secrets);
+    const res = await new Promise<any>((resolveP) => {
       const child = spawn(process.env.AI_PYTHON || "python3", args, { cwd: this.workerDir, env });
       let stderr = "";
       child.stderr.on("data", (d) => {
@@ -339,6 +358,19 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         }
       });
     });
+    res.provider = provider;
+    logger.info("ai_call", { provider, status: res.status, cost_usd: Number(res.cost_usd ?? 0), mode: String(baseArgs[2] ?? "").startsWith("--") ? baseArgs[2] : "solve" });
+    await this.noteProvider(provider, res.status !== "error");
+    return res;
+  }
+
+  /** Counts consecutive failures of the chosen provider; at the 3rd in a row the admins are alerted (once per streak). */
+  async noteProvider(provider: AiProvider, ok: boolean): Promise<void> {
+    if (!this.health.record(provider, ok)) return;
+    const other = provider === "api" ? "subscription" : "api";
+    await this.queue
+      .alertAdmins(`🚨 AI provayder "${provider}" ketma-ket ${this.health.streak(provider)} marta xato berdi. Avtomatik almashtirilmaydi: tekshiring yoki admin sifatida "${other}" ga o'tkazing (node scripts/ai-config.mjs set provider ${other}).`)
+      .catch(() => {});
   }
 
   // ───────────── ko'p masalali rasm: tanlov ─────────────
@@ -372,7 +404,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
-  async handleCallback(cb: { from: { id: number }; data: string }): Promise<{ toast?: string; edit?: string }> {
+  async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
+    if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
     if (!m) return { toast: "Noma'lum tugma" };
     const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
@@ -476,12 +509,18 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Rich (Markdown + formula); rad etilsa oddiy matn (zaxira). */
-  async sendRich(chatId: number, markdown: string, replyTo?: number): Promise<void> {
+  async sendRich(chatId: number, markdown: string, replyTo?: number, markup?: { inline_keyboard: unknown[] }): Promise<void> {
     const reply = replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {};
-    const r = await this.tgCall("sendRichMessage", { chat_id: chatId, rich_message: { markdown }, ...reply });
+    let r = await this.tgCall("sendRichMessage", { chat_id: chatId, rich_message: { markdown }, ...reply, ...(markup ? { reply_markup: markup } : {}) });
+    if (!r.ok && markup) {
+      // rich messages may not accept a keyboard: keep the formatting and put the button on a tiny follow-up message
+      logger.warn("ai_rich_markup_failed", { description: String(r.description ?? "").slice(0, 120) });
+      r = await this.tgCall("sendRichMessage", { chat_id: chatId, rich_message: { markdown }, ...reply });
+      if (r.ok) await this.tgCall("sendMessage", { chat_id: chatId, text: BF_TEXT.askLine, reply_markup: markup }).catch(() => {});
+    }
     if (!r.ok) {
       logger.warn("ai_rich_failed", { description: String(r.description ?? "").slice(0, 120) });
-      await this.sendText(chatId, markdown.slice(0, 3900), replyTo);
+      await this.tgCall("sendMessage", { chat_id: chatId, text: esc(markdown.slice(0, 3900)), parse_mode: "HTML", ...reply, ...(markup ? { reply_markup: markup } : {}) });
     }
   }
 
@@ -489,5 +528,88 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   async sendText(chatId: number, text: string, replyTo?: number): Promise<void> {
     const reply = replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {};
     await this.tgCall("sendMessage", { chat_id: chatId, text: esc(text), parse_mode: "HTML", ...reply });
+  }
+
+  // ───────────── "Batafsil" tugmasi (ai-batafsil.ts) ─────────────
+
+  /** Python: ixcham yechimni kengaytirish (himoya + qayta urinish + noldan zaxira). Testlarda almashtiriladi. */
+  async runExpand(statement: string, shortSolution: string, onStage?: (stage: string) => void): Promise<ExpandResult> {
+    mkdirSync(this.dir, { recursive: true });
+    const file = join(this.dir, `bf-${Date.now()}-${Math.random().toString(36).slice(2)}.md`);
+    writeFileSync(file, shortSolution, { mode: 0o600 });
+    try {
+      return (await this.execPython(["-m", "aisolver.product", "--expand", "--short-file", file, "--text", statement], onStage)) as ExpandResult;
+    } finally {
+      try {
+        unlinkSync(file);
+      } catch {}
+    }
+  }
+
+  /** Tugma bosildi: faqat ishning egasi; ikki marta bosish bir marta ishlaydi (meta bo'yicha CAS); kvota sarflanmaydi. */
+  async handleBatafsil(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string }> {
+    const jobId = parseBfData(cb.data);
+    if (!jobId) return { toast: "Noma'lum tugma" };
+    const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
+    const job = user ? await this.prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } }) : null;
+    if (!user || !job) return { toast: BF_TEXT.gone };
+    let meta: BfMeta = {};
+    try {
+      meta = job.meta ? JSON.parse(job.meta) : {};
+    } catch {}
+    const now = Date.now();
+    const mine = await this.prisma.aiJob.findMany({ where: { userId: user.id, meta: { contains: '"bfState":"running"' } }, select: { id: true, meta: true } });
+    const userRunning = mine.filter((j) => {
+      if (j.id === job.id) return false;
+      try {
+        return now - Number(JSON.parse(j.meta ?? "{}").bfAt ?? 0) < BF_RUNNING_STALE_MS;
+      } catch {
+        return false;
+      }
+    }).length;
+    const userDayCount = await this.prisma.aiJob.count({ where: { userId: user.id, createdAt: { gte: new Date(now - BF_TTL_MS) }, meta: { contains: '"bfState":"done"' } } });
+    const d = decideBatafsil({ status: job.status, createdAt: job.createdAt.getTime(), meta, now, userDayCount, userRunning, globalRunning: this.bfRunning });
+    if (d.act === "deny") return { toast: d.toast };
+    if ((await this.queue.extraAllowed()) !== "ok") return { toast: BF_TEXT.disabled };
+    // atomic claim: only the press that still sees the exact meta it read wins
+    const next: BfMeta = { ...meta, bfState: "running", bfAt: now, bfTries: Number(meta.bfTries ?? 0) + 1 };
+    const claimed = await this.prisma.aiJob.updateMany({ where: { id: job.id, userId: user.id, status: "done", meta: job.meta }, data: { meta: JSON.stringify(next) } });
+    if (claimed.count !== 1) return { toast: BF_TEXT.running };
+    this.bfRunning += 1;
+    void this.runBatafsil(job.id, Number(cb.chatId ?? cb.from.id), cb.messageId, String(meta.statement), String(meta.solution))
+      .catch((e) => logger.warn("ai_batafsil_failed", { jobId: job.id, message: String(e?.message ?? e).slice(0, 200) }))
+      .finally(() => {
+        this.bfRunning -= 1;
+      });
+    return { toast: BF_TEXT.started };
+  }
+
+  /** Fon ishi: kengaytirish -> yangi xabar; xarajat asl ishga qo'shiladi (byudjet hisobi). */
+  async runBatafsil(jobId: string, chatId: number, messageId: number | undefined, statement: string, solution: string): Promise<void> {
+    const prog = this.startProgress(chatId, jobId);
+    let res: ExpandResult;
+    try {
+      res = await this.runExpand(statement, solution, (st) => prog.set(st));
+    } catch (e) {
+      res = { status: "error", error: String((e as Error).message ?? e).slice(0, 200) };
+    } finally {
+      prog.stop();
+    }
+    const cost = Math.max(0, Number(res.cost_usd ?? 0));
+    const ok = res.status === "ok" && !!res.message;
+    const cur = await this.prisma.aiJob.findUnique({ where: { id: jobId }, select: { meta: true } });
+    let meta: Record<string, unknown> = {};
+    try {
+      meta = cur?.meta ? JSON.parse(cur.meta) : {};
+    } catch {}
+    meta = { ...meta, bfState: ok ? "done" : "failed", bfAt: Date.now(), bfCost: Number(meta.bfCost ?? 0) + cost, bfPath: res.path };
+    await this.prisma.aiJob.update({ where: { id: jobId }, data: { costUsd: { increment: cost }, meta: JSON.stringify(meta) } });
+    logger.info("ai_batafsil_cost", { jobId, provider: res.provider, cost_usd: cost, path: res.path, ok });
+    if (ok) {
+      await this.sendRich(chatId, res.message!, messageId);
+      if (messageId) await this.tgCall("editMessageReplyMarkup", { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+    } else {
+      await this.sendText(chatId, Number(meta.bfTries ?? 1) >= BF_MAX_TRIES_PER_JOB ? BF_TEXT.failedFinal : BF_TEXT.failed, messageId);
+    }
   }
 }

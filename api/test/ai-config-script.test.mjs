@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ const mk = () => {
   const db = new DatabaseSync(p);
   db.exec("CREATE TABLE users(id TEXT PRIMARY KEY)");
   db.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261114150000_ai_quota", "migration.sql"), "utf8"));
+  db.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261115100000_ai_provider", "migration.sql"), "utf8"));
   db.close();
   return { d, p };
 };
@@ -48,6 +49,27 @@ test("show: oylik xarajat va ishlar soni (millisekund sanalar); o'tgan oy hisobg
     const r = run(["show"], p);
     assert.equal(r.monthJobs, 2);
     assert.equal(r.monthSpentUsd, 0.15);
+  } finally {
+    rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test("set provider: standart subscription; kalit serverda bo'lsa o'tadi; kalit yo'q yoki yaroqsiz qiymat rad; qiymat chiqishga tushmaydi", () => {
+  const { d, p } = mk();
+  try {
+    const env = join(d, "ai.env");
+    writeFileSync(env, "CLAUDE_CODE_OAUTH_TOKEN=oauth-SECRET-AAAA\n");
+    assert.equal(run(["show"], p, { envFile: env }).provider, "subscription");
+    // api kaliti yo'q -> rad, hech narsa o'zgarmaydi
+    assert.throws(() => run(["set", "provider", "api"], p, { envFile: env }), /ANTHROPIC_API_KEY topilmadi/);
+    assert.equal(run(["show"], p).provider, "subscription");
+    writeFileSync(env, "CLAUDE_CODE_OAUTH_TOKEN=oauth-SECRET-AAAA\nANTHROPIC_API_KEY=sk-ant-SECRET-BBBB\n");
+    const r = run(["set", "provider", "api"], p, { envFile: env });
+    assert.equal(r.provider, "api");
+    assert.ok(!JSON.stringify(r).includes("SECRET"), "natijada sir yo'q");
+    assert.equal(run(["set", "provider", "subscription"], p, { envFile: env }).provider, "subscription");
+    for (const bad of ["bedrock", "", "API", undefined]) assert.throws(() => run(["set", "provider", bad], p, { envFile: env }), /yaroqsiz provider/, String(bad));
+    assert.throws(() => run(["set", "provider", "api"], p, { envFile: join(d, "yoq.env") }), /topilmadi/, "env fayl yo'q");
   } finally {
     rmSync(d, { recursive: true, force: true });
   }
