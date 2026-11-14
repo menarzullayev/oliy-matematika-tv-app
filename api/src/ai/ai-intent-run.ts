@@ -198,7 +198,7 @@ export interface IntentHost {
   runExplain(text: string, onStage?: (s: string) => void): Promise<ExplainResult>;
   runCreate(text: string, o: { pages: number; outDir: string }, onStage?: (s: string) => void): Promise<CreateResult>;
   sendText(chatId: number, text: string, replyTo?: number): Promise<void>;
-  sendRich(chatId: number, markdown: string, replyTo?: number): Promise<void>;
+  sendRich(chatId: number, markdown: string, replyTo?: number): Promise<unknown>; // [workstream F2] resolves to the sent message id
   sendDocument(chatId: number, path: string, caption: string, replyTo?: number): Promise<void>;
   startProgress(chatId: number, jobId: string): { set: (stage: string) => void; stop: () => void };
 }

@@ -8,6 +8,7 @@ import { AiSolveService, fetchRetry } from "../ai/ai-solve.service";
 import { AiQueueService } from "../ai/ai-queue.service";
 import { AiGuest } from "../ai/ai-guest";
 import { makeOnboarding } from "../ai/ai-onboarding";
+import { bindReferral, parseRefPayload } from "../ai/ai-referral"; // [workstream F2]
 import { PrismaService } from "../prisma/prisma.service";
 
 /** Plain Bot API call (JSON body). Returns Telegram's {ok, description}. */
@@ -73,7 +74,13 @@ export class BotService implements OnModuleInit {
     registerHandlers(bot, {
       webAppUrl,
       adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS),
-      onStart: (from, param) => this.capture.recordStart(from, param),
+      onStart: async (from, param) => {
+        await this.capture.recordStart(from, param);
+        // [workstream F2] `/start ref_<userId>`: bind the referral (rewards come on the first completed solve)
+        const refId = parseRefPayload(String(param ?? ""));
+        if (refId) await bindReferral(this.prisma, from.id, refId).catch((e) => logger.warn("ai_referral_bind_failed", { message: String(e?.message ?? e).slice(0, 120) }));
+      },
+      onReaction: (r) => this.ai.handleReaction({ telegramId: String(r.from.id), chatId: r.chatId, messageId: r.messageId, newReaction: r.newReaction, oldReaction: r.oldReaction }).then(() => {}), // [workstream F2]
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
       onSolve: (req) => this.ai.handleRequest(req),
       onCallback: (cb) => this.ai.handleCallback(cb),

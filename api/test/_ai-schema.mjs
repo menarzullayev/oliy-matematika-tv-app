@@ -14,4 +14,5 @@ export function ensureAiSchema(raw) {
   const userCols = new Set(raw.prepare("pragma table_info(users)").all().map((c) => c.name));
   if (!userCols.has("reply_lang")) raw.exec(mig("20261115120000_user_reply_lang"));
   if (!tables.has("practice_questions")) raw.exec(mig("20261115130000_practice_questions")); // [workstream G]
+  if (!tables.has("ai_feedback")) raw.exec(mig("20261116090000_ai_feedback_referral")); // [workstream F2] feedback + referral + bonus
 }

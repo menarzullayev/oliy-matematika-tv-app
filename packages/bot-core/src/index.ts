@@ -23,7 +23,11 @@ export interface HandlerConfig {
    * Inline tugma bosildi (masalan ko'p masalali rasmda tanlov). `toast` — bosgan odamga qisqa bildirishnoma,
    * `edit` — tugmali xabarning yangi matni (tugmalar olib tashlanadi).
    */
-  onCallback?: (cb: CallbackRequest) => Promise<{ toast?: string; edit?: string } | void>;
+  onCallback?: (cb: CallbackRequest) => Promise<{ toast?: string; edit?: string; markup?: InlineMarkup } | void>;
+  // [workstream F2]
+  /** Reaction added/changed on a message (Bot API 7.0 `message_reaction`; the webhook's allowed_updates must include it). */
+  onReaction?: (r: ReactionRequest) => Promise<void>;
+  // [/workstream F2]
   // [workstream F]
   /** Onboarding: "Namuna masala" button under /start and the static sample. */
   onboarding?: OnboardingHooks;
@@ -100,7 +104,37 @@ export interface CallbackRequest {
   chatId: number;
   messageId?: number;
   data: string;
+  /** [workstream F2] the keyboard currently on the pressed message (so a handler can change one row and keep the rest). */
+  replyMarkup?: InlineMarkup;
 }
+
+// [workstream F2] feedback reactions
+export type InlineMarkup = { inline_keyboard: Record<string, unknown>[][] };
+
+/** `message_reaction` reduced to what the AI side needs (anonymous / bot reactors are dropped). */
+export interface ReactionRequest {
+  from: TgFrom;
+  chatId: number;
+  messageId: number;
+  /** ReactionType[] as sent by Telegram ({type:"emoji", emoji} | {type:"custom_emoji"} | {type:"paid"}). */
+  oldReaction: unknown[];
+  newReaction: unknown[];
+}
+
+/** Pure: Update.message_reaction -> ReactionRequest (null when there is no human `user`). */
+export function extractReaction(mr: any): ReactionRequest | null {
+  const from = mr?.user;
+  if (!from || typeof from.id !== "number" || from.is_bot) return null;
+  if (typeof mr?.message_id !== "number" || typeof mr?.chat?.id !== "number") return null;
+  return {
+    from,
+    chatId: mr.chat.id,
+    messageId: mr.message_id,
+    oldReaction: Array.isArray(mr.old_reaction) ? mr.old_reaction : [],
+    newReaction: Array.isArray(mr.new_reaction) ? mr.new_reaction : [],
+  };
+}
+// [/workstream F2]
 
 export interface SolveRequest {
   from: TgFrom;
@@ -381,16 +415,30 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     );
   });
 
+  // [workstream F2] reactions to bot messages are feedback (👍 ❤ 🔥 / 👎 💩); errors never reach Telegram
+  bot.on("message_reaction", async (ctx) => {
+    if (!cfg.onReaction) return;
+    const r = extractReaction(ctx.update.message_reaction);
+    if (!r) return;
+    try {
+      await cfg.onReaction(r);
+    } catch (e) {
+      console.error("bot_onreaction_failed", e instanceof Error ? e.message : String(e));
+    }
+  });
+  // [/workstream F2]
+
   /** Inline tugmalar (masalan "qaysi masalani yechay?"). Xato bo'lsa jim: bosgan odamga umumiy bildirishnoma. */
   bot.on("callback_query:data", async (ctx) => {
     if (!cfg.onCallback || ctx.from.is_bot) return;
-    let r: { toast?: string; edit?: string } | void = undefined;
+    let r: { toast?: string; edit?: string; markup?: InlineMarkup } | void = undefined;
     try {
       r = await cfg.onCallback({
         from: ctx.from,
         chatId: ctx.chat?.id ?? ctx.from.id,
         messageId: ctx.callbackQuery.message?.message_id,
         data: ctx.callbackQuery.data,
+        replyMarkup: (ctx.callbackQuery.message as { reply_markup?: InlineMarkup } | undefined)?.reply_markup, // [workstream F2]
       });
     } catch (e) {
       console.error("bot_oncallback_failed", e instanceof Error ? e.message : String(e));
@@ -399,6 +447,8 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     try {
       await ctx.answerCallbackQuery({ text: r?.toast });
       if (r?.edit && ctx.callbackQuery.message) await ctx.editMessageText(r.edit, { parse_mode: "HTML" });
+      // [workstream F2] keyboard-only edit (the message text stays)
+      else if (r?.markup && ctx.callbackQuery.message) await ctx.editMessageReplyMarkup({ reply_markup: r.markup as never });
     } catch (e) {
       console.error("bot_callback_reply_failed", e instanceof Error ? e.message : String(e));
     }

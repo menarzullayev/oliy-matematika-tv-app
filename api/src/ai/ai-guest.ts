@@ -8,6 +8,7 @@ import { resolveReplyLang, type ReplyLang } from "./ai-lang";
 import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./ai-router";
 import { BF_TTL_MS, bfKeyboard } from "./ai-batafsil";
+import { withWatermark } from "./ai-share"; // [workstream F2]
 
 /**
  * Guest mode (Bot API 10.0): the bot is summoned in a chat it is NOT a member of (Update.guest_message). It answers once
@@ -218,7 +219,7 @@ export class AiGuest {
   private async finish(queryId: string, jobId: string, lang: ReplyLang): Promise<void> {
     const o = await this.waitFor(jobId);
     if (o.kind === "done") {
-      const ok = await this.answer(queryId, guestPlain(o.text), lang, jobId, "moreBtn");
+      const ok = await this.answer(queryId, withWatermark(guestPlain(o.text), this.d.botUsername()), lang, jobId, "moreBtn"); // [workstream F2] shared copy carries the watermark
       if (!ok) {
         // the query expired before we answered: the solution must not be lost, try the private chat
         const job = await this.d.prisma.aiJob.findUnique({ where: { id: jobId }, include: { user: { select: { telegramId: true } } } }).catch(() => null);
