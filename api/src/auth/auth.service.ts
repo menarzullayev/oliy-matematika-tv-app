@@ -1,10 +1,18 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import type { AuthResponse, Lang, Role, UserDto } from "@malakapro/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { cleanStartParam, extrasFields, profileFields, type TgUserLike } from "./telegram-profile";
 import { evaluateRefresh, refreshExpiry } from "./refresh-rotation";
+
+/** Constant-time compare of two hex digests; false on bad length or non-hex input. */
+export function hashMatches(computedHex: string, givenHex: string): boolean {
+  if (!/^[0-9a-f]+$/i.test(givenHex) || givenHex.length !== computedHex.length) return false;
+  const a = Buffer.from(computedHex, "hex");
+  const b = Buffer.from(givenHex, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 @Injectable()
 export class AuthService {
@@ -27,7 +35,7 @@ export class AuthService {
       .join("\n");
     const secret = createHmac("sha256", "WebAppData").update(token).digest();
     const computed = createHmac("sha256", secret).update(dataCheckString).digest("hex");
-    if (computed !== hash) throw new UnauthorizedException("initData: imzo noto'g'ri");
+    if (!hashMatches(computed, hash)) throw new UnauthorizedException("initData: imzo noto'g'ri");
     const authDate = Number(params.get("auth_date") ?? 0);
     if (!authDate || Math.floor(Date.now() / 1000) - authDate > 86400) {
       throw new UnauthorizedException("initData: eskirgan");
