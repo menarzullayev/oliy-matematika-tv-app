@@ -1,14 +1,18 @@
 import {
   Body,
   Controller,
+  Headers,
   HttpCode,
   NotFoundException,
   Param,
   Post,
+  UnauthorizedException,
 } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
 import type { Update } from "grammy/types";
+import { logger } from "../common/logger";
 import { BotService } from "./bot.service";
+import { SECRET_TOKEN_HEADER, createSecretTokenGate, safeEqual } from "./webhook-secret";
 
 /**
  * Telegram webhook endpoint [MP-009].
@@ -27,15 +31,29 @@ import { BotService } from "./bot.service";
 @SkipThrottle()
 @Controller("webhook")
 export class WebhookController {
+  /** Header gate: TELEGRAM_WEBHOOK_SECRET_TOKEN, fail-closed in production when unset. */
+  private readonly gate = createSecretTokenGate({
+    onMisconfigured: () =>
+      logger.error("webhook_secret_token_missing", { hint: "TELEGRAM_WEBHOOK_SECRET_TOKEN not set/invalid; rejecting all webhook updates" }),
+  });
+
   constructor(private readonly bot: BotService) {}
 
   @Post(":secret")
   @HttpCode(200)
-  async receive(@Param("secret") secret: string, @Body() update: Update) {
+  async receive(
+    @Param("secret") secret: string,
+    @Body() update: Update,
+    @Headers(SECRET_TOKEN_HEADER) secretToken?: string | string[],
+  ) {
     const expected = process.env.WEBHOOK_SECRET;
     // Polling rejimida yoki sir noto'g'ri bo'lsa — endpoint "yo'q".
-    if (!this.bot.isWebhookMode() || !expected || secret !== expected) {
+    if (!this.bot.isWebhookMode() || !expected || !safeEqual(secret, expected)) {
       throw new NotFoundException();
+    }
+    // Second factor: Telegram's secret_token header. No detail in the response.
+    if (this.gate.check(secretToken) === "mismatch") {
+      throw new UnauthorizedException();
     }
     await this.bot.handleUpdate(update);
     return { ok: true };

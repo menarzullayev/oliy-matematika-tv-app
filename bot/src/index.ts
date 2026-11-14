@@ -5,6 +5,7 @@ config({ path: resolve(__dirname, "../../.env") });
 import { closeSync, openSync, utimesSync } from "fs";
 import { Bot } from "grammy";
 import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
+import { TELEGRAM_ALLOWED_UPDATES, publishBotCommands } from "@malakapro/bot-core/dist/telegram-config";
 
 /**
  * Heartbeat — jarayon PID-namespace tufayli jaildan `ps` bilan ko'rinmaydi.
@@ -65,6 +66,8 @@ async function startWithRetry(): Promise<void> {
   for (let i = 1; i <= MAX_TRIES; i++) {
     try {
       await bot.start({
+        // Same list as the webhook (single constant in bot-core).
+        allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] as unknown as NonNullable<Parameters<typeof bot.start>[0]>["allowed_updates"],
         onStart: () => {
           // eslint-disable-next-line no-console
           console.log("[malakapro-bot] polling ishga tushdi");
@@ -88,9 +91,8 @@ async function main(): Promise<void> {
       menu_button: { type: "web_app", text: "Oliy Matematika TV", web_app: { url: webAppUrl } },
     })
     .catch(() => undefined);
-  await bot.api
-    .setMyCommands([{ command: "start", description: "Botni ishga tushirish" }])
-    .catch(() => undefined);
+  // default + uz/ru/en menus: /start /solve /til /help
+  await publishBotCommands(bot.api);
 
   beat();
   setInterval(beat, 30_000).unref(); // tirik ekanini doimiy bildiradi (retry paytida ham)

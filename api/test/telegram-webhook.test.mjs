@@ -4,7 +4,8 @@ import { parseEnv, run, webhookUrl } from "../scripts/telegram-webhook.mjs";
 
 const TOKEN = "1234567890:AAH" + "t".repeat(32);
 const SECRET = "s".repeat(32);
-const ENV = { BOT_TOKEN: TOKEN, PUBLIC_URL: "https://math.example.uz/", WEBHOOK_SECRET: SECRET };
+const ST = "t0k-" + "x".repeat(28);
+const ENV = { BOT_TOKEN: TOKEN, PUBLIC_URL: "https://math.example.uz/", WEBHOOK_SECRET: SECRET, TELEGRAM_WEBHOOK_SECRET_TOKEN: ST };
 
 function fakeFetch(handler) {
   const calls = [];
@@ -32,8 +33,9 @@ test("set: to'g'ri URL bilan chaqiradi; natijada token/sir CHIQMAYDI", async () 
   assert.ok(calls[0].url.endsWith("/setWebhook"));
   assert.equal(calls[0].body.url, `https://math.example.uz/api/v1/webhook/${SECRET}`);
   assert.equal(calls[0].body.drop_pending_updates, false, "kutilayotgan yangilanishlar yo'qotilmasin");
-  assert.deepEqual(calls[0].body.allowed_updates, ["message", "my_chat_member", "callback_query", "guest_message"], "bloklash (my_chat_member), tugma bosish (callback_query) va guest chaqiruv (guest_message) kelishi shart");
-  assert.ok(!r.text.includes(TOKEN) && !r.text.includes(SECRET));
+  assert.deepEqual(calls[0].body.allowed_updates, ["message", "my_chat_member", "callback_query", "guest_message", "message_reaction", "pre_checkout_query", "stopped_message_generation", "subscription"]);
+  assert.equal(calls[0].body.secret_token, ST, "Telegram header uchun secret_token yuboriladi");
+  assert.ok(!r.text.includes(TOKEN) && !r.text.includes(SECRET) && !r.text.includes(ST));
 });
 
 test("info: URL'dagi sir niqoblanadi; Telegram xato matnida token/sir bo'lsa ham chiqmaydi", async () => {
@@ -53,6 +55,10 @@ test("set: xavfsiz bo'lmagan sozlamada Telegram'ga HECH NARSA yuborilmaydi", asy
     { ...ENV, WEBHOOK_SECRET: "short" },
     { ...ENV, WEBHOOK_SECRET: "bad/secret/with/slash/xxxxxxxxxx" },
     { ...ENV, BOT_TOKEN: undefined },
+    { ...ENV, TELEGRAM_WEBHOOK_SECRET_TOKEN: undefined },
+    { ...ENV, TELEGRAM_WEBHOOK_SECRET_TOKEN: "short" },
+    { ...ENV, TELEGRAM_WEBHOOK_SECRET_TOKEN: "bad token with spaces xxxxxxxxxx" },
+    { ...ENV, TELEGRAM_WEBHOOK_SECRET_TOKEN: SECRET },
   ]) {
     const { f, calls } = fakeFetch(() => ({ ok: true }));
     const r = await run("set", env, f);

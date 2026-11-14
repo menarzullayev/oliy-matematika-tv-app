@@ -8,6 +8,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+// ONE shared constant for the webhook script and the polling bot (packages/bot-core/src/telegram-config.ts).
+import { TELEGRAM_ALLOWED_UPDATES } from "@malakapro/bot-core/dist/telegram-config.js";
 
 export function parseEnv(text) {
   const out = {};
@@ -19,14 +21,13 @@ export function parseEnv(text) {
   return out;
 }
 
-/** guest_message (Bot API 10.0): the bot summoned in a chat it is not a member of. */
-export const ALLOWED_UPDATES = ["message", "my_chat_member", "callback_query", "guest_message"];
+export const ALLOWED_UPDATES = [...TELEGRAM_ALLOWED_UPDATES];
 
 export function webhookUrl(env) {
   return `${String(env.PUBLIC_URL ?? "").replace(/\/+$/, "")}/api/v1/webhook/${env.WEBHOOK_SECRET}`;
 }
 
-const mask = (s, env) => String(s ?? "").split(env.WEBHOOK_SECRET || "\u0000").join("***").split(env.BOT_TOKEN || "\u0000").join("<token>");
+const mask = (s, env) => String(s ?? "").split(env.TELEGRAM_WEBHOOK_SECRET_TOKEN || "\u0000").join("***").split(env.WEBHOOK_SECRET || "\u0000").join("***").split(env.BOT_TOKEN || "\u0000").join("<token>");
 
 export async function run(cmd, env, fetchImpl = fetch) {
   if (!env.BOT_TOKEN) return { ok: false, text: "BOT_TOKEN yo'q" };
@@ -52,7 +53,11 @@ export async function run(cmd, env, fetchImpl = fetch) {
     if (!/^https:\/\//.test(env.PUBLIC_URL ?? "")) return { ok: false, text: "PUBLIC_URL https bo'lishi shart" };
     if ((env.WEBHOOK_SECRET ?? "").length < 24) return { ok: false, text: "WEBHOOK_SECRET kamida 24 belgi" };
     if (!/^[A-Za-z0-9_-]+$/.test(env.WEBHOOK_SECRET)) return { ok: false, text: "WEBHOOK_SECRET faqat A-Z a-z 0-9 _ - (URL yo'liga tushadi)" };
-    const r = await api("setWebhook", { url: webhookUrl(env), max_connections: 20, drop_pending_updates: false, allowed_updates: ALLOWED_UPDATES });
+    const st = env.TELEGRAM_WEBHOOK_SECRET_TOKEN ?? "";
+    if (st.length < 24) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'q yoki 24 belgidan qisqa" };
+    if (!/^[A-Za-z0-9_-]+$/.test(st) || st.length > 256) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN faqat A-Z a-z 0-9 _ - (<=256)" };
+    if (st === env.WEBHOOK_SECRET) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'l siridan farq qilishi shart" };
+    const r = await api("setWebhook", { url: webhookUrl(env), max_connections: 20, drop_pending_updates: false, allowed_updates: ALLOWED_UPDATES, secret_token: st });
     return { ok: !!r.ok, text: mask(r.ok ? "webhook o'rnatildi" : `Telegram xatosi: ${r.description}`, env) };
   }
   if (cmd === "delete") {
