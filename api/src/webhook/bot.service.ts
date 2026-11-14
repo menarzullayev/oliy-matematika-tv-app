@@ -49,6 +49,7 @@ export class BotService implements OnModuleInit {
       onStart: (from, param) => this.capture.recordStart(from, param),
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
       onSolve: (req) => this.ai.handleRequest(req),
+      onCallback: (cb) => this.ai.handleCallback(cb),
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).

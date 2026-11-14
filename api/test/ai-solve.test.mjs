@@ -14,6 +14,7 @@ import { SEED_DB } from "./_harness.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 let dir, prisma, queue, svc, sent;
+const choices = [];
 
 before(async () => {
   if (skip) return;
@@ -44,6 +45,9 @@ const fresh = async (cfg = {}) => {
   svc.sendRich = async (chat, md, reply) => sent.push({ t: "rich", chat, md, reply });
   svc.sendText = async (chat, txt, reply) => sent.push({ t: "text", chat, txt, reply });
   svc.sendDraft = async () => {};
+  svc.runScan = async () => ({ status: "scan", problems: [{ n: "1", title: "bitta masala" }], cost_usd: 0 });
+  choices.length = 0;
+  svc.sendChoice = async (chat, jobId, problems, reply) => choices.push({ chat, jobId, problems, reply });
 };
 
 test("o'chiq (fail-closed): so'rov rad, ish yaratilmaydi", { skip }, async () => {
@@ -257,4 +261,160 @@ test("bosqich ko'rsatkichi: quvur @@STAGE bersa draft yangilanadi; ish tugagach 
   const n = drafts.length;
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(drafts.length, n, "tugagach yangilanish to'xtagan");
+});
+
+
+// ───────── ko'p masalali rasm: skaner + tanlov ─────────
+const photoReq = (id, over = {}) => req(id, { kind: "photo", fileId: "FX", caption: "", ...over });
+const withImage = () => {
+  svc.downloadFile = async (_id, dest) => writeFileSync(dest, "IMG");
+};
+const twoProblems = [{ n: "55", title: "kesik piramida" }, { n: "56", title: "yon sirt" }];
+
+test("skaner: 2+ masala -> ish 'awaiting', tanlov so'raladi, rasm SAQLANADI, quvur chaqirilmaydi, skaner xarajati yoziladi", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  let pipeline = 0;
+  svc.runPipeline = async () => (pipeline++, { status: "solved", message: "x", verified: true, cost_usd: 0.1 });
+  await svc.handleRequest(photoReq(920040));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60));
+  const j = await prisma.aiJob.findFirst();
+  assert.equal(j.status, "awaiting");
+  assert.equal(j.costUsd, 0.03);
+  assert.equal(pipeline, 0, "tanlovgacha qimmat quvur ishlamaydi");
+  assert.equal(choices.length, 1);
+  assert.equal(choices[0].problems.length, 2);
+  assert.ok(existsSync(svc.imagePath(j.id)), "tanlovni kutayotganda rasm saqlanadi");
+  assert.equal((await queue.usage(j.userId)).remainingFree, 2, "awaiting ham bepul urinishni band qiladi");
+});
+
+test("tanlov: egasi bosadi -> 'queued', quvurga 'Faqat 55 raqamli masalani yeching', xarajat = skaner + quvur", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  await svc.handleRequest(photoReq(920041));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60));
+  const j = await prisma.aiJob.findFirst();
+  const r1 = await svc.handleCallback({ from: { id: 920041 }, data: `ai:${j.id}:0` });
+  assert.match(r1.edit, /<b>55<\/b>-masala/);
+  assert.equal((await prisma.aiJob.findUnique({ where: { id: j.id } })).status, "queued");
+  const r2 = await svc.handleCallback({ from: { id: 920041 }, data: `ai:${j.id}:1` });
+  assert.match(r2.toast, /muddati o'tgan|allaqachon/, "ikki marta bosish bir marta ishlaydi");
+  let gotCaption;
+  svc.runScan = async () => {
+    throw new Error("tanlangandan keyin qayta skaner qilinmaydi");
+  };
+  svc.runPipeline = async (_img, cap) => {
+    gotCaption = cap;
+    return { status: "solved", message: "yechim", verified: true, cost_usd: 0.1, final_answer: "A" };
+  };
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.match(gotCaption, /Faqat 55 raqamli masalani yeching/);
+  const done = await prisma.aiJob.findUnique({ where: { id: j.id } });
+  assert.equal(done.status, "done");
+  assert.ok(Math.abs(done.costUsd - 0.13) < 1e-9, `jami xarajat ${done.costUsd}`);
+  assert.ok(!existsSync(svc.imagePath(j.id)), "tugagach rasm o'chirilgan");
+});
+
+test("tanlov: 'Hammasini yechish' -> qo'shimcha cheklov yo'q; 'Bekor' -> failed, urinish qaytadi, rasm o'chadi", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  await svc.handleRequest(photoReq(920042));
+  await svc.handleRequest(photoReq(920042));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60));
+  const [a, b] = await prisma.aiJob.findMany({ orderBy: { createdAt: "asc" } });
+  await svc.handleCallback({ from: { id: 920042 }, data: `ai:${a.id}:all` });
+  let cap = null;
+  svc.runPipeline = async (_i, c) => ((cap = c), { status: "solved", message: "ok", verified: true, cost_usd: 0.1 });
+  const c = await svc.handleCallback({ from: { id: 920042 }, data: `ai:${b.id}:cancel` });
+  assert.match(c.edit, /Bekor qilindi/);
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(!/Faqat/.test(cap ?? ""), "'hammasi' tanlovida cheklov yo'q");
+  assert.equal((await prisma.aiJob.findUnique({ where: { id: b.id } })).status, "failed");
+  assert.ok(!existsSync(svc.imagePath(b.id)));
+});
+
+test("tanlov xavfsizligi: begona foydalanuvchi, noto'g'ri data, mavjud bo'lmagan indeks — hech narsa o'zgarmaydi", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  await svc.handleRequest(photoReq(920043));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60));
+  const j = await prisma.aiJob.findFirst();
+  await svc.handleRequest(req(920044)); // boshqa foydalanuvchi yaratildi
+  assert.match((await svc.handleCallback({ from: { id: 920044 }, data: `ai:${j.id}:0` })).toast, /muddati o'tgan/, "begona foydalanuvchi");
+  assert.match((await svc.handleCallback({ from: { id: 920043 }, data: "ai:xxx:0" })).toast, /Noma'lum/);
+  assert.match((await svc.handleCallback({ from: { id: 920043 }, data: `ai:${j.id}:7` })).toast, /Noma'lum tanlov/);
+  assert.equal((await prisma.aiJob.findUnique({ where: { id: j.id } })).status, "awaiting");
+});
+
+test("tanlov muddati o'tsa (15 daq) ish yopiladi, urinish qaytadi, rasm o'chadi", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  await svc.handleRequest(photoReq(920045));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60));
+  const j = await prisma.aiJob.findFirst();
+  assert.equal(await svc.expireAwaiting(new Date()), 0, "hali muddati o'tmagan");
+  assert.equal(await svc.expireAwaiting(new Date(Date.now() + 16 * 60_000)), 1);
+  const f = await prisma.aiJob.findUnique({ where: { id: j.id } });
+  assert.equal(f.status, "failed");
+  assert.equal(f.error, "choice_timeout");
+  assert.ok(!existsSync(svc.imagePath(j.id)));
+  assert.equal((await queue.usage(j.userId)).remainingFree, 3);
+});
+
+test("skaner: bitta masala -> darhol yechiladi (skaner xarajati qo'shiladi); raqamli izoh skanerni o'tkazib yuboradi; skaner xatosi yechishni to'xtatmaydi", { skip }, async () => {
+  await fresh();
+  withImage();
+  svc.runScan = async () => ({ status: "scan", problems: [{ n: "1", title: "yagona" }], cost_usd: 0.02 });
+  svc.runPipeline = async () => ({ status: "solved", message: "ok", verified: true, cost_usd: 0.1, final_answer: "A" });
+  await svc.handleRequest(photoReq(920046));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  let j = await prisma.aiJob.findFirst();
+  assert.equal(j.status, "done");
+  assert.ok(Math.abs(j.costUsd - 0.12) < 1e-9);
+  assert.equal(choices.length, 0);
+
+  await fresh();
+  withImage();
+  let scanCalls = 0;
+  svc.runScan = async () => (scanCalls++, { status: "scan", problems: twoProblems, cost_usd: 0.03 });
+  svc.runPipeline = async () => ({ status: "solved", message: "ok", verified: true, cost_usd: 0.1 });
+  await svc.handleRequest(photoReq(920047, { caption: "2-masalani yeching" }));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(scanCalls, 0, "izohda raqam bor — foydalanuvchi o'zi tanlagan");
+  assert.equal((await prisma.aiJob.findFirst()).status, "done");
+
+  await fresh();
+  withImage();
+  svc.runScan = async () => {
+    throw new Error("scan_down");
+  };
+  svc.runPipeline = async () => ({ status: "solved", message: "ok", verified: true, cost_usd: 0.1 });
+  await svc.handleRequest(photoReq(920048));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal((await prisma.aiJob.findFirst()).status, "done", "skaner yiqilsa ham yechiladi (fail-open)");
+});
+
+test("cleanProblems: rasm ichidagi (model chiqargan) matn tozalanadi — HTML/belgilar/uzunlik", { skip }, async () => {
+  const c = svc.cleanProblems([{ n: "<b>55</b>;DROP", title: "<script>alert(1)</script>\nyon\r sirt & x" }, { n: "", title: "y".repeat(200) }, null]);
+  assert.equal(c[0].n, "b55bDROP".slice(0, 12).replace(/[^\p{L}\p{N}.)(\-]/gu, ""));
+  assert.ok(!/[<>&\n\r]/.test(c[0].title));
+  assert.equal(c[1].n, "2", "belgisiz — o'rni");
+  assert.equal(c[1].title.length, 60);
+  assert.equal(c[2].n, "3");
+  assert.equal(svc.cleanProblems(Array.from({ length: 20 }, (_, i) => ({ n: String(i), title: "t" }))).length, 8, "ko'pi bilan 8 tugma");
 });

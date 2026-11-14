@@ -19,6 +19,18 @@ export interface HandlerConfig {
    * (masalan "qabul qilindi" yoki limit xabari). Xato bo'lsa umumiy uzr matni yuboriladi.
    */
   onSolve?: (req: SolveRequest) => Promise<string | void>;
+  /**
+   * Inline tugma bosildi (masalan ko'p masalali rasmda tanlov). `toast` — bosgan odamga qisqa bildirishnoma,
+   * `edit` — tugmali xabarning yangi matni (tugmalar olib tashlanadi).
+   */
+  onCallback?: (cb: CallbackRequest) => Promise<{ toast?: string; edit?: string } | void>;
+}
+
+export interface CallbackRequest {
+  from: TgFrom;
+  chatId: number;
+  messageId?: number;
+  data: string;
 }
 
 export interface SolveRequest {
@@ -217,6 +229,29 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         `Mini App → Admin → Materiallar → mavzu → "Telegram media qo'shish"ga joylang.`,
       { parse_mode: "HTML" },
     );
+  });
+
+  /** Inline tugmalar (masalan "qaysi masalani yechay?"). Xato bo'lsa jim: bosgan odamga umumiy bildirishnoma. */
+  bot.on("callback_query:data", async (ctx) => {
+    if (!cfg.onCallback || ctx.from.is_bot) return;
+    let r: { toast?: string; edit?: string } | void = undefined;
+    try {
+      r = await cfg.onCallback({
+        from: ctx.from,
+        chatId: ctx.chat?.id ?? ctx.from.id,
+        messageId: ctx.callbackQuery.message?.message_id,
+        data: ctx.callbackQuery.data,
+      });
+    } catch (e) {
+      console.error("bot_oncallback_failed", e instanceof Error ? e.message : String(e));
+      r = { toast: "Xatolik, qayta urinib ko'ring" };
+    }
+    try {
+      await ctx.answerCallbackQuery({ text: r?.toast });
+      if (r?.edit && ctx.callbackQuery.message) await ctx.editMessageText(r.edit, { parse_mode: "HTML" });
+    } catch (e) {
+      console.error("bot_callback_reply_failed", e instanceof Error ? e.message : String(e));
+    }
   });
 
   /** Oddiy matn (buyruq emas): matnli masala sifatida qabul qilinadi. */

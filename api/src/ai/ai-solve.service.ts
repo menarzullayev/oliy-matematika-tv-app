@@ -25,6 +25,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 15 * 60_000;
 const IMAGE_WAIT_MS = 2 * 60_000;
+const CHOICE_TTL_MS = 15 * 60_000; // ko'p masalali rasmda tanlov muddati
 const AVG_JOB_S = 90; // taxminiy bitta ish davomiyligi (navbat vaqtini baholash uchun)
 const STAGE_TEXT: Record<string, string> = {
   solve: "📖 Masala o'qilmoqda va yechilmoqda…",
@@ -44,6 +45,13 @@ const REPLY = {
   tooBig: "Rasm juda katta (8 MB dan oshmasin). Kichikroq rasm yuboring.",
   failed: "Kechirasiz, bu safar yechim chiqmadi. Bepul urinishingiz qaytarildi, qayta yuboring.",
 };
+
+export interface ScanResult {
+  status: "scan" | "error";
+  problems?: { n: string; title: string }[];
+  cost_usd?: number;
+  error?: string;
+}
 
 export function parseEnvFile(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -166,6 +174,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
 
   async tick(): Promise<void> {
+    await this.expireAwaiting().catch(() => 0);
     while (this.running < this.maxConcurrent) {
       const job = await this.claim();
       if (!job) return;
@@ -180,16 +189,35 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const chatId = Number(job.meta.chatId);
     const replyTo = Number(job.meta.messageId) || undefined;
     const img = job.meta.kind === "photo" ? this.imagePath(job.id) : null;
+    let keepImage = false;
     try {
       if (img && !existsSync(img)) throw new Error("image_missing");
+      let caption = String(job.meta.caption ?? "");
+      let extraCost = Number(job.meta.scanCost ?? 0);
+      // 1) arzon skaner: rasmda bir nechta masala bo'lsa foydalanuvchi tanlaydi (xarajat nazorati)
+      if (img && !job.meta.selection && !job.meta.scanned && !/\d/.test(caption)) {
+        const scan = (await this.runScan(img).catch(() => null)) as ScanResult | null;
+        extraCost += Number(scan?.cost_usd ?? 0);
+        const problems = this.cleanProblems(scan?.problems);
+        if (problems.length >= 2) {
+          await this.prisma.aiJob.update({
+            where: { id: job.id },
+            data: { status: "awaiting", costUsd: extraCost, meta: JSON.stringify({ ...job.meta, scanned: true, scanCost: extraCost, problems }) },
+          });
+          await this.sendChoice(chatId, job.id, problems, replyTo);
+          keepImage = true; // tanlovni kutayotganda rasm saqlanadi
+          return;
+        }
+      }
+      if (job.meta.selection && job.meta.selection !== "all") caption = `${caption}\nFaqat ${job.meta.selection} raqamli masalani yeching.`.trim();
       const prog = this.startProgress(chatId, job.id);
       let res: PipelineResult;
       try {
-        res = await this.runPipeline(img, String(job.meta.caption ?? ""), (st) => prog.set(st));
+        res = await this.runPipeline(img, caption, (st) => prog.set(st));
       } finally {
         prog.stop();
       }
-      const cost = Number(res.cost_usd ?? 0);
+      const cost = extraCost + Number(res.cost_usd ?? 0);
       if (res.status === "error") {
         await this.queue.fail(job.id, String(res.error ?? "pipeline_error"), cost);
         await this.sendText(chatId, REPLY.failed, replyTo);
@@ -218,7 +246,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       await this.queue.fail(job.id, msg).catch(() => {});
       await this.sendText(chatId, REPLY.failed, replyTo).catch(() => {});
     } finally {
-      if (img) {
+      if (img && !keepImage) {
         try {
           unlinkSync(img); // foydalanuvchi rasmi ish tugagach darhol o'chiriladi
         } catch {}
@@ -230,15 +258,25 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Python quvurini ishga tushiradi; token/kalit faqat shu jarayon muhitida. */
   async runPipeline(imagePath: string | null, caption: string, onStage?: (stage: string) => void): Promise<PipelineResult> {
+    const args = ["-m", "aisolver.product", "--text", caption];
+    if (imagePath) args.push("--image", imagePath);
+    return (await this.execPython(args, onStage)) as PipelineResult;
+  }
+
+  /** Arzon birinchi nazar: rasmda nechta alohida masala bor. */
+  async runScan(imagePath: string): Promise<ScanResult> {
+    return (await this.execPython(["-m", "aisolver.product", "--scan", "--image", imagePath])) as ScanResult;
+  }
+
+  private async execPython(baseArgs: string[], onStage?: (stage: string) => void): Promise<any> {
     const envFile = process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
     const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
     const out = join(this.dir, `${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
-    const args = ["-m", "aisolver.product", "--text", caption, "--out", out];
-    if (imagePath) args.push("--image", imagePath);
+    const args = [...baseArgs, "--out", out];
     const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? homedir(), PYTHONIOENCODING: "utf-8", ...secrets };
     const secretValues = Object.values(secrets).filter((v) => v.length > 8);
     const mask = (t: string) => secretValues.reduce((s, v) => s.split(v).join("***"), t);
-    return await new Promise<PipelineResult>((resolveP) => {
+    return await new Promise<any>((resolveP) => {
       const child = spawn(process.env.AI_PYTHON || "python3", args, { cwd: this.workerDir, env });
       let stderr = "";
       child.stderr.on("data", (d) => {
@@ -254,7 +292,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       child.on("close", (code) => {
         clearTimeout(timer);
         try {
-          const r = JSON.parse(readFileSync(out, "utf8")) as PipelineResult;
+          const r = JSON.parse(readFileSync(out, "utf8"));
           unlinkSync(out);
           resolveP(r);
         } catch {
@@ -262,6 +300,82 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         }
       });
     });
+  }
+
+  // ───────────── ko'p masalali rasm: tanlov ─────────────
+
+  /** Model (rasm ichidagi matn!) chiqargan qiymatlar tozalanadi: belgilar va uzunlik cheklanadi. */
+  cleanProblems(raw?: { n?: string; title?: string }[]): { n: string; title: string }[] {
+    return (raw ?? [])
+      .slice(0, 8)
+      .map((p, i) => ({
+        n: String(p?.n ?? "").replace(/[^\p{L}\p{N}.)(\-]/gu, "").slice(0, 12) || String(i + 1),
+        title: String(p?.title ?? "").replace(/[<>&\n\r]/g, " ").slice(0, 60).trim(),
+      }));
+  }
+
+  async sendChoice(chatId: number, jobId: string, problems: { n: string; title: string }[], replyTo?: number): Promise<void> {
+    const keyboard = [
+      ...problems.map((p, i) => [{ text: `${p.n} — ${p.title}`.slice(0, 56), callback_data: `ai:${jobId}:${i}` }]),
+      [
+        { text: "✅ Hammasini yechish", callback_data: `ai:${jobId}:all` },
+        { text: "❌ Bekor", callback_data: `ai:${jobId}:cancel` },
+      ],
+    ];
+    const reply = replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {};
+    await this.tgCall("sendMessage", {
+      chat_id: chatId,
+      text: `🖼 Rasmda <b>${problems.length}</b> ta masala topdim. Qaysi birini yechay?`,
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: keyboard },
+      ...reply,
+    });
+  }
+
+  /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
+  async handleCallback(cb: { from: { id: number }; data: string }): Promise<{ toast?: string; edit?: string }> {
+    const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
+    if (!m) return { toast: "Noma'lum tugma" };
+    const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
+    const job = user ? await this.prisma.aiJob.findFirst({ where: { id: m[1], userId: user.id, status: "awaiting" } }) : null;
+    if (!job) return { toast: "Bu tanlov muddati o'tgan yoki allaqachon bajarilgan" };
+    let meta: Record<string, any> = {};
+    try {
+      meta = job.meta ? JSON.parse(job.meta) : {};
+    } catch {}
+    if (m[2] === "cancel") {
+      const r = await this.prisma.aiJob.updateMany({ where: { id: job.id, status: "awaiting" }, data: { status: "failed", error: "cancelled", finishedAt: new Date() } });
+      if (r.count === 1) {
+        try {
+          unlinkSync(this.imagePath(job.id));
+        } catch {}
+      }
+      return { toast: "Bekor qilindi", edit: "❌ Bekor qilindi. Bepul urinishingiz qaytarildi." };
+    }
+    const problems: { n: string; title: string }[] = meta.problems ?? [];
+    const picked = m[2] === "all" ? null : problems[Number(m[2])];
+    if (m[2] !== "all" && !picked) return { toast: "Noma'lum tanlov" };
+    meta.selection = picked ? picked.n : "all";
+    const r = await this.prisma.aiJob.updateMany({ where: { id: job.id, status: "awaiting" }, data: { status: "queued", meta: JSON.stringify(meta) } });
+    if (r.count !== 1) return { toast: "Allaqachon tanlangan" };
+    const what = picked ? `<b>${picked.n}</b>-masala` : "hamma masalalar";
+    return { toast: "Qabul qilindi", edit: `✅ Tanlandi: ${what}. Yechilmoqda…` };
+  }
+
+  /** Tanlov muddati o'tgan ishlar yopiladi (urinish qaytadi, rasm o'chiriladi). */
+  async expireAwaiting(now = new Date()): Promise<number> {
+    const old = await this.prisma.aiJob.findMany({ where: { status: "awaiting", createdAt: { lt: new Date(now.getTime() - CHOICE_TTL_MS) } }, take: 20 });
+    let n = 0;
+    for (const j of old) {
+      const r = await this.prisma.aiJob.updateMany({ where: { id: j.id, status: "awaiting" }, data: { status: "failed", error: "choice_timeout", finishedAt: now } });
+      if (r.count === 1) {
+        n++;
+        try {
+          unlinkSync(this.imagePath(j.id));
+        } catch {}
+      }
+    }
+    return n;
   }
 
   async downloadFile(fileId: string, dest: string): Promise<void> {

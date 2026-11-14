@@ -21,7 +21,7 @@ export class AiQueueService {
   async usage(userId: string, now = new Date()) {
     const cfg = await this.config();
     const usedToday = await this.prisma.aiJob.count({
-      where: { userId, status: { in: ["queued", "running", "done"] }, createdAt: { gte: tashkentDayStart(now) } },
+      where: { userId, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } },
     });
     return { usedToday, dailyFreeLimit: cfg.dailyFreeLimit, remainingFree: Math.max(0, cfg.dailyFreeLimit - usedToday), enabled: cfg.enabled };
   }
@@ -32,7 +32,7 @@ export class AiQueueService {
     const res = await this.prisma.$transaction(async (tx) => {
       const cfg = await tx.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
       const [usedToday, inFlight, spent] = await Promise.all([
-        tx.aiJob.count({ where: { userId, status: { in: ["queued", "running", "done"] }, createdAt: { gte: tashkentDayStart(now) } } }),
+        tx.aiJob.count({ where: { userId, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } } }),
         tx.aiJob.count({ where: { status: { in: ["queued", "running"] } } }),
         tx.aiJob.aggregate({ _sum: { costUsd: true }, where: { status: { in: ["done", "failed"] }, createdAt: { gte: tashkentMonthStart(now) } } }),
       ]);

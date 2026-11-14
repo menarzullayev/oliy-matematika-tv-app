@@ -198,3 +198,31 @@ test("onSolve berilmagan (polling bot/): matn/rasm jim, eski xatti-harakat saqla
   await bot.handleUpdate(photo("", 5));
   assert.equal(calls.length, 0);
 });
+
+
+// ───────── onCallback ─────────
+test("onCallback: tugma bosilganda hook chaqiriladi, toast va tahrir yuboriladi; hook xatosi umumiy toast", async () => {
+  const mk = (onCallback) => {
+    const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+    const calls = [];
+    bot.api.config.use(async (_p, method, payload) => { calls.push({ method, payload }); return { ok: true, result: true }; });
+    registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(), onCallback });
+    return { bot, calls };
+  };
+  const cbq = (data) => ({ update_id: 9, callback_query: { id: "cb1", from: { id: 5, is_bot: false, first_name: "u" }, chat_instance: "x", data, message: { message_id: 77, date: 1, chat: { id: 5, type: "private" } } } });
+  const seen = [];
+  const a = mk(async (c) => { seen.push(c); return { toast: "Tanlandi", edit: "✅ ok" }; });
+  await a.bot.handleUpdate(cbq("ai:J1:2"));
+  assert.deepEqual([seen[0].data, seen[0].chatId, seen[0].messageId, seen[0].from.id], ["ai:J1:2", 5, 77, 5]);
+  assert.deepEqual(a.calls.map((c) => c.method), ["answerCallbackQuery", "editMessageText"]);
+  assert.equal(a.calls[0].payload.text, "Tanlandi");
+  assert.equal(a.calls[1].payload.text, "✅ ok");
+  const b = mk(async () => { throw new Error("SECRET"); });
+  await b.bot.handleUpdate(cbq("x"));
+  assert.equal(b.calls[0].method, "answerCallbackQuery");
+  assert.match(b.calls[0].payload.text, /Xatolik/);
+  assert.ok(!JSON.stringify(b.calls).includes("SECRET"));
+  const c = mk(undefined);
+  await c.bot.handleUpdate(cbq("x"));
+  assert.equal(c.calls.length, 0, "onCallback berilmagan — jim");
+});
