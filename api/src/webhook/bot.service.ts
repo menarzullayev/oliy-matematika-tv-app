@@ -4,7 +4,22 @@ import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 import type { Update } from "grammy/types";
 import { logger } from "../common/logger";
 import { TelegramCaptureService } from "./telegram-capture.service";
-import { AiSolveService } from "../ai/ai-solve.service";
+import { AiSolveService, fetchRetry } from "../ai/ai-solve.service";
+import { AiQueueService } from "../ai/ai-queue.service";
+import { AiGuest } from "../ai/ai-guest";
+import { makeOnboarding } from "../ai/ai-onboarding";
+import { PrismaService } from "../prisma/prisma.service";
+
+/** Plain Bot API call (JSON body). Returns Telegram's {ok, description}. */
+async function telegramCall(token: string, method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string }> {
+  const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+  }));
+  return (await r.json()) as { ok: boolean; description?: string };
+}
 
 /**
  * grammY bot instansi API ichida [MP-009].
@@ -27,6 +42,8 @@ export class BotService implements OnModuleInit {
   constructor(
     private readonly capture: TelegramCaptureService,
     private readonly ai: AiSolveService,
+    private readonly prisma: PrismaService,
+    private readonly queue: AiQueueService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -42,6 +59,16 @@ export class BotService implements OnModuleInit {
     }
     const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
     const bot = new Bot(token);
+    // [workstream F] guest mode + onboarding
+    const guest = new AiGuest({
+      prisma: this.prisma,
+      queue: this.queue,
+      guard: this.ai.guard,
+      classifier: () => this.ai.classifier,
+      tg: (method, body) => telegramCall(token, method, body),
+      botUsername: () => bot.botInfo?.username || process.env.BOT_USERNAME || "",
+    });
+    this.ai.guestHook = (jobId, text) => guest.notifyDone(jobId, text);
     // DEF-030: polling (`bot/`) bilan YAGONA handler manbasi — referral, chuqur havolalar, admin media.
     registerHandlers(bot, {
       webAppUrl,
@@ -50,6 +77,9 @@ export class BotService implements OnModuleInit {
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
       onSolve: (req) => this.ai.handleRequest(req),
       onCallback: (cb) => this.ai.handleCallback(cb),
+      onboarding: makeOnboarding(this.prisma), // [workstream F]
+      onGuest: (g) => guest.handle(g),
+      onGuestOpen: (r) => guest.openResult(r.from, r.chatId, r.jobId),
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).

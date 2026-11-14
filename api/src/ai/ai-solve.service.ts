@@ -146,6 +146,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     return (this._quiz ??= new AiQuizService(this.prisma, this.queue, () => ({ dir: this.dir, exec: (a, s) => this.execPython(a, s), tg: (m, b) => this.tgCall(m, b) })));
   }
   // [/workstream G]
+  /** [workstream F] guest summons: true => a waiting group query answers inline, skip the private delivery. */
+  guestHook: ((jobId: string, text: string) => boolean) | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -342,7 +344,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
           text += "\n\n> ⚠️ Tekshiruvchi bu yechimni to'liq tasdiqlamadi. Natijani o'zingiz ham tekshirib ko'ring.";
         }
         const short = res.style === undefined || res.style === "short";
-        await this.sendRich(chatId, text, replyTo, short ? withPracticeButton(bfKeyboard(job.id), job.id) : undefined); // "Batafsil" under every short solution; [workstream G] + "Mashq" row
+        const inlineGuest = !!job.meta.guest && !!this.guestHook?.(job.id, text); // [workstream F]
+        if (!inlineGuest) await this.sendRich(chatId, text, replyTo, short ? withPracticeButton(bfKeyboard(job.id), job.id) : undefined); // "Batafsil" under every short solution; [workstream G] + "Mashq" row
         logger.info("ai_job_cost", { jobId: job.id, provider: res.provider, cost_usd: cost });
         await this.queue.complete(job.id, cost, {
           provider: res.provider,
