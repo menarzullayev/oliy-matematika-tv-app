@@ -101,6 +101,14 @@ def expand_solution(statement: str, short_message: str, model: str = "sonnet", t
         return {"status": "error", "error": str(e)[:300], "message": "", "cost_usd": round(_cost(), 4), "seconds": round(time.time() - t0, 1)}
 
 
+def _solve_system(style: str = "short") -> str:
+    return _prompt("solve").replace("{format}", _prompt("format")) + PRODUCT_NOTE + {"short": SHORT_NOTE, "full": FULL_NOTE, "both": SHORT_NOTE + BOTH_NOTE}.get(style, "")
+
+
+def _verify_system() -> str:
+    return _prompt("verify")
+
+
 def _prompt(name: str) -> str:
     return (ROOT / "prompts" / f"{name}.md").read_text(encoding="utf-8")
 
@@ -144,7 +152,7 @@ def _solve_once(images, text="", models=None, timeouts=None, style="short") -> d
     chat = ("<chat>\nNEW id=1 Student" + (f": {caption}" if caption else ":") +
             (f" [image 1]" if n else "") + "\n</chat>")
     try:
-        solved = ask("solve", models["solve"], _prompt("solve").replace("{format}", fmt) + PRODUCT_NOTE + {"short": SHORT_NOTE, "full": FULL_NOTE, "both": SHORT_NOTE + BOTH_NOTE}.get(style, ""),
+        solved = ask("solve", models["solve"], _solve_system(style),
                      f"{chat}\n\nMode: task (applies to the NEW message).", SOLVE_SCHEMA, images, timeouts["solve"])
     except llm.LLMError as e:
         return result("error", error=str(e)[:300])
@@ -168,7 +176,7 @@ def _solve_once(images, text="", models=None, timeouts=None, style="short") -> d
             message = fixed["message"]
             problems = lint_reply(message, "uz")
 
-        verdict = ask("verify", models["verify"], _prompt("verify"),
+        verdict = ask("verify", models["verify"], _verify_system(),
                       f"{chat}\n\nMode: task\n<solution>\nTask as read: {solved['problem_statement']}\n"
                       f"Final answer: {solved['final_answer']}\n\n{message}\n</solution>\n\n"
                       "No drawing accompanies this reply; set figure_ok to true and bad_figures to [].",
@@ -218,6 +226,45 @@ def solve_task(images, text="", models=None, timeouts=None, escalate_to=None, st
     second["first_attempt"] = {"answer": first.get("final_answer", ""), "reasons": first.get("reasons", [])}
     return second
 
+WARM_USER = "Cache warm-up. Return the JSON with every string empty, every number 0, every boolean false, every array empty. Nothing else."
+
+
+def warm_cache(models=None, style=None) -> dict:
+    """Re-read the cached prompt prefixes (solve model, escalation model, verify model) with minimal output so the 1-hour
+    prompt cache stays warm. The system prompt AND the json-schema are identical to the real calls (they form the cache prefix)."""
+    style = style or os.environ.get("AISOLVER_STYLE", "short")
+    solve_m = (models or {}).get("solve", os.environ.get("AISOLVER_SOLVE_MODEL", "sonnet"))
+    verify_m = (models or {}).get("verify", os.environ.get("AISOLVER_VERIFY_MODEL", "opus"))
+    esc = (models or {}).get("escalate", os.environ.get("AISOLVER_ESCALATE", "opus"))
+    plan = [("solve", solve_m, _solve_system(style), SOLVE_SCHEMA), ("verify", verify_m, _verify_system(), VERIFY_SCHEMA)]
+    # The escalation prefix (Opus solve) is warmed only on request: it is needed by ~15% of the jobs and costs ~4x more to keep warm.
+    if esc and esc != solve_m and os.environ.get("AISOLVER_WARM_ESCALATION", "0") == "1":
+        plan.append(("solve_escalation", esc, _solve_system(style), SOLVE_SCHEMA))
+    out = []
+    total = 0.0
+    prev_effort = os.environ.get("AISOLVER_EFFORT")
+    os.environ["AISOLVER_EFFORT"] = "low"  # thinking tokens are output tokens: keep the warm-up answer tiny
+    try:
+        for stage, model, system, schema in plan:
+            llm.last_usage = None
+            t0 = time.time()
+            try:
+                llm.run(model, system, WARM_USER, schema, (), 120)
+                ok = True
+            except llm.LLMError:
+                ok = False  # a schema-invalid answer still warmed the prefix; the cost below is what matters
+            u = llm.last_usage or {}
+            total += float(u.get("cost", 0) or 0)
+            out.append({"stage": stage, "model": model, "ok": ok, "cache_read": u.get("cache_read", 0), "cache_create": u.get("cache_create", 0),
+                        "output": u.get("output", 0), "cost": round(float(u.get("cost", 0) or 0), 5), "seconds": round(time.time() - t0, 1)})
+    finally:
+        if prev_effort is None:
+            os.environ.pop("AISOLVER_EFFORT", None)
+        else:
+            os.environ["AISOLVER_EFFORT"] = prev_effort
+    return {"status": "warm", "calls": out, "cost_usd": round(total, 5)}
+
+
 SCAN_SCHEMA = {"type": "object", "required": ["problems"], "properties": {"problems": {"type": "array", "items": {
     "type": "object", "required": ["n", "title"], "properties": {"n": {"type": "string"}, "title": {"type": "string"}}}}}}
 
@@ -249,8 +296,9 @@ def main() -> int:
     ap.add_argument("--text", default="", help="caption / task text")
     ap.add_argument("--out", help="write the JSON result here")
     ap.add_argument("--scan", action="store_true", help="only list the problems on the image(s)")
+    ap.add_argument("--warm", action="store_true", help="keep the prompt cache warm (no task)")
     a = ap.parse_args()
-    res = scan_task(a.image) if a.scan else solve_task(a.image, a.text)
+    res = warm_cache() if a.warm else scan_task(a.image) if a.scan else solve_task(a.image, a.text)
     out = json.dumps(res, ensure_ascii=False, indent=2)
     if a.out:
         Path(a.out).write_text(out, encoding="utf-8")

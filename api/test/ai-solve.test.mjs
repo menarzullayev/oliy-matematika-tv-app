@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
-import { AiSolveService, parseEnvFile } from "../dist/ai/ai-solve.service.js";
+import { AiSolveService, parseEnvFile, shouldWarm } from "../dist/ai/ai-solve.service.js";
 import { SEED_DB } from "./_harness.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -420,4 +420,39 @@ test("cleanProblems: rasm ichidagi (model chiqargan) matn tozalanadi — HTML/be
   assert.equal(c[1].title.length, 60);
   assert.equal(c[2].n, "3");
   assert.equal(svc.cleanProblems(Array.from({ length: 20 }, (_, i) => ({ n: String(i), title: "t" }))).length, 8, "ko'pi bilan 8 tugma");
+});
+
+
+// ───────── kesh isitish ─────────
+test("shouldWarm: faqat yoqilgan, ishsiz va 50 daqiqa bo'sh turganda", () => {
+  const base = { enabled: true, running: 0, now: 1_000_000_000, lastActivity: 1_000_000_000 - 51 * 60_000 };
+  assert.equal(shouldWarm(base), true);
+  assert.equal(shouldWarm({ ...base, lastActivity: base.now - 49 * 60_000 }), false, "49 daqiqa — hali issiq");
+  assert.equal(shouldWarm({ ...base, running: 1 }), false, "ish ketayotganda isitilmaydi");
+  assert.equal(shouldWarm({ ...base, enabled: false }), false, "xizmat o'chiq — pul sarflanmaydi");
+});
+
+test("warmTick: yaqinda ish bo'lsa o'tkazadi; bo'sh turganda isitadi; 50 daqiqa ichida qayta isitmaydi; o'chiqda ishlamaydi", { skip }, async () => {
+  await fresh();
+  let warms = 0;
+  svc.runWarm = async () => (warms++, { status: "warm", cost_usd: 0.009, calls: [{ stage: "solve", cache_read: 8000, cache_create: 0, cost: 0.003 }] });
+  const u = await prisma.user.create({ data: { telegramId: "920060", fullName: "W" } });
+  const now = Date.now();
+  await prisma.aiJob.create({ data: { userId: u.id, kind: "image_solve", status: "done", createdAt: new Date(now - 10 * 60_000), finishedAt: new Date(now - 9 * 60_000) } });
+  svc.lastWarmAt = 0;
+  assert.equal(await svc.warmTick(now), "skip", "10 daqiqa oldin ish bo'lgan");
+  assert.equal(warms, 0);
+  assert.equal(await svc.warmTick(now + 30 * 60_000), "skip", "39 daqiqa bo'sh: hali issiq");
+  assert.equal(warms, 0);
+  assert.equal(await svc.warmTick(now + 45 * 60_000), "warmed", "54 daqiqa bo'sh turdi");
+  assert.equal(warms, 1);
+  assert.equal(await svc.warmTick(now + 46 * 60_000), "skip", "yangi isitishdan keyin darhol qayta isitilmaydi");
+  assert.equal(await svc.warmTick(now + 100 * 60_000), "warmed", "isitishdan 55 daqiqa o'tdi");
+  assert.equal(warms, 2);
+  await prisma.aiJob.create({ data: { userId: u.id, kind: "image_solve", status: "running" } });
+  assert.equal(await svc.warmTick(now + 200 * 60_000), "busy", "ish ketayotganda isitilmaydi");
+  await prisma.aiJob.deleteMany({});
+  await prisma.aiConfig.update({ where: { id: "singleton" }, data: { enabled: false } });
+  assert.equal(await svc.warmTick(now + 400 * 60_000), "disabled");
+  assert.equal(warms, 2, "o'chiq xizmatda pul sarflanmadi");
 });

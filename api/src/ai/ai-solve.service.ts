@@ -29,6 +29,8 @@ const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 10 * 60_000; // bitta ishning umumiy chegarasi (yechish + tekshirish + eskalatsiya)
 const IMAGE_WAIT_MS = 2 * 60_000;
 const CHOICE_TTL_MS = 15 * 60_000; // ko'p masalali rasmda tanlov muddati
+const WARM_IDLE_MS = 50 * 60_000; // Anthropic keshi 1 soat yashaydi: 50 daqiqa bo'sh tursa isitiladi
+const WARM_CHECK_MS = 5 * 60_000;
 const AVG_JOB_S = 90; // taxminiy bitta ish davomiyligi (navbat vaqtini baholash uchun)
 const STAGE_TEXT: Record<string, string> = {
   solve: "📖 Masala o'qilmoqda va yechilmoqda…",
@@ -54,6 +56,11 @@ export interface ScanResult {
   problems?: { n: string; title: string }[];
   cost_usd?: number;
   error?: string;
+}
+
+/** Kesh isitish qarori (sof): yoqilgan, ishlayotgan ish yo'q va so'nggi faollikdan WARM_IDLE_MS o'tgan. */
+export function shouldWarm(i: { enabled: boolean; running: number; now: number; lastActivity: number }): boolean {
+  return i.enabled && i.running === 0 && i.now - i.lastActivity >= WARM_IDLE_MS;
 }
 
 export function parseEnvFile(text: string): Record<string, string> {
@@ -93,6 +100,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 @Injectable()
 export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   private timer: NodeJS.Timeout | null = null;
+  private warmTimer: NodeJS.Timeout | null = null;
+  lastWarmAt = 0;
   private running = 0;
   private readonly maxConcurrent = Math.max(1, Number(process.env.AI_MAX_CONCURRENT ?? 2));
   readonly dir = process.env.AI_STORAGE_DIR || resolve(__dirname, "../../storage/ai");
@@ -115,11 +124,15 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       .then((r) => r.count)
       .catch(() => 0);
     logger.info("ai_worker_started", { recovered: n, maxConcurrent: this.maxConcurrent });
+    if (process.env.AI_WARM_ENABLED !== "0") {
+      this.warmTimer = setInterval(() => void this.warmTick().catch((e) => logger.warn("ai_warm_failed", { message: String(e?.message ?? e).slice(0, 200) })), WARM_CHECK_MS);
+    }
     this.timer = setInterval(() => void this.tick().catch((e) => logger.warn("ai_tick_failed", { message: String(e?.message ?? e).slice(0, 200) })), 2000);
   }
 
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.warmTimer) clearInterval(this.warmTimer);
   }
 
   // ───────────── qabul qilish (bot handler'idan) ─────────────
@@ -174,6 +187,25 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       if (r.count === 1) return { id: next.id, userId: next.userId, meta };
     }
     return null;
+  }
+
+  /** Bo'sh turganda prompt keshini isitadi (sovuq ish ~2,5x qimmat). Natija faqat logga yoziladi. */
+  async warmTick(now = Date.now()): Promise<"disabled" | "busy" | "skip" | "warmed"> {
+    const cfg = await this.queue.config();
+    const running = await this.prisma.aiJob.count({ where: { status: "running" } });
+    const last = await this.prisma.aiJob.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true, finishedAt: true } });
+    const lastActivity = Math.max(last?.createdAt.getTime() ?? 0, last?.finishedAt?.getTime() ?? 0, this.lastWarmAt);
+    if (!cfg.enabled) return "disabled";
+    if (running > 0) return "busy";
+    if (!shouldWarm({ enabled: cfg.enabled, running, now, lastActivity })) return "skip";
+    this.lastWarmAt = now;
+    const r = await this.runWarm();
+    logger.info("ai_warm", { cost_usd: r.cost_usd, calls: (r.calls ?? []).map((c: any) => ({ stage: c.stage, cache_read: c.cache_read, cache_create: c.cache_create, cost: c.cost })) });
+    return "warmed";
+  }
+
+  async runWarm(): Promise<{ status: string; cost_usd?: number; calls?: any[] }> {
+    return (await this.execPython(["-m", "aisolver.product", "--warm"])) as any;
   }
 
   async tick(): Promise<void> {
