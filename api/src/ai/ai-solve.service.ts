@@ -23,6 +23,7 @@ export interface PipelineResult {
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 15 * 60_000;
+const IMAGE_WAIT_MS = 2 * 60_000;
 
 const REPLY = {
   accepted: (left: number) =>
@@ -120,15 +121,19 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Eng eski navbatdagi ishni egallaydi (queued -> running, poyga-xavfsiz). */
   async claim(): Promise<{ id: string; userId: string; meta: Record<string, any> } | null> {
-    const next = await this.prisma.aiJob.findFirst({ where: { status: "queued" }, orderBy: { createdAt: "asc" } });
-    if (!next) return null;
-    const r = await this.prisma.aiJob.updateMany({ where: { id: next.id, status: "queued" }, data: { status: "running" } });
-    if (r.count !== 1) return null;
-    let meta: Record<string, any> = {};
-    try {
-      meta = next.meta ? JSON.parse(next.meta) : {};
-    } catch {}
-    return { id: next.id, userId: next.userId, meta };
+    const candidates = await this.prisma.aiJob.findMany({ where: { status: "queued" }, orderBy: { createdAt: "asc" }, take: 20 });
+    for (const next of candidates) {
+      let meta: Record<string, any> = {};
+      try {
+        meta = next.meta ? JSON.parse(next.meta) : {};
+      } catch {}
+      // rasmli ish: rasm hali yuklab olinmagan bo'lsa (handleRequest davom etmoqda) o'tkazib yuboriladi;
+      // 2 daqiqadan keyin baribir olinadi va "image_missing" bilan yopiladi
+      if (meta.kind === "photo" && !existsSync(this.imagePath(next.id)) && Date.now() - next.createdAt.getTime() < IMAGE_WAIT_MS) continue;
+      const r = await this.prisma.aiJob.updateMany({ where: { id: next.id, status: "queued" }, data: { status: "running" } });
+      if (r.count === 1) return { id: next.id, userId: next.userId, meta };
+    }
+    return null;
   }
 
   async tick(): Promise<void> {

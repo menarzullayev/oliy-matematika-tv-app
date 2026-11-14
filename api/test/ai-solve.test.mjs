@@ -147,3 +147,36 @@ test("claim: ikki worker bir ishni bir marta oladi (poyga yo'q)", { skip }, asyn
 test("parseEnvFile: qiymatlar to'g'ri, izohlar tashlanadi", () => {
   assert.deepEqual(parseEnvFile('A=1\n# x\nB="2 3"\nCLAUDE_CODE_OAUTH_TOKEN=abc'), { A: "1", B: "2 3", CLAUDE_CODE_OAUTH_TOKEN: "abc" });
 });
+
+test("claim: rasmi hali yuklanmagan ish OLINMAYDI (poyga); rasm tushgach olinadi; matnli ish kutmaydi", { skip }, async () => {
+  await fresh();
+  let release;
+  const gate = new Promise((r) => (release = r));
+  svc.downloadFile = async (_id, dest) => {
+    await gate; // yuklab olish davom etmoqda
+    writeFileSync(dest, "IMG");
+  };
+  const pending = svc.handleRequest(req(920010, { kind: "photo", fileId: "F9" }));
+  await new Promise((r) => setTimeout(r, 30)); // ish navbatda, rasm yo'q
+  assert.equal(await svc.claim(), null, "rasm tayyor emas — olinmasin");
+  release();
+  await pending;
+  const job = await svc.claim();
+  assert.ok(job, "rasm tushgach olinadi");
+  // matnli ish rasm kutmaydi
+  await fresh();
+  await svc.handleRequest(req(920011));
+  assert.ok(await svc.claim());
+});
+
+test("claim: 2 daqiqadan eski rasmsiz ish baribir olinadi (osilib qolmasin) va image_missing bilan yopiladi", { skip }, async () => {
+  await fresh();
+  svc.downloadFile = async () => {};
+  const u = await prisma.user.create({ data: { telegramId: "920012", fullName: "Old" } });
+  await prisma.aiJob.create({ data: { userId: u.id, kind: "image_solve", meta: JSON.stringify({ kind: "photo", chatId: 1, messageId: 1, caption: "" }), createdAt: new Date(Date.now() - 5 * 60_000) } });
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 50));
+  const j = await prisma.aiJob.findFirst({ where: { userId: u.id } });
+  assert.equal(j.status, "failed");
+  assert.equal(j.error, "image_missing");
+});
