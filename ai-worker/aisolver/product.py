@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from . import arith, bio, chem, llm
+from .autofix import autofix
 from .lint import lint_reply
 from .schemas import REPAIR_SCHEMA, SOLVE_SCHEMA, VERIFY_SCHEMA
 
@@ -164,6 +165,11 @@ def _solve_once(images, text="", models=None, timeouts=None, style="short") -> d
 
     message = solved["message"]
     problems = lint_reply(message, "uz")
+    if problems:  # deterministic layout fix first (free, cannot change a value); the model repair only for what is left
+        candidate, _changes = autofix(message)
+        if candidate != message and len(lint_reply(candidate, "uz")) <= len(problems):
+            message = candidate
+            problems = lint_reply(message, "uz")
     try:
         if problems:
             fixed = ask("repair", models["solve"],
