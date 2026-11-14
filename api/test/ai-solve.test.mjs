@@ -43,6 +43,7 @@ const fresh = async (cfg = {}) => {
   sent = [];
   svc.sendRich = async (chat, md, reply) => sent.push({ t: "rich", chat, md, reply });
   svc.sendText = async (chat, txt, reply) => sent.push({ t: "text", chat, txt, reply });
+  svc.sendDraft = async () => {};
 };
 
 test("o'chiq (fail-closed): so'rov rad, ish yaratilmaydi", { skip }, async () => {
@@ -215,4 +216,45 @@ test("tgCall: eskirgan ulanishda (fetch failed) qayta uriniladi va yuboriladi; H
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("qabul xabari: navbatda oldinda ishlar bo'lsa o'rin va taxminiy vaqt ko'rsatiladi", { skip }, async () => {
+  await fresh();
+  svc.downloadFile = async () => {};
+  const first = await svc.handleRequest(req(920020));
+  assert.match(first, /1–2 daqiqada/, "oldinda ish yo'q");
+  assert.ok(!/Navbatda/.test(first));
+  const second = await svc.handleRequest(req(920021));
+  assert.match(second, /Navbatda 2-o'rindasiz/);
+  await svc.handleRequest(req(920022));
+  await svc.handleRequest(req(920023));
+  const fifth = await svc.handleRequest(req(920024));
+  assert.match(fifth, /Navbatda 5-o'rindasiz, taxminan (\d+)–(\d+) daqiqa/);
+  const m = fifth.match(/taxminan (\d+)–(\d+)/);
+  assert.ok(Number(m[1]) >= 3, "5-o'rin uchun taxminiy vaqt kamida 3 daqiqa (ahead=4, 2 parallel, ~90 s)");
+});
+
+test("bosqich ko'rsatkichi: quvur @@STAGE bersa draft yangilanadi; ish tugagach to'xtaydi; draft xatosi ishni BUZMAYDI", { skip }, async () => {
+  await fresh();
+  await svc.handleRequest(req(920030));
+  const drafts = [];
+  svc.sendDraft = async (chat, id, text) => {
+    drafts.push({ chat, id, text });
+    if (drafts.length === 2) throw new Error("draft_unsupported"); // xato e'tiborsiz qoladi
+  };
+  svc.runPipeline = async (_img, _cap, onStage) => {
+    onStage("solve");
+    onStage("verify");
+    return { status: "solved", message: "javob", verified: true, cost_usd: 0.05, final_answer: "x" };
+  };
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 80));
+  const j = await prisma.aiJob.findFirst();
+  assert.equal(j.status, "done", "draft xatosi ishni yiqitmadi");
+  assert.equal(drafts[0].text, "", "boshida bo'sh matn = 'Thinking…'");
+  assert.ok(drafts.some((d) => /yechilmoqda/.test(d.text)) && drafts.some((d) => /tekshirilmoqda/.test(d.text)));
+  assert.ok(drafts.every((d) => d.id !== 0 && d.id === drafts[0].id), "draft_id nolga teng emas va bir xil (animatsiya)");
+  const n = drafts.length;
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(drafts.length, n, "tugagach yangilanish to'xtagan");
 });

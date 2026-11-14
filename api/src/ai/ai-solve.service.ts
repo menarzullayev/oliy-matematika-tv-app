@@ -25,10 +25,19 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 15 * 60_000;
 const IMAGE_WAIT_MS = 2 * 60_000;
+const AVG_JOB_S = 90; // taxminiy bitta ish davomiyligi (navbat vaqtini baholash uchun)
+const STAGE_TEXT: Record<string, string> = {
+  solve: "📖 Masala o'qilmoqda va yechilmoqda…",
+  repair: "✍️ Yechim telefon uchun tartiblanmoqda…",
+  verify: "🔎 Yechim mustaqil tekshirilmoqda…",
+};
 
 const REPLY = {
-  accepted: (left: number) =>
-    `⏳ Qabul qilindi. Yechim taxminan 20–40 soniyada keladi.\nBugun yana <b>${left}</b> ta bepul urinish qoldi.`,
+  accepted: (left: number, ahead = 0, concurrency = 2) => {
+    const eta = Math.max(1, Math.ceil(((ahead / concurrency + 1) * AVG_JOB_S) / 60));
+    const where = ahead > 0 ? `Navbatda ${ahead + 1}-o'rindasiz, taxminan ${eta}–${eta + 1} daqiqa.` : "Yechim taxminan 1–2 daqiqada keladi.";
+    return `⏳ Qabul qilindi. ${where}\nBugun yana <b>${left}</b> ta bepul urinish qoldi.`;
+  },
   disabled: "Bu xizmat hali yoqilmagan. Tez orada ishga tushadi.",
   daily: "Bugungi bepul limit tugadi. Ertaga qayta urinib ko'ring.",
   budget: "Xizmat vaqtincha to'xtatilgan. Keyinroq urinib ko'ring.",
@@ -129,7 +138,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         return tooBig ? REPLY.tooBig : REPLY.failed;
       }
     }
-    return REPLY.accepted(q.remainingFree);
+    const ahead = await this.prisma.aiJob.count({ where: { status: { in: ["queued", "running"] }, id: { not: q.jobId } } });
+    return REPLY.accepted(q.remainingFree, ahead, this.maxConcurrent);
   }
 
   imagePath(jobId: string): string {
@@ -172,7 +182,13 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const img = job.meta.kind === "photo" ? this.imagePath(job.id) : null;
     try {
       if (img && !existsSync(img)) throw new Error("image_missing");
-      const res = await this.runPipeline(img, String(job.meta.caption ?? ""));
+      const prog = this.startProgress(chatId, job.id);
+      let res: PipelineResult;
+      try {
+        res = await this.runPipeline(img, String(job.meta.caption ?? ""), (st) => prog.set(st));
+      } finally {
+        prog.stop();
+      }
       const cost = Number(res.cost_usd ?? 0);
       if (res.status === "error") {
         await this.queue.fail(job.id, String(res.error ?? "pipeline_error"), cost);
@@ -213,7 +229,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   // ───────────── tashqi chaqiruvlar (testlarda almashtiriladi) ─────────────
 
   /** Python quvurini ishga tushiradi; token/kalit faqat shu jarayon muhitida. */
-  async runPipeline(imagePath: string | null, caption: string): Promise<PipelineResult> {
+  async runPipeline(imagePath: string | null, caption: string, onStage?: (stage: string) => void): Promise<PipelineResult> {
     const envFile = process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
     const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
     const out = join(this.dir, `${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
@@ -225,7 +241,11 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     return await new Promise<PipelineResult>((resolveP) => {
       const child = spawn(process.env.AI_PYTHON || "python3", args, { cwd: this.workerDir, env });
       let stderr = "";
-      child.stderr.on("data", (d) => (stderr = (stderr + d).slice(-800)));
+      child.stderr.on("data", (d) => {
+        const chunk = String(d);
+        stderr = (stderr + chunk).slice(-800);
+        for (const m of chunk.matchAll(/@@STAGE (\w+)/g)) onStage?.(m[1]);
+      });
       const timer = setTimeout(() => child.kill("SIGKILL"), PIPELINE_TIMEOUT_MS);
       child.on("error", (e) => {
         clearTimeout(timer);
@@ -270,6 +290,36 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       signal: AbortSignal.timeout(20_000),
     }));
     return (await r.json()) as { ok: boolean; description?: string };
+  }
+
+  /**
+   * Yechilayotganda foydalanuvchiga bosqich ko'rsatkichi: Bot API `sendMessageDraft` (30 soniyalik vaqtinchalik
+   * ko'rinish, bir xil draft_id animatsiyalanadi). Yakuniy xabar yuborilganda yo'qoladi. Xatolar e'tiborsiz.
+   */
+  startProgress(chatId: number, jobId: string): { set: (stage: string) => void; stop: () => void } {
+    const draftId = (parseInt(jobId.replace(/-/g, "").slice(0, 7), 16) || 1) + 1; // 0 bo'lmasin
+    let text = ""; // bo'sh = "Thinking…" belgisi
+    let stopped = false;
+    const push = () => {
+      if (!stopped) void this.sendDraft(chatId, draftId, text).catch(() => {});
+    };
+    push();
+    const timer = setInterval(push, 15_000); // draft 30 soniya yashaydi
+    return {
+      set: (stage) => {
+        text = STAGE_TEXT[stage] ?? text;
+        push();
+      },
+      stop: () => {
+        stopped = true;
+        clearInterval(timer);
+      },
+    };
+  }
+
+  async sendDraft(chatId: number, draftId: number, text: string): Promise<void> {
+    if (!process.env.BOT_TOKEN) return;
+    await this.tgCall("sendMessageDraft", { chat_id: chatId, draft_id: draftId, text });
   }
 
   /** Rich (Markdown + formula); rad etilsa oddiy matn (zaxira). */
