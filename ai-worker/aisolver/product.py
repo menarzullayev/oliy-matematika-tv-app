@@ -351,7 +351,13 @@ task text: uz-latn, uz-cyrl, ru, en), "confidence" 0..1 that the list is complet
 when the photo is blurry, cropped, rotated, messy handwriting, or you are not certain how many problems there are.
 Return JSON only."""
 
+# [workstream H] scan-cascade defaults, measured live 2026-11-15 (docs/qa/product-eval/SCAN_CASCADE_TABLE.md, tests/eval_scan_cascade.py):
+# Haiku's own "unsure" flag fired on ~45% of real photos and the formula cross-check on ~35%, so the old defaults sent ~90% of scans
+# to Sonnet (cost and latency of Sonnet-only plus a wasted Haiku call). Defaults now: confidence < 0.7 or scan-0 only.
 SCAN_MIN_CONFIDENCE = 0.7
+SCAN_MATH_CHECK_DEFAULT = "0"      # AISOLVER_SCAN_MATH_CHECK=1 turns the Sonnet formula cross-check back on
+SCAN_UNSURE_CASCADE_DEFAULT = "0"  # AISOLVER_SCAN_UNSURE_CASCADE=1: Haiku's boolean "unsure" alone also triggers Sonnet
+# [/workstream H]
 # "^" and "*" are left out on purpose: x^2 / x², a*b / a·b are the same formula written two ways
 _MATH_SIG_CHARS = set("=+-/<>%√∫∑∏∞≤≥≠±≈π∂∆")
 
@@ -375,13 +381,14 @@ def scan_task(images, models=None, timeouts=None, cascade=True) -> dict:
 
     Haiku looks first (AISOLVER_SCAN_MODEL, default haiku); Sonnet (AISOLVER_SCAN_FALLBACK) takes a second look when
       - Haiku found 0 problems on an image (scan-0: a missed task is the costly mistake),
-      - Haiku is unsure / its confidence is low / it errored,
-      - the titles carry formulas or numbers (AISOLVER_SCAN_MATH_CHECK=1, default): Sonnet reads them too and when the
+      - Haiku's confidence is below AISOLVER_SCAN_MIN_CONF (0.7) / it errored (its "unsure" flag only with AISOLVER_SCAN_UNSURE_CASCADE=1),
+      - the titles carry formulas or numbers (AISOLVER_SCAN_MATH_CHECK=1, off by default): Sonnet reads them too and when the
         two readings differ in any digit or math symbol (or in the count), Sonnet's reading is used.
     models={"scan": X} forces the first model; X == fallback means a single call."""
     first_m = (models or {}).get("scan") or os.environ.get("AISOLVER_SCAN_MODEL", "haiku")
     second_m = (models or {}).get("scan_fallback") or os.environ.get("AISOLVER_SCAN_FALLBACK", "sonnet")
-    math_check = os.environ.get("AISOLVER_SCAN_MATH_CHECK", "1") != "0"
+    math_check = (os.environ.get("AISOLVER_SCAN_MATH_CHECK") or SCAN_MATH_CHECK_DEFAULT) != "0"  # [workstream H]
+    unsure_cascade = (os.environ.get("AISOLVER_SCAN_UNSURE_CASCADE") or SCAN_UNSURE_CASCADE_DEFAULT) != "0"  # [workstream H]
     try:
         min_conf = float(os.environ.get("AISOLVER_SCAN_MIN_CONF", SCAN_MIN_CONFIDENCE))
     except ValueError:
@@ -424,7 +431,7 @@ def scan_task(images, models=None, timeouts=None, cascade=True) -> dict:
             conf = 0.0
         if images and not probs1:
             why = "scan_0"
-        elif out1.get("unsure") is True or conf < min_conf:
+        elif (unsure_cascade and out1.get("unsure") is True) or conf < min_conf:
             why = f"unsure (confidence {conf:.2f})"
         elif math_check and any(has_math(p["title"]) or any(c.isdigit() for c in p["title"]) for p in probs1):
             why = "math_check"

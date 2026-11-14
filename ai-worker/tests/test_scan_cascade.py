@@ -54,9 +54,14 @@ class ScanCascade(unittest.TestCase):
         r, calls = run_scan({"haiku": scan_out(), "sonnet": scan_out()})
         self.assertEqual((calls, r["status"], r["problems"]), (["haiku", "sonnet"], "scan", []))
 
-    def test_unsure_or_low_confidence_cascades(self):
+    def test_unsure_flag_alone_does_not_cascade_by_default_but_can(self):
         r, calls = run_scan({"haiku": scan_out("Sodda masala", unsure=True), "sonnet": scan_out("Sodda masala", "Boshqa masala")})
+        self.assertEqual((calls, len(r["problems"])), (["haiku"], 1))
+        r, calls = run_scan({"haiku": scan_out("Sodda masala", unsure=True), "sonnet": scan_out("Sodda masala", "Boshqa masala")},
+                            env={"AISOLVER_SCAN_UNSURE_CASCADE": "1"})
         self.assertEqual((calls, len(r["problems"])), (["haiku", "sonnet"], 2))
+
+    def test_low_confidence_cascades(self):
         r, calls = run_scan({"haiku": scan_out("Sodda masala", conf=0.4), "sonnet": scan_out("Sodda masala")})
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertTrue(r["cascade_reason"].startswith("unsure"))
@@ -70,28 +75,35 @@ class ScanCascade(unittest.TestCase):
         self.assertEqual(r["status"], "error")
 
     def test_sonnet_error_after_doubt_keeps_haiku(self):
-        r, _ = run_scan({"haiku": scan_out("Masala", unsure=True), "sonnet": llm.LLMError("b")})
+        r, _ = run_scan({"haiku": scan_out("Masala", conf=0.4), "sonnet": llm.LLMError("b")})
         self.assertEqual((r["status"], r["model"], r["doubtful"]), ("scan", "haiku", True))
         self.assertEqual(len(r["problems"]), 1)
 
 
+MATH_ON = {"AISOLVER_SCAN_MATH_CHECK": "1"}
+
+
 class ScanMathSafety(unittest.TestCase):
+    def test_math_check_is_off_by_default(self):
+        r, calls = run_scan({"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x²−5x+9=0 ildizlari")})
+        self.assertEqual((calls, r["cascaded"], r["model"]), (["haiku"], False, "haiku"))
+
     def test_formula_titles_get_a_sonnet_cross_check_and_equal_readings_keep_haiku(self):
-        r, calls = run_scan({"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x^2-5x+6=0 ildizlari")})
+        r, calls = run_scan({"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x^2-5x+6=0 ildizlari")}, env=MATH_ON)
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertEqual((r["cascade_reason"], r["math_differs"], r["model"]), ("math_check", False, "haiku"))
 
     def test_altered_formula_prefers_sonnet(self):
-        r, calls = run_scan({"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")})
+        r, calls = run_scan({"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")}, env=MATH_ON)
         self.assertEqual((r["model"], r["math_differs"]), ("sonnet", True))
         self.assertIn("+6=0", r["problems"][0]["title"])
 
     def test_altered_sign_prefers_sonnet(self):
-        r, _ = run_scan({"haiku": scan_out("sin x = 1/2 ni yeching"), "sonnet": scan_out("sin x = -1/2 ni yeching")})
+        r, _ = run_scan({"haiku": scan_out("sin x = 1/2 ni yeching"), "sonnet": scan_out("sin x = -1/2 ni yeching")}, env=MATH_ON)
         self.assertEqual((r["model"], r["math_differs"]), ("sonnet", True))
 
     def test_different_count_prefers_sonnet(self):
-        r, _ = run_scan({"haiku": scan_out("2+3=?"), "sonnet": scan_out("2+3=?", "4*5=?")})
+        r, _ = run_scan({"haiku": scan_out("2+3=?"), "sonnet": scan_out("2+3=?", "4*5=?")}, env=MATH_ON)
         self.assertEqual((r["model"], len(r["problems"])), ("sonnet", 2))
 
     def test_math_check_can_be_switched_off(self):
