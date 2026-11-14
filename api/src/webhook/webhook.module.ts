@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AiModule } from "../ai/ai.module";
 import { BotService } from "./bot.service";
 import { TelegramCaptureService } from "./telegram-capture.service";
 import { WebhookController } from "./webhook.controller";
@@ -8,6 +9,7 @@ import { WebhookController } from "./webhook.controller";
  * aks holda controller 404 qaytaradi (polling — jonli standart rejim).
  */
 @Module({
+  imports: [AiModule],
   providers: [BotService, TelegramCaptureService],
   controllers: [WebhookController],
 })

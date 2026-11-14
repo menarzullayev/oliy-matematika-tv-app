@@ -14,7 +14,28 @@ export interface HandlerConfig {
   onStart?: (from: TgFrom, startParam: string) => Promise<void>;
   /** Foydalanuvchi botni bloklasa/qayta yoqsa (my_chat_member, faqat private chat). */
   onBotBlocked?: (userId: number, blocked: boolean) => Promise<void>;
+  /**
+   * Foydalanuvchi masala yubordi (rasm yoki oddiy matn). Qaytgan matn darhol javob (HTML) sifatida yuboriladi
+   * (masalan "qabul qilindi" yoki limit xabari). Xato bo'lsa umumiy uzr matni yuboriladi.
+   */
+  onSolve?: (req: SolveRequest) => Promise<string | void>;
 }
+
+export interface SolveRequest {
+  from: TgFrom;
+  chatId: number;
+  messageId: number;
+  kind: "photo" | "text";
+  /** Rasm uchun Telegram file_id (eng katta o'lcham). */
+  fileId?: string;
+  /** Rasm izohi yoki matnli masalaning o'zi. */
+  caption: string;
+}
+
+export const SOLVE_ERROR_TEXT = "Kechirasiz, hozir masalani qabul qila olmadim. Birozdan keyin qayta urinib ko'ring.";
+export const SOLVE_TEXT_MIN = 3;
+/** Admin rasmi file_id emas, yechim uchun ishlatilishi kerakligini bildiradi. */
+export const ADMIN_SOLVE_PREFIX = /^\/solve\b/i;
 
 /** Telegram `message.from` dan bizga kerak bo'lgan qism. */
 export interface TgFrom {
@@ -157,8 +178,20 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
    * "Telegram media qo'shish"ga joylanadi). Oddiy foydalanuvchiga file_id BERILMAYDI.
    */
   bot.on([...MEDIA], async (ctx) => {
-    if (!cfg.adminIds.has(String(ctx.from?.id))) return;
+    const isAdmin = cfg.adminIds.has(String(ctx.from?.id));
     const msg = ctx.message;
+    // Masala rasmi (photo yoki image/* hujjat): oddiy foydalanuvchi uchun yechish; admin uchun faqat "/solve" izohi bilan
+    const imgFileId = msg?.photo?.length
+      ? msg.photo[msg.photo.length - 1].file_id
+      : msg?.document?.mime_type?.startsWith("image/")
+        ? msg.document.file_id
+        : "";
+    const caption = String(msg?.caption ?? "").trim();
+    if (imgFileId && cfg.onSolve && ctx.from && !ctx.from.is_bot && (!isAdmin || ADMIN_SOLVE_PREFIX.test(caption))) {
+      await dispatchSolve(ctx, cfg, { kind: "photo", fileId: imgFileId, caption: caption.replace(ADMIN_SOLVE_PREFIX, "").trim() });
+      return;
+    }
+    if (!isAdmin) return;
     let fileId = "";
     let type = "";
     if (msg?.video) {
@@ -185,6 +218,28 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
       { parse_mode: "HTML" },
     );
   });
+
+  /** Oddiy matn (buyruq emas): matnli masala sifatida qabul qilinadi. */
+  bot.on("message:text", async (ctx) => {
+    const text = ctx.message.text.trim();
+    if (!cfg.onSolve || !ctx.from || ctx.from.is_bot || text.startsWith("/") || text.length < SOLVE_TEXT_MIN) return;
+    await dispatchSolve(ctx, cfg, { kind: "text", caption: text });
+  });
+}
+
+async function dispatchSolve(
+  ctx: { from?: TgFrom; chat: { id: number }; message?: { message_id: number }; reply: (t: string, o?: object) => Promise<unknown> },
+  cfg: HandlerConfig,
+  part: { kind: "photo" | "text"; fileId?: string; caption: string },
+): Promise<void> {
+  let reply: string | void;
+  try {
+    reply = await cfg.onSolve!({ from: ctx.from!, chatId: ctx.chat.id, messageId: ctx.message!.message_id, ...part });
+  } catch (e) {
+    console.error("bot_onsolve_failed", e instanceof Error ? e.message : String(e));
+    reply = SOLVE_ERROR_TEXT;
+  }
+  if (reply) await ctx.reply(reply, { parse_mode: "HTML", reply_parameters: { message_id: ctx.message!.message_id } });
 }
 
 export function parseAdminIds(raw: string | undefined): Set<string> {

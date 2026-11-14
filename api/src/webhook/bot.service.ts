@@ -4,6 +4,7 @@ import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 import type { Update } from "grammy/types";
 import { logger } from "../common/logger";
 import { TelegramCaptureService } from "./telegram-capture.service";
+import { AiSolveService } from "../ai/ai-solve.service";
 
 /**
  * grammY bot instansi API ichida [MP-009].
@@ -23,7 +24,10 @@ export class BotService implements OnModuleInit {
   private initialized = false;
   readonly mode = process.env.BOT_MODE || "polling";
 
-  constructor(private readonly capture: TelegramCaptureService) {}
+  constructor(
+    private readonly capture: TelegramCaptureService,
+    private readonly ai: AiSolveService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     // Bot'ni faqat webhook rejimida va token mavjud bo'lsa quramiz.
@@ -44,6 +48,7 @@ export class BotService implements OnModuleInit {
       adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS),
       onStart: (from, param) => this.capture.recordStart(from, param),
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
+      onSolve: (req) => this.ai.handleRequest(req),
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).

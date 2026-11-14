@@ -132,3 +132,69 @@ test("ism HTML-escape qilinadi (inyeksiya yo'q) va 64 belgigacha kesiladi", () =
   assert.ok(buildStartReply("", WEB, "x".repeat(500)).text.includes("x".repeat(64)) && !buildStartReply("", WEB, "x".repeat(500)).text.includes("x".repeat(65)));
   assert.ok(!buildStartReply("", WEB, "  ").text.startsWith("Salom,"), "bo'sh ism — salom qatori yo'q");
 });
+
+// ───────── onSolve (masala qabul qilish) ─────────
+function makeSolve(onSolve, adminIds = ["7"]) {
+  const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+  const calls = [];
+  bot.api.config.use(async (_p, method, payload) => { calls.push({ method, payload }); return { ok: true, result: { message_id: 1, date: 1, chat: { id: 5, type: "private" } } }; });
+  registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(adminIds), onSolve });
+  return { bot, calls };
+}
+const photo = (caption, from = 5) => upd({ photo: [{ file_id: "S", file_unique_id: "a", width: 1, height: 1 }, { file_id: "BIG", file_unique_id: "b", width: 9, height: 9 }], ...(caption ? { caption } : {}) }, from);
+const text = (t, from = 5) => upd({ text: t }, from);
+
+test("onSolve: oddiy foydalanuvchi rasmi (eng katta o'lcham) + izoh; javob matni reply sifatida", async () => {
+  const seen = [];
+  const { bot, calls } = makeSolve(async (r) => { seen.push(r); return "⏳ qabul"; });
+  await bot.handleUpdate(photo("batafsil izohla"));
+  assert.equal(seen.length, 1);
+  assert.deepEqual([seen[0].kind, seen[0].fileId, seen[0].caption, seen[0].chatId, seen[0].messageId], ["photo", "BIG", "batafsil izohla", 5, 1]);
+  assert.equal(calls[0].method, "sendMessage");
+  assert.equal(calls[0].payload.text, "⏳ qabul");
+  assert.equal(calls[0].payload.reply_parameters.message_id, 1);
+});
+
+test("onSolve: image/* hujjat ham rasm sifatida; boshqa hujjat e'tiborsiz", async () => {
+  const seen = [];
+  const { bot } = makeSolve(async (r) => { seen.push(r); });
+  await bot.handleUpdate(upd({ document: { file_id: "DOCIMG", file_unique_id: "d", mime_type: "image/png" } }));
+  await bot.handleUpdate(upd({ document: { file_id: "PDF", file_unique_id: "e", mime_type: "application/pdf" } }));
+  assert.deepEqual(seen.map((s) => s.fileId), ["DOCIMG"]);
+});
+
+test("onSolve: matnli masala; /buyruq va juda qisqa matn e'tiborsiz", async () => {
+  const seen = [];
+  const { bot } = makeSolve(async (r) => { seen.push(r); });
+  await bot.handleUpdate(text("x^2 - 5x + 6 = 0 ni yeching"));
+  await bot.handleUpdate(cmd("/help"));
+  await bot.handleUpdate(text("ok"));
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].kind, "text");
+  assert.equal(seen[0].fileId, undefined);
+});
+
+test("onSolve: admin rasmi file_id oladi; '/solve' izohi bilan yechishga ketadi", async () => {
+  const seen = [];
+  const { bot, calls } = makeSolve(async (r) => { seen.push(r); return "ok"; });
+  await bot.handleUpdate(photo("", 7));
+  assert.equal(seen.length, 0);
+  assert.ok(String(calls[0].payload.text).includes("BIG"), "admin file_id oldi");
+  await bot.handleUpdate(photo("/solve integral hisoblang", 7));
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].caption, "integral hisoblang", "/solve prefiksi olib tashlanadi");
+});
+
+test("onSolve: hook xato bersa foydalanuvchiga umumiy uzr (ichki xato sizmaydi)", async () => {
+  const { bot, calls } = makeSolve(async () => { throw new Error("SECRET db password"); });
+  await bot.handleUpdate(text("masala: 2+2 nechta"));
+  assert.match(calls[0].payload.text, /Kechirasiz/);
+  assert.ok(!JSON.stringify(calls).includes("SECRET"));
+});
+
+test("onSolve berilmagan (polling bot/): matn/rasm jim, eski xatti-harakat saqlanadi", async () => {
+  const { bot, calls } = make(["7"]);
+  await bot.handleUpdate(text("salom dunyo"));
+  await bot.handleUpdate(photo("", 5));
+  assert.equal(calls.length, 0);
+});
