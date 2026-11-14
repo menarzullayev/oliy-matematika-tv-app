@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { Bot } from "grammy";
-import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
+import { parseAdminIds, registerHandlers, type InlineMarkup } from "@malakapro/bot-core";
 import type { Update } from "grammy/types";
 import { logger } from "../common/logger";
 import { TelegramCaptureService } from "./telegram-capture.service";
@@ -75,7 +75,15 @@ export class BotService implements OnModuleInit {
       adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS),
       onStart: (from, param) => this.capture.recordStart(from, param),
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
-      onSolve: (req) => this.ai.handleRequest(req),
+      // [workstream U] the reply may carry a keyboard ("To'xtatish" / "Pro'ga o'tish")
+      onSolve: async (req) => {
+        const out: { keyboard?: InlineMarkup; onSent?: (messageId: number) => void } = {};
+        const text = await this.ai.handleRequest(req, out);
+        return out.keyboard ? { text, keyboard: out.keyboard, onSent: out.onSent } : text;
+      },
+      onStop: async (r) => {
+        await this.ai.handleStopUpdate(r);
+      },
       onCallback: (cb) => this.ai.handleCallback(cb),
       onboarding: makeOnboarding(this.prisma), // [workstream F]
       onGuest: (g) => guest.handle(g),

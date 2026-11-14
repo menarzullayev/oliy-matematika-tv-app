@@ -23,6 +23,12 @@ import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from ".
 // [/workstream E]
 import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
 import { withPracticeButton } from "./ai-quiz"; // [workstream G]
+// [workstream U] stop button, topics by subject, colored buttons
+import type { InlineMarkup, StopRequest } from "@malakapro/bot-core";
+import { AckTracker, draftCanStop, draftIdOf, guardHost, jobContext, parseStopData, stopJob, StopRegistry, STOP_PREFIX, STOP_TEXT, stopKeyboard, type JobCtx, type StopOutcome } from "./ai-stop";
+import { isThreadGone, normalizeSubject, pickSubject, THREAD_METHODS, TopicService, withThread, type TgResult } from "./ai-topics";
+import { callWithStyleFallback, quotaDeniedKeyboard } from "./ai-ui";
+// [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -79,6 +85,7 @@ const REPLY = {
 };
 
 export interface ScanResult {
+  subject?: string; // [workstream U] scan's subject guess (math|physics|...|none)
   status: "scan" | "error";
   problems?: { n: string; title: string }[];
   cost_usd?: number;
@@ -148,6 +155,16 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   // [/workstream G]
   /** [workstream F] guest summons: true => a waiting group query answers inline, skip the private delivery. */
   guestHook: ((jobId: string, text: string) => boolean) | null = null;
+  // [workstream U]
+  readonly stops = new StopRegistry();
+  readonly acks = new AckTracker();
+  private canStopRejected = false;
+  private _topics?: TopicService;
+  get topics(): TopicService {
+    // no BOT_TOKEN (tests / disabled bot) => no Telegram call at all: topics are simply unavailable
+    return (this._topics ??= new TopicService(this.prisma, (m, b) => (process.env.BOT_TOKEN ? this.tgRaw(m, b) : Promise.resolve({ ok: false, description: "no bot token" }))));
+  }
+  // [/workstream U]
 
   constructor(
     private readonly prisma: PrismaService,
@@ -181,7 +198,11 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────── qabul qilish (bot handler'idan) ─────────────
 
-  async handleRequest(req: SolveRequest): Promise<string> {
+  /**
+   * `out` [workstream U]: optional side channel for a reply keyboard (stop button under "accepted", "Pro'ga o'tish" under
+   * the quota-denied reply) and the sent-message hook. The returned text is unchanged, so plain callers keep working.
+   */
+  async handleRequest(req: SolveRequest, out?: { keyboard?: InlineMarkup; onSent?: (messageId: number) => void }): Promise<string> {
     const user = await this.prisma.user.upsert({
       where: { telegramId: String(req.from.id) },
       create: { telegramId: String(req.from.id), ...profileFields(req.from), language: "uz" },
@@ -216,7 +237,15 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       new Date(),
       { unlimited: isAdminUser(user) },
     );
-    if (!q.ok) return quotaDenyReply(q.reason, intent, pre.lang);
+    if (!q.ok) {
+      if (out) out.keyboard = quotaDeniedKeyboard(q.reason, intent, pre.lang) as InlineMarkup | undefined; // [workstream U] "Pro'ga o'tish"
+      return quotaDenyReply(q.reason, intent, pre.lang);
+    }
+    if (out) {
+      // [workstream U] "To'xtatish" under the accepted reply; removed again when the job ends
+      out.keyboard = stopKeyboard(q.jobId) as InlineMarkup;
+      out.onSent = (messageId) => this.acks.set(q.jobId, req.chatId, messageId);
+    }
     if (intent !== "solve") return REPLY.acceptedIntent(intent, q.remainingFree);
     // [/workstream E]
     if (req.kind === "photo" && req.fileId) {
@@ -225,6 +254,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         await this.downloadFile(req.fileId, this.imagePath(q.jobId));
       } catch (e) {
         const tooBig = (e as Error).message === "too_big";
+        if (out) out.keyboard = out.onSent = undefined; // [workstream U] nothing left to stop
         await this.queue.fail(q.jobId, tooBig ? "image_too_big" : "download_failed");
         return tooBig ? REPLY.tooBig : REPLY.failed;
       }
@@ -288,7 +318,43 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async process(job: { id: string; meta: Record<string, any> }): Promise<void> {
+  /** [workstream U] runs one job inside its context: stop registry (child kill) + subject topic (thread) for every send. */
+  async process(job: { id: string; userId?: string; meta: Record<string, any> }): Promise<void> {
+    const ctx: JobCtx = { jobId: job.id, userId: job.userId, chatId: Number(job.meta.chatId) };
+    return jobContext.run(ctx, async () => {
+      try {
+        ctx.ready = this.attachTopic(ctx, job.meta).catch(() => {}); // overlaps with the solve; tgCall awaits it before a threaded send
+        await this.processJob(job);
+      } finally {
+        await ctx.ready?.catch(() => {}); // no dangling topic work after the job
+        this.stops.clear(job.id);
+        await this.dropStopButton(job.id);
+      }
+    });
+  }
+
+  /** Subject -> topic thread for this job (no-op for guest jobs, groups, unknown users). Fail-soft: plain chat. */
+  private async attachTopic(ctx: JobCtx, meta: Record<string, any>): Promise<void> {
+    if (meta.guest || !ctx.userId || !(Number(ctx.chatId) > 0)) return;
+    await this.applySubject(ctx, pickSubject({ routerSubject: meta.subject, text: String(meta.caption ?? ""), intent: String(meta.intent ?? "solve") }));
+  }
+
+  private async applySubject(ctx: JobCtx, subject: string): Promise<void> {
+    if (!ctx.userId || !(Number(ctx.chatId) > 0) || ctx.subject === subject) return;
+    const sub = normalizeSubject(subject) ?? "other";
+    ctx.subject = sub;
+    ctx.threadId = (await this.topics.threadFor(ctx.userId, Number(ctx.chatId), sub)) ?? undefined;
+    const { userId, threadId } = ctx;
+    ctx.onThreadGone = () => void this.topics.forget(userId, sub, threadId);
+  }
+
+  /** The "accepted" message loses its stop button once the job has ended. */
+  private async dropStopButton(jobId: string): Promise<void> {
+    const a = this.acks.take(jobId);
+    if (a) await this.tgCall("editMessageReplyMarkup", { chat_id: a.chatId, message_id: a.messageId, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+  }
+
+  private async processJob(job: { id: string; userId?: string; meta: Record<string, any> }): Promise<void> {
     const chatId = Number(job.meta.chatId);
     const replyTo = Number(job.meta.messageId) || undefined;
     const img = job.meta.kind === "photo" ? this.imagePath(job.id) : null;
@@ -296,8 +362,10 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     // [workstream E] explain / create jobs run their own pipeline (text only; no scan, no Batafsil)
     if (job.meta.intent === "explain" || job.meta.intent === "create") {
       try {
-        await (job.meta.intent === "explain" ? runExplainJob(this, job) : runCreateJob(this, job));
+        const host = guardHost(this, () => this.stops.isStopped(job.id)); // [workstream U] after a stop nothing more is sent
+        await (job.meta.intent === "explain" ? runExplainJob(host, job) : runCreateJob(host, job));
       } catch (e) {
+        if (this.stops.isStopped(job.id)) return; // [workstream U]
         const msg = String((e as Error).message ?? e).slice(0, 200);
         logger.warn("ai_intent_job_failed", { jobId: job.id, intent: job.meta.intent, message: msg });
         await this.queue.fail(job.id, msg).catch(() => {});
@@ -313,25 +381,34 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       if (img && !job.meta.selection && !job.meta.scanned && !/\d/.test(caption)) {
         const scan = (await this.runScan(img).catch(() => null)) as ScanResult | null;
         extraCost += Number(scan?.cost_usd ?? 0);
+        if (this.stops.isStopped(job.id)) return; // [workstream U]
+        const scanSubject = normalizeSubject(scan?.subject); // [workstream U] the scan sees the picture: topic follows it
+        if (scanSubject && !job.meta.subject) {
+          job.meta.subject = scanSubject;
+          const c = jobContext.getStore();
+          if (c) c.ready = (c.ready ?? Promise.resolve()).then(() => this.applySubject(c, scanSubject)).catch(() => {});
+        }
         const problems = this.cleanProblems(scan?.problems);
         if (problems.length >= 2) {
-          await this.prisma.aiJob.update({
-            where: { id: job.id },
+          await this.prisma.aiJob.updateMany({
+            where: { id: job.id, status: { in: ["queued", "running"] } }, // [workstream U] a stop (failed) must not be overwritten
             data: { status: "awaiting", costUsd: extraCost, meta: JSON.stringify({ ...job.meta, scanned: true, scanCost: extraCost, problems }) },
           });
+          if (this.stops.isStopped(job.id)) return;
           await this.sendChoice(chatId, job.id, problems, replyTo);
           keepImage = true; // tanlovni kutayotganda rasm saqlanadi
           return;
         }
       }
       if (job.meta.selection && job.meta.selection !== "all") caption = `${caption}\nFaqat ${job.meta.selection} raqamli masalani yeching.`.trim();
-      const prog = this.startProgress(chatId, job.id);
+      const prog = this.startProgress(chatId, job.id, { canStop: draftCanStop() }); // [workstream U] draft stop button
       let res: PipelineResult;
       try {
         res = await this.runPipeline(img, caption, (st) => prog.set(st));
       } finally {
         prog.stop();
       }
+      if (this.stops.isStopped(job.id)) return; // [workstream U] stopped by the user: already failed + refunded, child killed
       const cost = extraCost + Number(res.cost_usd ?? 0);
       if (res.status === "error") {
         await this.queue.fail(job.id, String(res.error ?? "pipeline_error"), cost);
@@ -366,6 +443,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       await this.sendText(chatId, note, replyTo);
       await this.queue.fail(job.id, res.status, cost);
     } catch (e) {
+      if (this.stops.isStopped(job.id)) return; // [workstream U]
       const msg = String((e as Error).message ?? e).slice(0, 200);
       logger.warn("ai_job_failed", { jobId: job.id, message: msg });
       await this.queue.fail(job.id, msg).catch(() => {});
@@ -414,15 +492,23 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   async sendDocument(chatId: number, path: string, caption: string, replyTo?: number): Promise<void> {
     const token = process.env.BOT_TOKEN!;
     const bytes = readFileSync(path);
+    const jc = jobContext.getStore(); // [workstream U] deliver into the subject topic (plain-chat retry if the topic is gone)
+    if (jc?.ready) await jc.ready;
     const r = await fetchRetry(`https://api.telegram.org/bot${token}/sendDocument`, () => {
       const form = new FormData();
       form.set("chat_id", String(chatId));
+      if (jc?.threadId) form.set("message_thread_id", String(jc.threadId));
       if (caption) form.set("caption", caption);
-      if (replyTo) form.set("reply_parameters", JSON.stringify({ message_id: replyTo, allow_sending_without_reply: true }));
+      if (replyTo && !jc?.threadId) form.set("reply_parameters", JSON.stringify({ message_id: replyTo, allow_sending_without_reply: true }));
       form.set("document", new Blob([bytes]), path.split(/[\\/]/).pop() || "document");
       return { method: "POST", body: form, signal: AbortSignal.timeout(60_000) };
     });
     const j = (await r.json()) as { ok: boolean; description?: string };
+    if (!j.ok && jc?.threadId && isThreadGone(j.description)) {
+      jc.onThreadGone?.();
+      jc.threadId = undefined;
+      return this.sendDocument(chatId, path, caption, replyTo);
+    }
     if (!j.ok) throw new Error(`sendDocument_failed:${String(j.description ?? "").slice(0, 80)}`);
   }
 
@@ -464,12 +550,17 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         for (const m of chunk.matchAll(/@@STAGE (\w+)/g)) onStage?.(m[1]);
       });
       const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+      // [workstream U] "To'xtatish": the stop registry kills this child (immediately if the stop came first)
+      const jc = jobContext.getStore();
+      const detach = jc ? this.stops.attach(jc.jobId, () => child.kill("SIGKILL")) : () => {};
       child.on("error", (e) => {
         clearTimeout(timer);
+        detach();
         resolveP({ status: "error", error: mask(e.message) });
       });
       child.on("close", (code) => {
         clearTimeout(timer);
+        detach();
         try {
           const r = JSON.parse(readFileSync(out, "utf8"));
           unlinkSync(out);
@@ -481,7 +572,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     });
     res.provider = provider;
     logger.info("ai_call", { provider, status: res.status, cost_usd: Number(res.cost_usd ?? 0), mode: String(baseArgs[2] ?? "").startsWith("--") ? baseArgs[2] : "solve" });
-    await this.noteProvider(provider, res.status !== "error");
+    const stoppedByUser = !!jobContext.getStore() && this.stops.isStopped(jobContext.getStore()!.jobId); // [workstream U] a user stop is not a provider failure
+    if (!stoppedByUser) await this.noteProvider(provider, res.status !== "error");
     return res;
   }
 
@@ -527,6 +619,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
   async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
     if (cb.data.startsWith("lang:")) return this.handleLangCallback(cb); // [workstream A] /til buttons
+    if (cb.data.startsWith(STOP_PREFIX)) return this.handleStopCallback(cb); // [workstream U] "To'xtatish" button
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     if (cb.data.startsWith("qz:")) return this.quiz.handleCallback(cb); // [workstream G] "Mashq" button
     const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
@@ -556,6 +649,51 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const what = picked ? `<b>${picked.n}</b>-masala` : "hamma masalalar";
     return { toast: "Qabul qilindi", edit: `✅ Tanlandi: ${what}. Yechilmoqda…` };
   }
+
+  // [workstream U] ───────────── "To'xtatish" ─────────────
+
+  /** Inline "To'xtatish" button: only the job's owner, only while queued/running (see ai-stop.ts). */
+  async handleStopCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
+    const jobId = parseStopData(cb.data);
+    if (!jobId) return { toast: "Noma'lum tugma" };
+    const o = await stopJob(this.prisma, this.stops, { telegramId: String(cb.from.id), jobId });
+    this.afterStop(o);
+    switch (o.kind) {
+      case "stopped":
+        this.acks.take(o.jobId); // the pressed message is edited by the caller (edit), no second edit needed
+        return { toast: STOP_TEXT.toastStopped, edit: STOP_TEXT.stopped };
+      case "already_done":
+        return { toast: STOP_TEXT.alreadyDone };
+      case "not_owner":
+        return { toast: STOP_TEXT.notYours };
+      default:
+        return { toast: STOP_TEXT.gone };
+    }
+  }
+
+  /** `Update.stopped_message_generation` (draft stop button). The chat id is the user's id: it can only match the user's own jobs. */
+  async handleStopUpdate(r: StopRequest): Promise<StopOutcome> {
+    const o = await stopJob(this.prisma, this.stops, { telegramId: String(r.chatId), draftId: r.draftId });
+    this.afterStop(o);
+    if (o.kind === "stopped") {
+      const a = this.acks.take(o.jobId);
+      if (a) await this.tgCall("editMessageReplyMarkup", { chat_id: a.chatId, message_id: a.messageId, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+      await this.tgCall("sendMessage", { chat_id: r.chatId, text: STOP_TEXT.stopped, ...(r.threadId ? { message_thread_id: r.threadId } : {}) }).catch(() => {});
+    }
+    return o;
+  }
+
+  /** A queued job never reaches process(): its image is removed here. */
+  private afterStop(o: StopOutcome): void {
+    if (o.kind !== "stopped") return;
+    logger.info("ai_job_stopped", { jobId: o.jobId, queued: o.wasQueued });
+    if (o.wasQueued) {
+      try {
+        unlinkSync(this.imagePath(o.jobId));
+      } catch {}
+    }
+  }
+  // [/workstream U]
 
   /** [workstream A] /til tugmasi: javob yozuvini saqlaydi. Faqat ma'lum qiymatlar qabul qilinadi. */
   async handleLangCallback(cb: { from: { id: number }; data: string }): Promise<{ toast?: string; edit?: string }> {
@@ -600,7 +738,22 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     writeFileSync(dest, buf, { mode: 0o600 });
   }
 
-  private async tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string }> {
+  /** [workstream U] Telegram call with the job's topic thread applied, a plain-chat retry if the topic is gone, and a style-less retry for colored buttons. */
+  private async tgCall(method: string, body: Record<string, unknown>): Promise<TgResult> {
+    const jc = jobContext.getStore();
+    if (jc?.ready && THREAD_METHODS.has(method)) await jc.ready; // the topic is (being) resolved in the background
+    const send = (b: Record<string, unknown>) => callWithStyleFallback((m, x) => this.tgRaw(m, x), method, b, (d) => logger.warn("ai_style_rejected", { method, description: d }));
+    const r = await send(withThread(method, body, jc?.threadId));
+    if (!r.ok && jc?.threadId && isThreadGone(r.description)) {
+      logger.info("ai_topic_gone", { jobId: jc.jobId });
+      jc.onThreadGone?.();
+      jc.threadId = undefined;
+      return send(body);
+    }
+    return r;
+  }
+
+  private async tgRaw(method: string, body: Record<string, unknown>): Promise<TgResult> {
     const token = process.env.BOT_TOKEN!;
     const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
       method: "POST",
@@ -608,19 +761,21 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     }));
-    return (await r.json()) as { ok: boolean; description?: string };
+    return (await r.json()) as TgResult;
   }
 
   /**
    * Yechilayotganda foydalanuvchiga bosqich ko'rsatkichi: Bot API `sendMessageDraft` (30 soniyalik vaqtinchalik
    * ko'rinish, bir xil draft_id animatsiyalanadi). Yakuniy xabar yuborilganda yo'qoladi. Xatolar e'tiborsiz.
    */
-  startProgress(chatId: number, jobId: string): { set: (stage: string) => void; stop: () => void } {
-    const draftId = (parseInt(jobId.replace(/-/g, "").slice(0, 7), 16) || 1) + 1; // 0 bo'lmasin
+  startProgress(chatId: number, jobId: string, o: { canStop?: boolean } = {}): { set: (stage: string) => void; stop: () => void } {
+    const draftId = draftIdOf(jobId); // [workstream U] shared with the stopped_message_generation lookup
+    // [workstream U] stop button on the draft only for queue jobs (inside process()); "Batafsil" runs outside a job context
+    const canStop = o.canStop ?? (!!jobContext.getStore() && draftCanStop());
     let text = ""; // bo'sh = "Thinking…" belgisi
     let stopped = false;
     const push = () => {
-      if (!stopped) void this.sendDraft(chatId, draftId, text).catch(() => {});
+      if (!stopped) void this.sendDraft(chatId, draftId, text, canStop).catch(() => {});
     };
     push();
     const timer = setInterval(push, 15_000); // draft 30 soniya yashaydi
@@ -636,8 +791,14 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  async sendDraft(chatId: number, draftId: number, text: string): Promise<void> {
+  async sendDraft(chatId: number, draftId: number, text: string, canStop = false): Promise<void> {
     if (!process.env.BOT_TOKEN) return;
+    // [workstream U] Bot API 10.3 can_stop: if Telegram does not accept it, retry once without and stop asking
+    if (canStop && !this.canStopRejected) {
+      const r = await this.tgCall("sendMessageDraft", { chat_id: chatId, draft_id: draftId, text, can_stop: true });
+      if (r.ok) return;
+      if (/can_stop|unknown|unexpected|parameter/i.test(String(r.description ?? ""))) this.canStopRejected = true;
+    }
     await this.tgCall("sendMessageDraft", { chat_id: chatId, draft_id: draftId, text });
   }
 

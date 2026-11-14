@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const mig = (name) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "prisma", "migrations", name, "migration.sql"), "utf8");
+// [workstream U] unit tests never create Telegram topics (no getMe / createForumTopic network calls); topic tests turn it on explicitly
+process.env.AI_TOPICS ??= "0";
+
+const mig =(name) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "prisma", "migrations", name, "migration.sql"), "utf8");
 
 /** `raw` is a node:sqlite DatabaseSync. */
 export function ensureAiSchema(raw) {
@@ -14,4 +17,5 @@ export function ensureAiSchema(raw) {
   const userCols = new Set(raw.prepare("pragma table_info(users)").all().map((c) => c.name));
   if (!userCols.has("reply_lang")) raw.exec(mig("20261115120000_user_reply_lang"));
   if (!tables.has("practice_questions")) raw.exec(mig("20261115130000_practice_questions")); // [workstream G]
+  if (!tables.has("user_topics")) raw.exec(mig("20261115140000_user_topics")); // [workstream U]
 }
