@@ -158,6 +158,7 @@ const tg = 940000;
 const mkUser = (n) => prisma.user.upsert({ where: { telegramId: String(tg + n) }, create: { telegramId: String(tg + n), fullName: "QZ " + n }, update: {} });
 const mkJob = (user, over = {}, meta = {}) =>
   prisma.aiJob.create({ data: { userId: user.id, kind: "image_solve", status: "done", costUsd: 0.07, createdAt: new Date(), finishedAt: new Date(), meta: JSON.stringify({ solution: "## Yechim", statement: STATEMENT, ...meta }), ...over } });
+const burnPractice = async (user) => { for (let i = 0; i < 5; i++) await prisma.aiJob.create({ data: { userId: user.id, kind: "practice", status: "done", costUsd: 0, createdAt: new Date(), finishedAt: new Date() } }); };
 const press = (n, job) => svc.quiz.handleCallback({ from: { id: tg + n }, chatId: tg + n, messageId: 55, data: `qz:${job.id}` });
 const settled = async (id) => {
   for (let i = 0; i < 200; i++) {
@@ -205,7 +206,7 @@ test("bank yetarli: modelsiz, kvotasiz; LaTeX matnga aylanadi; poll Bot API 9.6 
   for (let i = 0; i < 3; i++) await addBank({ content: String.raw`\( x^2 - ${4 + i} = 0 \) tenglama yechimi? ${i}` });
   const u = await mkUser(2);
   const job = await mkJob(u);
-  const before = await queue.usage(u.id);
+  const before = await queue.usage(u.id, new Date(), "practice");
   const r = await press(2, job);
   assert.equal(r.toast, QZ_TEXT.startedBank);
   const j = await settled(job.id);
@@ -217,7 +218,7 @@ test("bank yetarli: modelsiz, kvotasiz; LaTeX matnga aylanadi; poll Bot API 9.6 
   assert.ok(!polls[0].question.includes("\\"), polls[0].question);
   assert.equal(polls[0].explanation, "x=±2");
   assert.equal(await prisma.aiJob.count({ where: { kind: "practice" } }), 0, "bank = kvota ishi yaratilmaydi");
-  assert.equal((await queue.usage(u.id)).usedToday, before.usedToday);
+  assert.equal((await queue.usage(u.id, new Date(), "practice")).usedToday, before.usedToday);
   const rows = await prisma.practiceQuestion.findMany({ where: { source: "bank" } });
   assert.equal(rows.length, 3);
   assert.ok(rows.every((x) => x.verified && x.servedCount === 1));
@@ -231,7 +232,7 @@ test("bank bo'shlig'ini AI to'ldiradi: faqat yetmagan soni generatsiya, tekshiri
   await addBank();
   const u = await mkUser(3);
   const job = await mkJob(u);
-  const before = await queue.usage(u.id);
+  const before = await queue.usage(u.id, new Date(), "practice");
   assert.equal((await press(3, job)).toast, QZ_TEXT.started);
   const j = await settled(job.id);
   assert.equal(JSON.parse(j.meta).qzState, "done");
@@ -245,7 +246,7 @@ test("bank bo'shlig'ini AI to'ldiradi: faqat yetmagan soni generatsiya, tekshiri
   assert.equal(pj.length, 1);
   assert.equal(pj[0].status, "done");
   assert.ok(Math.abs(pj[0].costUsd - 0.07) < 1e-9);
-  assert.equal((await queue.usage(u.id)).usedToday, before.usedToday + 1);
+  assert.equal((await queue.usage(u.id, new Date(), "practice")).usedToday, before.usedToday + 1);
   // keyingi foydalanuvchi: endi hammasi saqlangan bankdan, model chaqirilmaydi
   const u2 = await mkUser(4);
   const job2 = await mkJob(u2);
@@ -275,7 +276,7 @@ test("worker xatosi: hech narsa yuborilmaydi, urinish qaytariladi (failed ish hi
   genImpl = async () => ({ status: "error", error: "verify_failed: timeout", cost_usd: 0.04 });
   const u = await mkUser(6);
   const job = await mkJob(u);
-  const before = await queue.usage(u.id);
+  const before = await queue.usage(u.id, new Date(), "practice");
   await press(6, job);
   const j = await settled(job.id);
   assert.equal(JSON.parse(j.meta).qzState, "failed");
@@ -284,30 +285,32 @@ test("worker xatosi: hech narsa yuborilmaydi, urinish qaytariladi (failed ish hi
   const pj = await prisma.aiJob.findFirst({ where: { kind: "practice" } });
   assert.equal(pj.status, "failed");
   assert.ok(Math.abs(pj.costUsd - 0.04) < 1e-9, "xarajat byudjetda qoladi");
-  assert.equal((await queue.usage(u.id)).usedToday, before.usedToday, "urinish qaytarildi");
+  assert.equal((await queue.usage(u.id, new Date(), "practice")).usedToday, before.usedToday, "urinish qaytarildi");
   genImpl = async (_s, _sol, n) => ({ status: "ok", items: Array.from({ length: n }, (_, i) => goodAi(i)), cost_usd: 0.05 });
   assert.equal((await press(6, job)).toast, QZ_TEXT.started);
   assert.equal(JSON.parse((await settled(job.id)).meta).qzState, "done");
 });
 
 test("kvota tugagan va bank bo'sh: model chaqirilmaydi, tugma qayta bosiladigan holatda", { skip }, async () => {
-  await fresh({ dailyFreeLimit: 1 });
+  await fresh();
   await clearBank();
   const u = await mkUser(7);
-  const job = await mkJob(u); // 1 ta bugungi ish allaqachon sarflangan
+  const job = await mkJob(u);
+  await burnPractice(u); // today's explain-type limit (5) is already used
   const r = await press(7, job);
   assert.equal(r.toast, QZ_TEXT.quota);
   assert.equal(genCalls.length, 0);
-  assert.equal(await prisma.aiJob.count({ where: { kind: "practice" } }), 0);
+  assert.equal(await prisma.aiJob.count({ where: { kind: "practice" } }), 5, "no new practice job beyond the 5 burned ones");
   assert.equal(JSON.parse((await prisma.aiJob.findUnique({ where: { id: job.id } })).meta).qzState, "failed");
 });
 
 test("kvota tugagan, lekin bankda bor: bank savollari baribir beriladi (bepul)", { skip }, async () => {
-  await fresh({ dailyFreeLimit: 1 });
+  await fresh();
   await clearBank();
   await addBank();
   const u = await mkUser(8);
   const job = await mkJob(u);
+  await burnPractice(u);
   await press(8, job);
   await settled(job.id);
   assert.equal(genCalls.length, 0);
