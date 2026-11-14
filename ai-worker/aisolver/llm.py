@@ -44,7 +44,7 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
             "data": base64.b64encode(data).decode()}})
     content.append({"type": "text", "text": text})
     cmd = [
-        shutil.which("claude") or "claude", "-p", "--model", model,
+        os.environ.get("AISOLVER_CLAUDE_BIN") or shutil.which("claude") or "claude", "-p", "--model", model,
         "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
         "--disable-slash-commands", "--no-session-persistence",
         # no settings, CLAUDE.md or memory: they cost about 5000 tokens per call, and the owner's
@@ -55,9 +55,14 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         # 32767-character Windows command line and every solve failed with WinError 206 (2026-11-09)
         "--system-prompt-file", "", "--json-schema", json.dumps(schema),
     ]
-    effort = os.environ.get("AISOLVER_EFFORT", "")   # e.g. low | medium | high (token saving; measured in tests/eval_tokens.py)
-    if effort:
+    # Runaway guard (measured 2026-11-14: an old CLI's default effort spent 211-271 s and $0.24-0.32 on ONE Sonnet call that
+    # medium effort finishes in 27 s / $0.035). Default medium; AISOLVER_EFFORT overrides ("default" = CLI default).
+    effort = os.environ.get("AISOLVER_EFFORT", "medium")
+    if effort and effort != "default":
         cmd += ["--effort", effort]
+    budget = os.environ.get("AISOLVER_MAX_BUDGET_USD", "0.8")   # hard cap per single call
+    if budget:
+        cmd += ["--max-budget-usd", budget]
     fd, prompt_file = tempfile.mkstemp(prefix="tgsolver_", suffix=".md")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:

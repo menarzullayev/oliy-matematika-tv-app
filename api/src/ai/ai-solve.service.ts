@@ -26,7 +26,7 @@ export interface PipelineResult {
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_TEXT = 4000;
-const PIPELINE_TIMEOUT_MS = 15 * 60_000;
+const PIPELINE_TIMEOUT_MS = 10 * 60_000; // bitta ishning umumiy chegarasi (yechish + tekshirish + eskalatsiya)
 const IMAGE_WAIT_MS = 2 * 60_000;
 const CHOICE_TTL_MS = 15 * 60_000; // ko'p masalali rasmda tanlov muddati
 const AVG_JOB_S = 90; // taxminiy bitta ish davomiyligi (navbat vaqtini baholash uchun)
@@ -279,7 +279,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
     const out = join(this.dir, `${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
     const args = [...baseArgs, "--out", out];
-    const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? homedir(), PYTHONIOENCODING: "utf-8", ...secrets };
+    const tuning = Object.fromEntries(Object.entries(process.env).filter(([k, v]) => k.startsWith("AISOLVER_") && typeof v === "string")) as Record<string, string>;
+    const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? homedir(), PYTHONIOENCODING: "utf-8", ...tuning, ...secrets };
     const secretValues = Object.values(secrets).filter((v) => v.length > 8);
     const mask = (t: string) => secretValues.reduce((s, v) => s.split(v).join("***"), t);
     return await new Promise<any>((resolveP) => {

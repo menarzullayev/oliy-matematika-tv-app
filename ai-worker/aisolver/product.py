@@ -116,7 +116,8 @@ def _cost() -> float:
 def _solve_once(images, text="", models=None, timeouts=None, style="short") -> dict:
     """One solve -> verify pass. images: paths (jpg/png/webp). Returns a dict, never raises for model-side problems."""
     models = {"solve": os.environ.get("AISOLVER_SOLVE_MODEL", "sonnet"), "verify": os.environ.get("AISOLVER_VERIFY_MODEL", "opus"), **(models or {})}
-    timeouts = {"solve": 900, "verify": 600, **(timeouts or {})}
+    # fail fast (2026-11-14: one Sonnet call ran 211-271 s on the server): the bot refunds the attempt and apologises
+    timeouts = {"solve": int(os.environ.get("AISOLVER_SOLVE_TIMEOUT", "240")), "verify": int(os.environ.get("AISOLVER_VERIFY_TIMEOUT", "150")), **(timeouts or {})}
     fmt = _prompt("format")
     started = time.time()
     spent = 0.0
