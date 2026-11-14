@@ -44,6 +44,24 @@ export function parseEnvFile(text: string): Record<string, string> {
   return out;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Tarmoq xatosida (masalan Telegram yopgan keep-alive ulanish) qayta uriniladi; HTTP javobi qaytsa — qaytariladi. */
+export async function fetchRetry(url: string, init: () => RequestInit, tries = 3): Promise<Response> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fetch(url, init());
+    } catch (e) {
+      last = e;
+      const cause = (e as { cause?: { code?: string } }).cause?.code ?? (e as Error).name;
+      logger.warn("ai_fetch_retry", { attempt: i + 1, cause: String(cause) });
+      if (i < tries - 1) await sleep(300 * (i + 1));
+    }
+  }
+  throw last;
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
@@ -223,15 +241,15 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   async downloadFile(fileId: string, dest: string): Promise<void> {
     const token = process.env.BOT_TOKEN!;
-    const info = (await (await fetch(`https://api.telegram.org/bot${token}/getFile`, {
+    const info = (await (await fetchRetry(`https://api.telegram.org/bot${token}/getFile`, () => ({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ file_id: fileId }),
       signal: AbortSignal.timeout(15_000),
-    })).json()) as { ok: boolean; result?: { file_path?: string; file_size?: number } };
+    }))).json()) as { ok: boolean; result?: { file_path?: string; file_size?: number } };
     if (!info.ok || !info.result?.file_path) throw new Error("getfile_failed");
     if ((info.result.file_size ?? 0) > MAX_IMAGE_BYTES) throw new Error("too_big");
-    const r = await fetch(`https://api.telegram.org/file/bot${token}/${info.result.file_path}`, { signal: AbortSignal.timeout(30_000) });
+    const r = await fetchRetry(`https://api.telegram.org/file/bot${token}/${info.result.file_path}`, () => ({ signal: AbortSignal.timeout(30_000) }));
     if (!r.ok) throw new Error("download_failed");
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > MAX_IMAGE_BYTES) throw new Error("too_big");
@@ -240,12 +258,12 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   private async tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string }> {
     const token = process.env.BOT_TOKEN!;
-    const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
-    });
+    }));
     return (await r.json()) as { ok: boolean; description?: string };
   }
 

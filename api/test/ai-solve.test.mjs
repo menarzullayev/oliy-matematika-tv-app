@@ -180,3 +180,35 @@ test("claim: 2 daqiqadan eski rasmsiz ish baribir olinadi (osilib qolmasin) va i
   assert.equal(j.status, "failed");
   assert.equal(j.error, "image_missing");
 });
+
+test("tgCall: eskirgan ulanishda (fetch failed) qayta uriniladi va yuboriladi; HTTP xatosi qayta urinilmaydi", { skip }, async () => {
+  const realFetch = globalThis.fetch;
+  process.env.BOT_TOKEN = "123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN";
+  const s2 = new AiSolveService(prisma, queue);
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => {
+      calls++;
+      if (calls < 3) throw Object.assign(new TypeError("fetch failed"), { cause: { code: "UND_ERR_SOCKET" } });
+      return { json: async () => ({ ok: true }) };
+    };
+    await s2.sendText(5, "salom");
+    assert.equal(calls, 3, "ikki marta yiqilib, 3-chisida yuborildi");
+    calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return { json: async () => ({ ok: false, description: "Bad Request" }) };
+    };
+    await s2.sendText(5, "salom");
+    assert.equal(calls, 1, "HTTP javobi (ok:false) qayta urinilmaydi");
+    calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      throw new TypeError("fetch failed");
+    };
+    await assert.rejects(s2.sendText(5, "salom"), /fetch failed/);
+    assert.equal(calls, 3, "3 urinishdan keyin xato ko'tariladi");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
