@@ -1087,3 +1087,25 @@ model AiJob {
   @@index([status])
   @@map("ai_jobs")
 }
+
+// [workstream G] Practice quiz: verified questions served as native Telegram quiz polls. `bank` rows are copied from
+// the question bank (Question/Option); `ai` rows are generated and only stored after the Opus verification.
+model PracticeQuestion {
+  id               String   @id @default(uuid())
+  subject          String
+  topic            String
+  lang             String   @default("uz")
+  stem             String
+  options          String // JSON string[]
+  correctOptionIds String   @map("correct_option_ids") // JSON number[] (0-based)
+  explanation      String   @default("")
+  source           String // bank | ai
+  sourceRef        String?  @map("source_ref") // bank Question.id
+  verified         Boolean  @default(false)
+  dedupeKey        String   @unique @map("dedupe_key")
+  servedCount      Int      @default(0) @map("served_count") // anonymous counter: how many times it was sent
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([subject, topic, verified])
+  @@map("practice_questions")
+}

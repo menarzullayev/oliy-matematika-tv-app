@@ -3,10 +3,10 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { decideQuota, tashkentDayStart, tashkentMonthKey, tashkentMonthStart, type QuotaDecision, type QuotaIntent, dailyLimitFor } from "./ai-quota";
 
-export type AiKind = "image_solve" | "explain" | "create" | "router" | "psycho" | "material" | "smm" | "tool";
+export type AiKind = "image_solve" | "explain" | "create" | "router" | "psycho" | "material" | "smm" | "tool" | "practice"; // "practice": [workstream G]
 
 /** [workstream E] intent charged by a job kind (anything else is charged as solve, the original single limit). */
-const intentOfKind = (k: AiKind): QuotaIntent => (k === "explain" ? "explain" : k === "create" ? "create" : "solve");
+const intentOfKind = (k: AiKind): QuotaIntent => (k === "explain" || k === "practice" ? "explain" : k === "create" ? "create" : "solve");
 
 export type EnqueueResult =
   | { ok: true; jobId: string; free: boolean; remainingFree: number }
