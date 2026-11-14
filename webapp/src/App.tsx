@@ -1,6 +1,17 @@
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { UserDto } from "@malakapro/shared";
-import { getTelegram, supportsFullscreen, isFullscreenNow, setFullscreen as tgSetFullscreen, shareMessage } from "./telegram";
+import {
+  getTelegram,
+  supportsFullscreen,
+  isFullscreenNow,
+  setFullscreen as tgSetFullscreen,
+  shareMessage,
+  getSettingsButton,
+  setHapticsEnabled,
+} from "./telegram";
+import { kv } from "./appStorage";
+import { loadPrefs, savePrefs } from "./storage";
+import { Settings } from "./screens/Settings";
 import {
   finishAttempt,
   getCourse,
@@ -146,6 +157,7 @@ type Screen =
   | { name: "certificate-view"; cert: CertificateItem }
   | { name: "verify"; code?: string }
   | { name: "profile" }
+  | { name: "settings" }
   | { name: "admin" }
   | { name: "admin-list"; entity: AdminEntity }
   | { name: "admin-form"; entity: AdminEntity; id?: string }
@@ -299,18 +311,68 @@ function AppInner() {
     root.dataset.style = initStyle;
   }, []);
 
-  function toggleTheme() {
-    setTheme((prev) => {
-      const nextTheme = prev === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = nextTheme;
-      try {
-        localStorage.setItem("mp_theme", nextTheme);
-      } catch {
-        /* localStorage yo'q */
-      }
-      return nextTheme;
-    });
+  function applyTheme(nextTheme: "light" | "dark", persist = true) {
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    try {
+      localStorage.setItem("mp_theme", nextTheme);
+    } catch {
+      /* localStorage yo'q */
+    }
+    if (persist) void savePrefs(kv, { theme: nextTheme });
   }
+
+  function toggleTheme() {
+    applyTheme(theme === "dark" ? "light" : "dark");
+  }
+
+  // [Settings] haptik sozlamasi (CloudStorage/localStorage'ga yoziladi)
+  const [haptics, setHaptics] = useState(true);
+  function changeHaptics(on: boolean) {
+    setHaptics(on);
+    setHapticsEnabled(on);
+    void savePrefs(kv, { haptics: on });
+  }
+
+  // [Settings] Saqlangan sozlamalar (CloudStorage — boshqa qurilmadan ham) ilova tayyor bo'lgach bir marta qo'llanadi.
+  const prefsAppliedRef = useRef(false);
+  useEffect(() => {
+    if (phase !== "ready" || prefsAppliedRef.current) return;
+    prefsAppliedRef.current = true;
+    void loadPrefs(kv).then((p) => {
+      if (!p) return;
+      if (typeof p.haptics === "boolean") {
+        setHaptics(p.haptics);
+        setHapticsEnabled(p.haptics);
+      }
+      if (p.theme && p.theme !== theme) applyTheme(p.theme, false);
+      if (p.lang && normLang(p.lang) !== lang) void changeLang(normLang(p.lang));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // [Settings] Telegram kontekst-menyusidagi "Sozlamalar" — faqat oddiy ekranlarda (faol
+  // test/duel/live paytida va sozlamalar ekranining o'zida yashirin).
+  const settingsReturnRef = useRef<Screen>({ name: "list" });
+  useEffect(() => {
+    const sb = getSettingsButton();
+    if (!sb) return;
+    const hiddenOn: Screen["name"][] = ["settings", "test", "sim-run", "psycho-run", "live-play", "duel-search", "duel-play"];
+    if (phase !== "ready" || !onboarded || hiddenOn.includes(screen.name)) {
+      sb.hide();
+      return;
+    }
+    const handler = () => {
+      settingsReturnRef.current = screen;
+      setScreen({ name: "settings" });
+    };
+    sb.onClick(handler);
+    sb.show();
+    return () => {
+      sb.offClick(handler);
+      sb.hide();
+    };
+  }, [screen, phase, onboarded]);
 
   function changeStyle(s: StyleId) {
     setVisualStyle(s);
@@ -347,6 +409,7 @@ function AppInner() {
     } catch {
       /* localStorage yo'q — e'tibor bermaymiz */
     }
+    void savePrefs(kv, { lang: l });
   }
 
   // Til almashganda joriy tilга mos kontentni qayta yuklaymiz.
@@ -531,6 +594,9 @@ function AppInner() {
       case "mistakes-list":
         setScreen({ name: "list" });
         break;
+      case "settings":
+        setScreen(settingsReturnRef.current.name === "settings" ? { name: "list" } : settingsReturnRef.current);
+        break;
       case "result":
       case "collection-detail":
         setScreen({ name: "tests" });
@@ -674,6 +740,8 @@ function AppInner() {
         return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "verify_title") };
       case "profile":
         return { immersive: false, brand: true, back: false, tab: "profile", title: t(lang, "profile_title") };
+      case "settings":
+        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "settings_title") };
       case "premium":
         return { immersive: false, brand: false, back: true, tab: "home", title: t(lang, "premium_title") };
       case "payment":
@@ -1149,11 +1217,28 @@ function AppInner() {
   if (screen.name === "verify") {
     return <Verify lang={lang} code={screen.code} />;
   }
+  if (screen.name === "settings") {
+    return (
+      <Settings
+        lang={lang}
+        theme={theme}
+        haptics={haptics}
+        synced={kv.cloudAvailable()}
+        onChangeLang={changeLang}
+        onSetTheme={(th) => th !== theme && applyTheme(th)}
+        onSetHaptics={changeHaptics}
+      />
+    );
+  }
   if (screen.name === "profile") {
     return (
       <Profile
         lang={lang}
         user={user}
+        onGoSettings={() => {
+          settingsReturnRef.current = screen;
+          setScreen({ name: "settings" });
+        }}
         onChangeLang={changeLang}
         onGoCertificates={() => setScreen({ name: "certificates" })}
         onGoPremium={() => setScreen({ name: "premium" })}

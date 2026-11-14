@@ -16,6 +16,9 @@ export interface TgBackButton {
 }
 
 export interface TgMainButton {
+  isVisible?: boolean;
+  isActive?: boolean;
+  isProgressVisible?: boolean;
   setText: (text: string) => void;
   show: () => void;
   hide: () => void;
@@ -25,6 +28,23 @@ export interface TgMainButton {
   hideProgress: () => void;
   onClick: (cb: () => void) => void;
   offClick: (cb: () => void) => void;
+}
+
+/** [Bot API 7.0] "Settings" item of the Mini App context menu (the three-dots menu). */
+export interface TgSettingsButton {
+  isVisible?: boolean;
+  show: () => void;
+  hide: () => void;
+  onClick: (cb: () => void) => void;
+  offClick: (cb: () => void) => void;
+}
+
+/** [Bot API 6.9] Per-user+bot cloud key/value storage. Callbacks are `(error, result)`. */
+export interface TgCloudStorage {
+  setItem: (key: string, value: string, cb?: (err: unknown, stored?: boolean) => void) => void;
+  getItem: (key: string, cb: (err: unknown, value?: string) => void) => void;
+  removeItem: (key: string, cb?: (err: unknown, removed?: boolean) => void) => void;
+  getKeys: (cb: (err: unknown, keys?: string[]) => void) => void;
 }
 
 export interface TgHaptic {
@@ -49,6 +69,10 @@ export interface TgWebApp {
   expand: () => void;
   BackButton?: TgBackButton;
   MainButton?: TgMainButton;
+  SettingsButton?: TgSettingsButton;
+  CloudStorage?: TgCloudStorage;
+  platform?: string;
+  themeParams?: Record<string, string | undefined>;
   HapticFeedback?: TgHaptic;
   // [Bot API 8.0] Fullscreen + safe-area
   isVersionAtLeast?: (version: string) => boolean;
@@ -248,8 +272,79 @@ export function shareToStory(mediaUrl: string, text?: string, widgetLink?: { url
   }
 }
 
+/** Safe version gate: false when the client/lib is too old or the check itself throws. */
+export function supportsVersion(version: string): boolean {
+  const tg = getTelegram();
+  try {
+    return !!tg && typeof tg.isVersionAtLeast === "function" && tg.isVersionAtLeast(version);
+  } catch {
+    return false;
+  }
+}
+
+/** True only inside a real Telegram client (the web-app script also exists in plain browsers). */
+function insideTelegram(): boolean {
+  const tg = getTelegram();
+  return !!tg && typeof tg.initData === "string" && tg.initData.length > 0;
+}
+
+/** Native bottom main button (Bot API 6.0+), or undefined -> callers keep the in-page button. */
+export function getBottomButton(): TgMainButton | undefined {
+  const tg = getTelegram();
+  const b = tg?.MainButton;
+  if (!b || !insideTelegram() || !supportsVersion("6.0")) return undefined;
+  if (typeof b.show !== "function" || typeof b.onClick !== "function" || typeof b.offClick !== "function") return undefined;
+  return b;
+}
+
+/** Context-menu Settings item (Bot API 7.0+). */
+export function getSettingsButton(): TgSettingsButton | undefined {
+  const b = getTelegram()?.SettingsButton;
+  if (!b || !insideTelegram() || !supportsVersion("7.0")) return undefined;
+  return b;
+}
+
+/** CloudStorage (Bot API 6.9+), or undefined -> callers fall back to localStorage. */
+export function getCloudStorage(): TgCloudStorage | undefined {
+  const cs = getTelegram()?.CloudStorage;
+  if (!cs || !insideTelegram() || !supportsVersion("6.9")) return undefined;
+  return cs;
+}
+
+let hapticsEnabled = true;
+/** User preference (Settings screen). Telegram's own haptic setting is still respected by the client. */
+export function setHapticsEnabled(on: boolean): void {
+  hapticsEnabled = on;
+}
+export function isHapticsEnabled(): boolean {
+  return hapticsEnabled;
+}
+
+/*
+ * DESIGN NOTE — Biometric / Location / Secure storage (NOT implemented; use case undecided,
+ * decision 8 of docs/qa/AI_DECISIONS_2026-11-14.md: CTO sees no educational need and flags a
+ * permission/privacy risk). API surface for the future decision:
+ *
+ *  - BiometricManager (Bot API 7.2): init(cb), requestAccess({reason}, cb), authenticate({reason}, cb),
+ *    updateBiometricToken(token, cb), openSettings(); fields isInited, isBiometricAvailable,
+ *    biometricType, isAccessRequested, isAccessGranted, isBiometricTokenSaved, deviceId.
+ *    Permission model: the OS prompts once per bot (access request, per-bot toggle in Telegram
+ *    settings); each authenticate() shows a system biometric sheet. The token lives in the device
+ *    secure enclave, bound to this bot + device; Telegram never sees biometrics.
+ *  - LocationManager (Bot API 8.0): init(cb), getLocation(cb), openSettings(); fields isInited,
+ *    isLocationAvailable, isAccessRequested, isAccessGranted. Permission model: per-bot location
+ *    permission prompt; if denied the app can only deep-link to settings (openSettings).
+ *  - DeviceStorage (Bot API 9.0): setItem/getItem/removeItem/clear, device-local, plain.
+ *  - SecureStorage (Bot API 9.0): setItem/getItem/restoreItem/removeItem/clear, Keychain/Keystore
+ *    backed; restoreItem asks the user to confirm moving a key to a new device.
+ *
+ * Rules if ever enabled: feature-detect by isVersionAtLeast; request access only on an explicit user
+ * tap (never on load); never store scores/answers/PII; the server stays the source of truth.
+ */
+
 /** Haptik javob — qurilma qo'llab-quvvatlamasa jimgina o'tadi. */
 export function haptic(type: "success" | "error" | "warning" | "light" | "medium" | "heavy" | "selection"): void {
+  if (!hapticsEnabled) return;
   const h = getTelegram()?.HapticFeedback;
   if (!h) return;
   try {

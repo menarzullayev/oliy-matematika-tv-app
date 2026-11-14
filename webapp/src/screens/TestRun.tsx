@@ -7,6 +7,9 @@ import { t } from "../i18n";
 import type { Lang } from "../i18n";
 import { mm, softColor } from "../theme";
 import { haptic, setClosingConfirmation, setFullscreen, supportsFullscreen, setOrientationLock } from "../telegram";
+import { useBottomButton } from "../useBottomButton";
+import { kv } from "../appStorage";
+import { saveAttemptState, loadAttemptState, clearAttemptState, pruneStaleAttemptStates } from "../storage";
 import { submitAnswer, finishAttempt } from "../api";
 import type { AttemptStart, FinishResult, Option } from "../types";
 
@@ -144,6 +147,55 @@ export function TestRun({
     }
   }, [elim, elimKey]);
 
+  // [CloudStorage] Urinish holati (kursor, belgilar, yuborilmagan tanlov, taymer) — qurilmalar
+  // orasida davom etish uchun. Javoblar/ball bu yerda EMAS: server haqiqat manbai
+  // (`attempt.answers` yuqorida tiklanadi). Saqlangan holat faqat UI uchun va tekshiriladi.
+  const touchedRef = useRef(false); // foydalanuvchi allaqachon harakat qilgan bo'lsa — eski holat ustidan yozmaymiz
+  const [draftPick, setDraftPick] = useState<{ q: number; o: string } | null>(null);
+  const draftPickRef = useRef(draftPick);
+  draftPickRef.current = draftPick;
+  useEffect(() => {
+    let alive = true;
+    void pruneStaleAttemptStates(kv, attempt.attemptId);
+    void loadAttemptState(kv, { attemptId: attempt.attemptId, total, now: Date.now() }).then((st) => {
+      if (!alive || !st) return;
+      setFlags((prev) => new Set([...prev, ...st.fl]));
+      if (st.dr && initialAnswers[st.dr.q] == null) setDraftPick(st.dr);
+      if (!touchedRef.current && st.i !== i) setI(st.i);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt.attemptId]);
+
+  const finishedRef = useRef(false);
+  const persistRef = useRef<() => void>(() => {});
+  persistRef.current = () => {
+    if (finishedRef.current) return;
+    void saveAttemptState(kv, {
+      v: 1,
+      aid: attempt.attemptId,
+      i,
+      fl: [...flags],
+      dr: draftPickRef.current ?? undefined,
+      rem: hasTimer ? remaining() : undefined,
+      t: Date.now(),
+    });
+  };
+  useEffect(() => {
+    const id = setTimeout(() => persistRef.current(), 700);
+    return () => clearTimeout(id);
+  }, [i, flags, draftPick]);
+  useEffect(() => {
+    // fon rejimiga o'tganda (ilova yopilishi/qurilma almashishi oldidan) darhol saqlaymiz
+    const flush = () => {
+      if (document.visibilityState === "hidden") persistRef.current();
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => document.removeEventListener("visibilitychange", flush);
+  }, []);
+
   // [PAST] Savol almashganda skroll yuqoriga qaytadi (uzun→qisqa savol o'rtadan ochilmasin)
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -226,8 +278,11 @@ export function TestRun({
     if (!reveal && rec?.picked === optId) return; // o'sha variant — qayta yubormaymiz
     setBusy(true);
     setNetErr(null);
+    touchedRef.current = true;
+    setDraftPick({ q: i, o: optId });
     try {
       const res = await submitAnswer(attempt.attemptId, q.id, optId, lang);
+      setDraftPick(null); // server qabul qildi — qoralama kerak emas
       // [T1] Server deadline'i o'tgan — javob qabul qilinmadi, natijaga o'tamiz
       if (res.expired) {
         void doFinish();
@@ -290,6 +345,8 @@ export function TestRun({
     setNetErr(null);
     try {
       const r = await finishAttempt(attempt.attemptId);
+      finishedRef.current = true;
+      void clearAttemptState(kv, attempt.attemptId);
       try {
         localStorage.removeItem(flagKey);
         localStorage.removeItem(elimKey);
@@ -317,6 +374,26 @@ export function TestRun({
   }
 
   const low = hasTimer && timeLeft < 60;
+
+  // Foydalanuvchi qo'lda navigatsiya qilgach, kechikib kelgan saqlangan kursor uni sakratib yubormasin
+  const firstI = useRef(i);
+  useEffect(() => {
+    if (i !== firstI.current) touchedRef.current = true;
+  }, [i]);
+
+  // [BottomButton] Asosiy amal Telegram'ning pastki tugmasida (qo'llab-quvvatlansa); aks holda
+  // sahifa ichidagi tugma ko'rinadi — ikkalasi HECH QACHON birga emas. Yakunlash modali ochiq
+  // bo'lsa tugma modalning tasdiq amalini bajaradi.
+  const nativePrimary = useBottomButton({
+    text: finishModal ? t(lang, "fin_do") : isLast ? t(lang, "do_finish") : t(lang, "next_q"),
+    visible: !showTut,
+    enabled: !finishing && (finishModal || !busy),
+    progress: finishing,
+    onClick: () => {
+      if (finishModal) void doFinish();
+      else onPrimary();
+    },
+  });
 
   return (
     <div
@@ -495,6 +572,8 @@ export function TestRun({
               lc = "#fff";
               if (!reveal) mark = "●";
             }
+            // [CloudStorage] yuborilmagan (tarmoq xatosi/qurilma almashishi) tanlov — brand chegara, ball EMAS
+            if (!picked && !revealed && draftPick && draftPick.q === i && draftPick.o === o.id) bd = "var(--brand)";
             if (eliminated && !picked) op = 0.42;
             const locked = reveal && revealed;
             const style: CSSProperties = {
@@ -692,7 +771,10 @@ export function TestRun({
           bottom: 0,
           zIndex: 5,
           background: "linear-gradient(to top,var(--surface) 72%,transparent)",
-          padding: "8px 16px calc(10px + env(safe-area-inset-bottom))",
+          // native tugma pastki zonani (safe-area bilan) o'zi band qiladi; fallback'da inset'ni hisobga olamiz
+          padding: nativePrimary
+            ? "8px 16px 10px"
+            : "8px 16px calc(10px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom)))",
         }}
       >
         <div style={{ maxWidth: 640, margin: "0 auto" }}>
@@ -769,6 +851,7 @@ export function TestRun({
                 {t(lang, "prev_q")}
               </button>
             )}
+            {!nativePrimary && (
             <button
               onClick={onPrimary}
               style={{
@@ -786,6 +869,7 @@ export function TestRun({
             >
               {isLast ? t(lang, "do_finish") : t(lang, "next_q")}
             </button>
+            )}
             {/* [PAST] Erta yakunlash — ilgari faqat Telegram BackButton orqali mumkin edi */}
             {!isLast && (
               <button
@@ -964,6 +1048,7 @@ export function TestRun({
                 {t(lang, "run_finish_err")}
               </div>
             )}
+            {!nativePrimary && (
             <button
               onClick={() => void doFinish()}
               disabled={finishing}
@@ -983,6 +1068,7 @@ export function TestRun({
             >
               {t(lang, "fin_do")}
             </button>
+            )}
             <button
               onClick={() => setFinishModal(false)}
               style={{

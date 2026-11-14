@@ -4,6 +4,7 @@ import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
 import { haptic } from "../telegram";
+import { useBottomButton } from "../useBottomButton";
 import { getSocket } from "../socket";
 import type { LiveTestDetail, LiveJoinResult, Leaderboard, LiveAnswerResult } from "../types";
 
@@ -142,6 +143,21 @@ export function LivePlay({
       setDone(true);
     }
   }
+
+  // [BottomButton] multi-select "Javobni yuborish" va "Keyingi/Yakunlash" — Telegram pastki tugmasida;
+  // qo'llab-quvvatlanmasa sahifa ichidagi tugmalar ko'rinadi (ikkalasi birga hech qachon).
+  const liveAnswered = feedback !== null;
+  const nativePrimary = useBottomButton({
+    text: liveAnswered
+      ? i + 1 < test.questions.length
+        ? t(lang, "next")
+        : t(lang, "finish")
+      : t(lang, "live_submit_multi"),
+    visible: !done && !!q && (liveAnswered || isMulti),
+    enabled: liveAnswered ? true : !busy && pickedSet.length > 0,
+    progress: !liveAnswered && busy,
+    onClick: () => (liveAnswered ? next() : submitMulti()),
+  });
 
   const frac = Math.max(0, Math.min(1, 1 - elapsed / WINDOW));
   const tcol = frac > 0.5 ? "#22c55e" : frac > 0.25 ? "#f59e0b" : "#ef4444";
@@ -408,7 +424,7 @@ export function LivePlay({
             );
           })}
 
-          {isMulti && !answered && (
+          {isMulti && !answered && !nativePrimary && (
             <button
               onClick={submitMulti}
               disabled={busy || pickedSet.length === 0}
@@ -453,6 +469,7 @@ export function LivePlay({
                   )}
                 </div>
               )}
+              {!nativePrimary && (
               <button
                 onClick={next}
                 style={{
@@ -469,6 +486,7 @@ export function LivePlay({
               >
                 {i + 1 < test.questions.length ? t(lang, "next") : t(lang, "finish")}
               </button>
+              )}
             </>
           )}
         </div>

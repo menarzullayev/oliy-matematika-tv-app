@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import type { Lang } from "../i18n";
 import { softColor } from "../theme";
 import { haptic } from "../telegram";
+import { useBottomButton } from "../useBottomButton";
 import { submitChoice, finishSimulator } from "../api";
 import type { Situation, SimulatorFinishResult, SimulatorStart, StatDef, StatMap } from "../types";
 
@@ -114,6 +115,16 @@ export function SimRun({
     setDeltas({});
     setPending(null);
   }
+
+  // [BottomButton] javobdan keyin "Keyingi vaziyat"/"Yakunlash" — Telegram pastki tugmasida (fallback: sahifa tugmasi)
+  const lastSituation = !!situation && situation.index + 1 >= total;
+  const nativePrimary = useBottomButton({
+    text: lastSituation ? t(lang, "do_finish") : t(lang, "sim_next_situation"),
+    visible: !!situation && revealed,
+    enabled: !busy,
+    progress: busy && revealed,
+    onClick: next,
+  });
 
   if (!situation) {
     return (
@@ -357,6 +368,7 @@ export function SimRun({
                 </div>
               </div>
 
+              {!nativePrimary && (
               <button
                 onClick={next}
                 disabled={busy}
@@ -377,6 +389,7 @@ export function SimRun({
               >
                 {isLast ? `${t(lang, "do_finish")} →` : `${t(lang, "sim_next_situation")} →`}
               </button>
+              )}
             </>
           )}
         </div>
