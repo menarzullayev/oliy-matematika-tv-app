@@ -24,7 +24,76 @@ export interface HandlerConfig {
    * `edit` — tugmali xabarning yangi matni (tugmalar olib tashlanadi).
    */
   onCallback?: (cb: CallbackRequest) => Promise<{ toast?: string; edit?: string } | void>;
+  // [workstream F]
+  /** Onboarding: "Namuna masala" button under /start and the static sample. */
+  onboarding?: OnboardingHooks;
+  /** Guest query (bot summoned in a chat it is not a member of). MUST return quickly (do the slow work in the background). */
+  onGuest?: (req: GuestRequest) => Promise<void>;
+  /** `/start g_<job id>`: deliver the private result of a guest query. true => handled (no welcome message). */
+  onGuestOpen?: (req: { from: TgFrom; chatId: number; jobId: string }) => Promise<boolean>;
+  // [/workstream F]
 }
+
+// [workstream F] onboarding ("Namuna masala") + guest mode (Bot API 10.0)
+/** callback_data of the "Namuna masala" button (handled inside bot-core: it sends a static message, no model, no quota). */
+export const OB_SAMPLE_DATA = "ob:sample";
+/** Deep-link payload that opens the private result of a guest query: `/start g_<job uuid>` (<= 64 chars). */
+export const GUEST_PAYLOAD = /^g_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export interface OnboardingHooks {
+  /** Extra line + button label for /start (language-aware). null => no onboarding button. */
+  start(from: TgFrom): Promise<{ greeting: string; sampleLabel: string } | null>;
+  /** Pre-solved sample: `markdown` goes out as a rich message, `follow` as a plain HTML message right after. */
+  sample(from: TgFrom): Promise<{ markdown: string; follow: string } | null>;
+}
+
+/** A guest summons (Update.guest_message) reduced to what the AI side needs. */
+export interface GuestRequest {
+  queryId: string;
+  /** User who summoned the bot (guest_bot_caller_user, else from). The quota is charged to this user. */
+  caller: TgFrom;
+  /** The task text: the summon text, or the replied-to message when the summon only carries an instruction. "" => none. */
+  text: string;
+  /** The summon or the replied-to message carries a photo (guest mode cannot download it; the bot asks to send it privately). */
+  hasPhoto: boolean;
+  chatId?: number;
+}
+
+const MENTION_CHARS = /[A-Za-z0-9_]/;
+
+/** Removes `@botUsername` mentions (not `@botUsername2`) from a text. */
+function stripMention(text: string, botUsername?: string): string {
+  if (!botUsername) return text;
+  const lower = text.toLowerCase();
+  const needle = `@${botUsername.toLowerCase()}`;
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const at = lower.indexOf(needle, i);
+    if (at < 0) return out + text.slice(i);
+    const end = at + needle.length;
+    if (end < text.length && MENTION_CHARS.test(text[end])) {
+      out += text.slice(i, end); // a longer username: not ours
+    } else {
+      out += text.slice(i, at);
+    }
+    i = end;
+  }
+}
+
+/** Pure: Update.guest_message -> GuestRequest (null when it is not a usable guest query). */
+export function extractGuestRequest(msg: any, botUsername?: string): GuestRequest | null {
+  const queryId = typeof msg?.guest_query_id === "string" ? msg.guest_query_id : "";
+  const caller = msg?.guest_bot_caller_user ?? msg?.from;
+  if (!queryId || !caller || typeof caller.id !== "number" || caller.is_bot) return null;
+  const own = stripMention(String(msg.text ?? msg.caption ?? ""), botUsername).replace(/\s+/g, " ").trim();
+  const replied = String(msg.reply_to_message?.text ?? msg.reply_to_message?.caption ?? "").trim();
+  // the summon text is an instruction ("yech") when it holds no digit; then the replied-to message is the task
+  const text = (replied && !/\d/.test(own) ? replied : own).slice(0, 4000);
+  const hasPhoto = Array.isArray(msg.photo) || Array.isArray(msg.reply_to_message?.photo);
+  return { queryId, caller, text, hasPhoto, chatId: typeof msg.chat?.id === "number" ? msg.chat.id : undefined };
+}
+// [/workstream F]
 
 export interface CallbackRequest {
   from: TgFrom;
@@ -174,15 +243,73 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         console.error("bot_onstart_failed", e instanceof Error ? e.message : String(e));
       }
     }
+    // [workstream F] guest deep link: show the private result instead of the welcome message
+    const payload = String(ctx.match ?? "").trim();
+    if (cfg.onGuestOpen && ctx.from && !ctx.from.is_bot && GUEST_PAYLOAD.test(payload)) {
+      try {
+        if (await cfg.onGuestOpen({ from: ctx.from, chatId: ctx.chat.id, jobId: payload.slice(2) })) return;
+      } catch (e) {
+        console.error("bot_guest_open_failed", e instanceof Error ? e.message : String(e));
+      }
+    }
+    let ob: { greeting: string; sampleLabel: string } | null = null;
+    if (cfg.onboarding && ctx.from && !ctx.from.is_bot) {
+      try {
+        ob = await cfg.onboarding.start(ctx.from);
+      } catch (e) {
+        console.error("bot_onboarding_start_failed", e instanceof Error ? e.message : String(e));
+      }
+    }
+    // [/workstream F]
     const r = buildStartReply(String(ctx.match ?? ""), cfg.webAppUrl, ctx.from?.first_name);
+    const withOb = !!ob && r.extra.length > 0; // [workstream F] not for single-target deep links
+    if (ob && withOb) r.text += `\n\n${ob.greeting}`;
     const kb = new InlineKeyboard().webApp(r.label, r.url);
     // asosiy tugma alohida qatorda, bo'lim tugmalari ikkitadan
     r.extra.forEach((b, i) => {
       if (i % 2 === 0) kb.row();
       kb.webApp(b.label, b.url);
     });
+    if (ob && withOb) kb.row().text(ob.sampleLabel, OB_SAMPLE_DATA); // [workstream F] section buttons stay
     await ctx.reply(r.text, { parse_mode: "HTML", reply_markup: kb });
   });
+
+  // [workstream F] "Namuna masala": static pre-solved sample. No model call, no quota, no job.
+  bot.callbackQuery(OB_SAMPLE_DATA, async (ctx) => {
+    await ctx.answerCallbackQuery().catch(() => {});
+    if (!cfg.onboarding || ctx.from.is_bot) return;
+    let s: { markdown: string; follow: string } | null = null;
+    try {
+      s = await cfg.onboarding.sample(ctx.from);
+    } catch (e) {
+      console.error("bot_onboarding_sample_failed", e instanceof Error ? e.message : String(e));
+    }
+    if (!s) return;
+    const chat_id = ctx.chat?.id ?? ctx.from.id;
+    const raw = ctx.api.raw as unknown as Record<string, (p: object) => Promise<unknown>>;
+    try {
+      await raw.sendRichMessage({ chat_id, rich_message: { markdown: s.markdown } });
+    } catch (e) {
+      console.error("bot_sample_rich_failed", e instanceof Error ? e.message : String(e));
+      await ctx.api.sendMessage(chat_id, esc(s.markdown), { parse_mode: "HTML" }).catch(() => {});
+    }
+    await ctx.api.sendMessage(chat_id, s.follow, { parse_mode: "HTML" }).catch(() => {});
+  });
+
+  // guest mode: Update.guest_message is not in grammY's typed filters, so it is read from the raw update
+  bot.use(async (ctx, next) => {
+    const gm = (ctx.update as unknown as { guest_message?: unknown }).guest_message;
+    if (!gm) return next();
+    if (!cfg.onGuest) return;
+    const g = extractGuestRequest(gm, ctx.me?.username);
+    if (!g) return;
+    try {
+      await cfg.onGuest(g);
+    } catch (e) {
+      console.error("bot_onguest_failed", e instanceof Error ? e.message : String(e));
+    }
+  });
+  // [/workstream F]
 
   // [workstream A] /til — til tanlash tugmalari; tanlov "lang:<kod>" callback sifatida onCallback'ga boradi
   bot.command("til", async (ctx) => {
