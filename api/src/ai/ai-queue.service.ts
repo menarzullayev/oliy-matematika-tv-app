@@ -1,0 +1,105 @@
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { logger } from "../common/logger";
+import { decideQuota, tashkentDayStart, tashkentMonthKey, tashkentMonthStart, type QuotaDecision } from "./ai-quota";
+
+export type AiKind = "image_solve" | "psycho" | "material" | "smm" | "tool";
+
+export type EnqueueResult =
+  | { ok: true; jobId: string; free: boolean; remainingFree: number }
+  | { ok: false; reason: "disabled" | "daily_limit" | "budget" };
+
+/** AI ishlar navbati: kvota tekshiruvi, xarajat hisobi, byudjet to'xtatgichi. Provayderni CHAQIRMAYDI. */
+@Injectable()
+export class AiQueueService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async config() {
+    return this.prisma.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
+  }
+
+  async usage(userId: string, now = new Date()) {
+    const cfg = await this.config();
+    const usedToday = await this.prisma.aiJob.count({
+      where: { userId, status: { in: ["queued", "running", "done"] }, createdAt: { gte: tashkentDayStart(now) } },
+    });
+    return { usedToday, dailyFreeLimit: cfg.dailyFreeLimit, remainingFree: Math.max(0, cfg.dailyFreeLimit - usedToday), enabled: cfg.enabled };
+  }
+
+  /** Kvota/byudjet ruxsat bergan bo'lsa ishni navbatga qo'yadi (bitta tranzaksiyada — poyga yo'q). */
+  async enqueue(userId: string, kind: AiKind, meta?: Record<string, unknown>, now = new Date()): Promise<EnqueueResult> {
+    let alertMonth: string | null = null;
+    const res = await this.prisma.$transaction(async (tx) => {
+      const cfg = await tx.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
+      const [usedToday, inFlight, spent] = await Promise.all([
+        tx.aiJob.count({ where: { userId, status: { in: ["queued", "running", "done"] }, createdAt: { gte: tashkentDayStart(now) } } }),
+        tx.aiJob.count({ where: { status: { in: ["queued", "running"] } } }),
+        tx.aiJob.aggregate({ _sum: { costUsd: true }, where: { status: { in: ["done", "failed"] }, createdAt: { gte: tashkentMonthStart(now) } } }),
+      ]);
+      const d: QuotaDecision = decideQuota({
+        enabled: cfg.enabled,
+        dailyFreeLimit: cfg.dailyFreeLimit,
+        usedToday,
+        monthlyBudgetUsd: cfg.monthlyBudgetUsd,
+        spentMonthUsd: spent._sum.costUsd ?? 0,
+        inFlight,
+        estCostUsd: cfg.estCostUsd,
+      });
+      if (!d.allow) {
+        const key = tashkentMonthKey(now);
+        if (d.reason === "budget" && cfg.budgetAlertMonth !== key) {
+          await tx.aiConfig.update({ where: { id: "singleton" }, data: { budgetAlertMonth: key } });
+          alertMonth = key;
+        }
+        return { ok: false as const, reason: d.reason };
+      }
+      const job = await tx.aiJob.create({ data: { userId, kind, meta: meta ? JSON.stringify(meta) : null, createdAt: now } });
+      return { ok: true as const, jobId: job.id, free: d.free, remainingFree: d.remainingFree };
+    });
+    if (alertMonth) {
+      await this.alertAdmins(`🚨 AI byudjeti tugadi (${alertMonth}): xizmat avtomatik to'xtatildi. Admin panelda byudjetni oshiring yoki keyingi oyni kuting.`);
+    }
+    return res;
+  }
+
+  async start(jobId: string): Promise<void> {
+    await this.prisma.aiJob.updateMany({ where: { id: jobId, status: "queued" }, data: { status: "running" } });
+  }
+
+  /** Xarajat haqiqiy qiymat bilan yoziladi. */
+  async complete(jobId: string, costUsd: number): Promise<void> {
+    await this.prisma.aiJob.update({ where: { id: jobId }, data: { status: "done", costUsd: Math.max(0, costUsd), finishedAt: new Date() } });
+  }
+
+  /** Xato bo'lsa ish kvotadan CHIQARILADI (failed hisoblanmaydi), lekin sarflangan xarajat byudjetga yoziladi. */
+  async fail(jobId: string, error: string, costUsd = 0): Promise<void> {
+    await this.prisma.aiJob.update({ where: { id: jobId }, data: { status: "failed", error: error.slice(0, 300), costUsd: Math.max(0, costUsd), finishedAt: new Date() } });
+  }
+
+  /** Osilib qolgan ishlarni yopadi (server qayta ishga tushganda; kvota qaytadi). */
+  async recoverStuck(olderThanMs = 15 * 60_000, now = new Date()): Promise<number> {
+    const r = await this.prisma.aiJob.updateMany({
+      where: { status: { in: ["queued", "running"] }, createdAt: { lt: new Date(now.getTime() - olderThanMs) } },
+      data: { status: "failed", error: "stuck_recovered", finishedAt: now },
+    });
+    return r.count;
+  }
+
+  private async alertAdmins(text: string): Promise<void> {
+    const token = process.env.BOT_TOKEN;
+    const ids = (process.env.ROOT_TELEGRAM_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (!token || !ids.length) return;
+    for (const id of ids) {
+      try {
+        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ chat_id: id, text }),
+          signal: AbortSignal.timeout(10_000),
+        });
+      } catch (e) {
+        logger.warn("ai_alert_failed", { message: (e as Error).name });
+      }
+    }
+  }
+}

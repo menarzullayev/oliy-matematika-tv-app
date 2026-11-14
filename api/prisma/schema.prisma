@@ -58,6 +58,7 @@ model User {
   ownedGroups       Group[]            @relation("GroupOwner")
   groupMemberships  GroupMember[]
   weeklyWins        WeeklyWinner[]
+  aiJobs            AiJob[]
 
   @@map("users")
 }
@@ -1052,4 +1053,35 @@ model BrandAsset {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("brand_assets")
+}
+
+// AI xizmatlar (rasmdan yechim, materiallar, psixotest...) uchun navbat, kvota va xarajat nazorati.
+// `enabled` standart FALSE (fail-closed): API kalit va byudjet sozlangach admin yoqadi.
+model AiConfig {
+  id               String   @id @default("singleton")
+  enabled          Boolean  @default(false)
+  dailyFreeLimit   Int      @default(3) @map("daily_free_limit") // har foydalanuvchiga kuniga bepul (Toshkent kuni)
+  monthlyBudgetUsd Float    @default(50) @map("monthly_budget_usd") // oylik qattiq chegara
+  estCostUsd       Float    @default(0.25) @map("est_cost_usd") // bitta ish uchun taxminiy (zaxira) xarajat
+  budgetAlertMonth String?  @map("budget_alert_month") // "YYYY-MM": shu oy uchun admin ogohlantirilgan
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("ai_config")
+}
+
+model AiJob {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String // image_solve | psycho | material | smm | tool
+  status     String    @default("queued") // queued | running | done | failed
+  costUsd    Float     @default(0) @map("cost_usd")
+  error      String?
+  meta       String? // JSON (rasm id, shablon...) — maxfiy ma'lumotsiz
+  createdAt  DateTime  @default(now()) @map("created_at")
+  finishedAt DateTime? @map("finished_at")
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("ai_jobs")
 }

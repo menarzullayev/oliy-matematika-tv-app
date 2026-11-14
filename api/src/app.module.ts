@@ -18,6 +18,7 @@ import { ExamReportsModule } from "./exam-reports/exam-reports.module";
 import { CertificatesModule } from "./certificates/certificates.module";
 import { UserModule } from "./user/user.module";
 import { AdminModule } from "./admin/admin.module";
+import { AiModule } from "./ai/ai.module";
 import { WebhookModule } from "./webhook/webhook.module";
 import { HealthController } from "./health/health.controller";
 
@@ -45,6 +46,7 @@ import { HealthController } from "./health/health.controller";
     CertificatesModule,
     UserModule,
     AdminModule,
+    AiModule,
     WebhookModule,
   ],
   controllers: [HealthController],
