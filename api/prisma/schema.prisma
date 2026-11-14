@@ -62,6 +62,7 @@ model User {
   aiJobs            AiJob[]
   aiSubscriptions   AiSubscription[] // [workstream P]
   aiPayments        AiPayment[] // [workstream P]
+  userTopics        UserTopic[] // [workstream U]
 
   @@map("users")
 }
@@ -1234,4 +1235,17 @@ model AiBonusAttempt {
   @@unique([referralId, source])
   @@index([userId, expiresAt])
   @@map("ai_bonus_attempts")
+}
+
+// [workstream U] Permanent private-chat topics (Bot API 9.3): one per (user, subject). The unique index prevents duplicates under concurrency.
+model UserTopic {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String // math | physics | chemistry | biology | other
+  threadId  Int      @map("thread_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, subject])
+  @@map("user_topics")
 }

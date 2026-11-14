@@ -18,7 +18,7 @@ export interface HandlerConfig {
    * Foydalanuvchi masala yubordi (rasm yoki oddiy matn). Qaytgan matn darhol javob (HTML) sifatida yuboriladi
    * (masalan "qabul qilindi" yoki limit xabari). Xato bo'lsa umumiy uzr matni yuboriladi.
    */
-  onSolve?: (req: SolveRequest) => Promise<string | void>;
+  onSolve?: (req: SolveRequest) => Promise<string | SolveReply | void>; // [workstream U] SolveReply = text + keyboard
   /**
    * Inline tugma bosildi (masalan ko'p masalali rasmda tanlov). `toast` — bosgan odamga qisqa bildirishnoma,
    * `edit` — tugmali xabarning yangi matni (tugmalar olib tashlanadi).
@@ -28,6 +28,11 @@ export interface HandlerConfig {
   /** Reaction added/changed on a message (Bot API 7.0 `message_reaction`; the webhook's allowed_updates must include it). */
   onReaction?: (r: ReactionRequest) => Promise<void>;
   // [/workstream F2]
+  /**
+   * [workstream U] The user pressed the draft stop button (Update.stopped_message_generation). Needs
+   * "stopped_message_generation" in the webhook/polling allowed_updates list (owned by the security workstream).
+   */
+  onStop?: (req: StopRequest) => Promise<void>;
   // [workstream F]
   /** Onboarding: "Namuna masala" button under /start and the static sample. */
   onboarding?: OnboardingHooks;
@@ -141,6 +146,42 @@ export function extractGuestRequest(msg: any, botUsername?: string): GuestReques
   return { queryId, caller, text, hasPhoto, chatId: typeof msg.chat?.id === "number" ? msg.chat.id : undefined };
 }
 // [/workstream F]
+
+// [workstream U] stop button, colored buttons, richer solve replies
+/** Inline keyboard as plain JSON (Bot API 9.4 `style` / `icon_custom_emoji_id` and 10.3 `disabled` live on the buttons). */
+export interface InlineMarkup {
+  inline_keyboard: Array<Array<Record<string, unknown>>>;
+}
+
+/** `onSolve` may return a plain HTML string, or this when the reply needs a keyboard (stop / "Pro'ga o'tish"). */
+export interface SolveReply {
+  text: string;
+  keyboard?: InlineMarkup;
+  /** Called with the id of the sent message (lets the host remove the keyboard once the job finishes). */
+  onSent?: (messageId: number) => void;
+}
+
+/** Bot API 10.3 `Update.stopped_message_generation` (MessageGenerationStopped): the user pressed the draft stop button. */
+export interface StopRequest {
+  /** Private chat id (== the user's Telegram id): the only owner check available, the update carries no `from`. */
+  chatId: number;
+  draftId: number;
+  threadId?: number;
+}
+
+/** True if any button carries a style / custom emoji (the colored-button fields that old clients or Telegram may reject). */
+export function markupHasStyle(markup: unknown): boolean {
+  const rows = (markup as InlineMarkup | undefined)?.inline_keyboard;
+  return Array.isArray(rows) && rows.some((r) => Array.isArray(r) && r.some((b) => b && ("style" in b || "icon_custom_emoji_id" in b)));
+}
+
+/** Copy of the keyboard without `style` / `icon_custom_emoji_id` (the retry path when Telegram rejects colored buttons). */
+export function stripButtonStyle<T extends { inline_keyboard?: unknown }>(markup: T): T {
+  const rows = (markup as unknown as InlineMarkup).inline_keyboard;
+  if (!Array.isArray(rows)) return markup;
+  return { ...markup, inline_keyboard: rows.map((r) => r.map(({ style: _s, icon_custom_emoji_id: _i, ...rest }) => rest)) } as T;
+}
+// [/workstream U]
 
 export interface CallbackRequest {
   from: TgFrom;
@@ -388,6 +429,20 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
   });
   // [/workstream F]
 
+  // [workstream U] stopped_message_generation is not in grammY's typed filters: read it from the raw update
+  bot.use(async (ctx, next) => {
+    const s = (ctx.update as unknown as { stopped_message_generation?: { chat?: { id?: unknown; type?: string }; message_thread_id?: unknown; draft_id?: unknown } }).stopped_message_generation;
+    if (!s) return next();
+    if (!cfg.onStop) return;
+    if (typeof s.chat?.id !== "number" || typeof s.draft_id !== "number") return;
+    try {
+      await cfg.onStop({ chatId: s.chat.id, draftId: s.draft_id, threadId: typeof s.message_thread_id === "number" ? s.message_thread_id : undefined });
+    } catch (e) {
+      console.error("bot_onstop_failed", e instanceof Error ? e.message : String(e));
+    }
+  });
+  // [/workstream U]
+
   // [workstream A] /til — til tanlash tugmalari; tanlov "lang:<kod>" callback sifatida onCallback'ga boradi
   bot.command("til", async (ctx) => {
     const kb = new InlineKeyboard();
@@ -590,17 +645,37 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
 
 async function dispatchSolve(
   ctx: { from?: TgFrom; chat: { id: number }; message?: { message_id: number }; reply: (t: string, o?: object) => Promise<unknown> },
+  // (`reply` resolves to the sent Message in grammY)
   cfg: HandlerConfig,
   part: { kind: "photo" | "text"; fileId?: string; fileSize?: number; caption: string },
 ): Promise<void> {
-  let reply: string | void;
+  let reply: string | SolveReply | void;
   try {
     reply = await cfg.onSolve!({ from: ctx.from!, chatId: ctx.chat.id, messageId: ctx.message!.message_id, ...part });
   } catch (e) {
     console.error("bot_onsolve_failed", e instanceof Error ? e.message : String(e));
     reply = SOLVE_ERROR_TEXT;
   }
-  if (reply) await ctx.reply(reply, { parse_mode: "HTML", reply_parameters: { message_id: ctx.message!.message_id } });
+  if (!reply) return;
+  // [workstream U] a reply may carry a keyboard; colored buttons are retried once without style if Telegram rejects them
+  const r: SolveReply = typeof reply === "string" ? { text: reply } : reply;
+  if (!r.text) return;
+  const base = { parse_mode: "HTML" as const, reply_parameters: { message_id: ctx.message!.message_id } };
+  let sent: unknown;
+  try {
+    sent = await ctx.reply(r.text, r.keyboard ? { ...base, reply_markup: r.keyboard } : base);
+  } catch (e) {
+    if (!r.keyboard || !markupHasStyle(r.keyboard)) throw e;
+    console.error("bot_reply_style_rejected", e instanceof Error ? e.message : String(e));
+    sent = await ctx.reply(r.text, { ...base, reply_markup: stripButtonStyle(r.keyboard) });
+  }
+  const id = (sent as { message_id?: number } | undefined)?.message_id;
+  if (r.onSent && typeof id === "number") {
+    try {
+      r.onSent(id);
+    } catch {}
+  }
+  // [/workstream U]
 }
 
 export function parseAdminIds(raw: string | undefined): Set<string> {
