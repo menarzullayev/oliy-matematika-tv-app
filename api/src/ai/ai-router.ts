@@ -77,6 +77,9 @@ const MATH_VOCAB = new RegExp(
   ].join("|"),
   "u",
 );
+/** A study document request (works for any subject): needs no math vocabulary. */
+const DOC_NOUN = /referat|taqdimot|prezentatsiya|esse|kurs ishi|diplom|реферат|презентац|доклад|курсов|дипломн|тақдимот/u;
+const DOC_VERB = /yoz|tuz|tayyorla|qil(ib)?\s*ber|yarat|hozirla|напиш|сдела|подготов|созда|сгенер|write|make|prepare|create/u;
 const MATH_FN = word("sin|cos|tan|tg|ctg|log|ln|lim|sqrt|exp|limit|лимит|предел");
 /** A formula-looking text: operators, powers, roots, comparisons, "3x", "x2". */
 const STRONG_MATH = /[=^√∫∑π≤≥±×÷]|\d\s*[+\-*/×÷]\s*[\d(a-zа-я]|\d\s*[a-z]\b|\b[a-z]\s*[+\-*/]\s*\d/u;
@@ -109,6 +112,7 @@ export function heuristicIntent(text: string, hasImage = false): HeuristicResult
 
   if (!t || !/[\p{L}\p{N}]/u.test(t)) return done("unclear");
   if (chatty && !strongMath && !hasDigit && !vocab && words <= 8) return done("chat");
+  if (DOC_NOUN.test(t) && DOC_VERB.test(t)) return done("create"); // "… referat yozib ber" (any subject)
   if (CREATE.test(t) && (vocab || strongMath || TASK_NOUN.test(t))) return done("create");
   if (EXPLAIN.test(t) && (vocab || strongMath)) return done("explain");
   if (strongMath) return done("solve");

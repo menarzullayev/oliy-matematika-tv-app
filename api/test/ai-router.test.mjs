@@ -105,3 +105,10 @@ test("guard javoblari: 3 tilda, emoji <=1, pauza daqiqasi to'g'ri, til o'zgartir
   assert.match(guardReply("paused", "uz_latn", { retryAfterSec: 600 }), /10 daqiqa/);
   assert.match(guardReply("too_big", "uz_latn"), /10 MB/);
 });
+
+test("hujjat so'rovi (referat/taqdimot/diplom) — fan nomidan qat'i nazar create; oddiy suhbat esa emas", () => {
+  assert.equal(intent("Hosila va uning qo'llanilishi mavzusida 3 betlik referat yozib ber (Word fayl)."), "create");
+  assert.equal(intent("Fotosintez haqida taqdimot tuzib ber"), "create");
+  assert.equal(intent("Сделай презентацию про Великую Отечественную войну"), "create");
+  assert.notEqual(intent("Referat nima?"), "create", "savol create emas");
+});

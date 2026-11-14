@@ -163,7 +163,8 @@ const press = (n, job) => svc.quiz.handleCallback({ from: { id: tg + n }, chatId
 const settled = async (id) => {
   for (let i = 0; i < 200; i++) {
     const j = await prisma.aiJob.findUnique({ where: { id } });
-    if (JSON.parse(j.meta).qzState !== "running") return j;
+    // settled = the parent job left "running" AND the quota job (kind=practice) is closed too (it is completed right after qzState)
+    if (JSON.parse(j.meta).qzState !== "running" && (await prisma.aiJob.count({ where: { kind: "practice", status: "running" } })) === 0) return j;
     await new Promise((r) => setTimeout(r, 20));
   }
   throw new Error("practice did not settle");
