@@ -32,7 +32,50 @@ export interface HandlerConfig {
   /** `/start g_<job id>`: deliver the private result of a guest query. true => handled (no welcome message). */
   onGuestOpen?: (req: { from: TgFrom; chatId: number; jobId: string }) => Promise<boolean>;
   // [/workstream F]
+  // [workstream P] Telegram Stars Pro plan
+  /** `/pro` (private chats only): show benefits + invoice link. Must not throw. */
+  onPro?: (req: { from: TgFrom; chatId: number }) => Promise<void>;
+  /** pre_checkout_query: decide quickly (the bot answers within 8 s even if this hangs). `ok:false` => `error` is shown to the user. */
+  onPreCheckout?: (q: PreCheckoutRequest) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** message.successful_payment (first payment and recurring renewals). */
+  onPayment?: (p: StarsPaymentRequest) => Promise<void>;
+  /** message.refunded_payment. */
+  onRefund?: (r: { from?: TgFrom; chatId?: number; chargeId: string; invoicePayload: string; totalAmount: number; currency: string }) => Promise<void>;
+  /** Update.subscription (BotSubscriptionUpdated, Bot API 10.2): state canceled | active | failed. */
+  onSubscription?: (u: { from: TgFrom; invoicePayload: string; state: string }) => Promise<void>;
+  // [/workstream P]
 }
+
+// [workstream P]
+export interface PreCheckoutRequest {
+  id: string;
+  from: TgFrom;
+  currency: string;
+  totalAmount: number;
+  invoicePayload: string;
+}
+export interface StarsPaymentRequest {
+  from: TgFrom;
+  chatId: number;
+  currency: string;
+  totalAmount: number;
+  invoicePayload: string;
+  chargeId: string;
+  /** Unix seconds; recurring payments only. */
+  subscriptionExpirationDate?: number;
+  isRecurring: boolean;
+  isFirstRecurring: boolean;
+}
+/** pre_checkout_query must be answered within 10 s: answer at most this late, whatever the hook does. */
+export const PRECHECKOUT_DEADLINE_MS = 8000;
+export const PRECHECKOUT_BUSY_TEXT = "Hozir to'lovni qabul qila olmadik. Birozdan keyin qayta urinib ko'ring.";
+
+/** Pure: raw pre_checkout_query -> PreCheckoutRequest (null when malformed). */
+export function extractPreCheckout(q: any): PreCheckoutRequest | null {
+  if (!q || typeof q.id !== "string" || !q.from || typeof q.from.id !== "number" || q.from.is_bot) return null;
+  return { id: q.id, from: q.from, currency: String(q.currency ?? ""), totalAmount: Number(q.total_amount), invoicePayload: String(q.invoice_payload ?? "") };
+}
+// [/workstream P]
 
 // [workstream F] onboarding ("Namuna masala") + guest mode (Bot API 10.0)
 /** callback_data of the "Namuna masala" button (handled inside bot-core: it sends a static message, no model, no quota). */
@@ -321,6 +364,89 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     await ctx.reply(LANG_PROMPT, { reply_markup: kb });
   });
   // [/workstream A]
+
+  // [workstream P] Stars payments. Read from the RAW update (Update.subscription / refunded_payment are not in grammY's typed filters).
+  bot.command("pro", async (ctx) => {
+    if (!cfg.onPro || !ctx.from || ctx.from.is_bot || ctx.chat.type !== "private") return;
+    try {
+      await cfg.onPro({ from: ctx.from, chatId: ctx.chat.id });
+    } catch (e) {
+      console.error("bot_onpro_failed", e instanceof Error ? e.message : String(e));
+    }
+  });
+  bot.use(async (ctx, next) => {
+    const u = ctx.update as unknown as { pre_checkout_query?: unknown; subscription?: any; message?: any };
+    if (u.pre_checkout_query !== undefined) {
+      const q = extractPreCheckout(u.pre_checkout_query);
+      if (!q) return;
+      // ALWAYS answer, ALWAYS in time, NEVER throw: a missing answer cancels the payment after 10 s
+      let res: { ok: true } | { ok: false; error: string } = { ok: false, error: PRECHECKOUT_BUSY_TEXT };
+      if (cfg.onPreCheckout) {
+        try {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const deadline = new Promise<{ ok: false; error: string }>((r) => {
+            timer = setTimeout(() => r({ ok: false, error: PRECHECKOUT_BUSY_TEXT }), PRECHECKOUT_DEADLINE_MS);
+          });
+          res = await Promise.race([cfg.onPreCheckout(q), deadline]);
+          clearTimeout(timer);
+        } catch (e) {
+          console.error("bot_precheckout_failed", e instanceof Error ? e.message : String(e));
+        }
+      }
+      try {
+        await ctx.api.answerPreCheckoutQuery(q.id, res.ok, res.ok ? undefined : { error_message: String(res.error).slice(0, 200) });
+      } catch (e) {
+        console.error("bot_precheckout_answer_failed", e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
+    const sub = u.subscription;
+    if (sub !== undefined) {
+      if (cfg.onSubscription && sub?.user && typeof sub.user.id === "number" && !sub.user.is_bot) {
+        try {
+          await cfg.onSubscription({ from: sub.user, invoicePayload: String(sub.invoice_payload ?? ""), state: String(sub.state ?? "") });
+        } catch (e) {
+          console.error("bot_onsubscription_failed", e instanceof Error ? e.message : String(e));
+        }
+      }
+      return;
+    }
+    const m = u.message;
+    const sp = m?.successful_payment;
+    if (sp && m.from && !m.from.is_bot) {
+      if (cfg.onPayment) {
+        try {
+          await cfg.onPayment({
+            from: m.from,
+            chatId: m.chat?.id ?? m.from.id,
+            currency: String(sp.currency ?? ""),
+            totalAmount: Number(sp.total_amount),
+            invoicePayload: String(sp.invoice_payload ?? ""),
+            chargeId: String(sp.telegram_payment_charge_id ?? ""),
+            subscriptionExpirationDate: typeof sp.subscription_expiration_date === "number" ? sp.subscription_expiration_date : undefined,
+            isRecurring: sp.is_recurring === true,
+            isFirstRecurring: sp.is_first_recurring === true,
+          });
+        } catch (e) {
+          console.error("bot_onpayment_failed", e instanceof Error ? e.message : String(e));
+        }
+      }
+      return;
+    }
+    const rp = m?.refunded_payment;
+    if (rp) {
+      if (cfg.onRefund) {
+        try {
+          await cfg.onRefund({ from: m.from, chatId: m.chat?.id, chargeId: String(rp.telegram_payment_charge_id ?? ""), invoicePayload: String(rp.invoice_payload ?? ""), totalAmount: Number(rp.total_amount), currency: String(rp.currency ?? "") });
+        } catch (e) {
+          console.error("bot_onrefund_failed", e instanceof Error ? e.message : String(e));
+        }
+      }
+      return;
+    }
+    return next();
+  });
+  // [/workstream P]
 
   bot.on("my_chat_member", async (ctx) => {
     const u = ctx.myChatMember;

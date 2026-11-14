@@ -23,6 +23,7 @@ import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from ".
 // [/workstream E]
 import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
 import { withPracticeButton } from "./ai-quiz"; // [workstream G]
+import { AiProService, proPlanOf, type ProTg } from "./ai-pro"; // [workstream P]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -146,6 +147,12 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     return (this._quiz ??= new AiQuizService(this.prisma, this.queue, () => ({ dir: this.dir, exec: (a, s) => this.execPython(a, s), tg: (m, b) => this.tgCall(m, b) })));
   }
   // [/workstream G]
+  // [workstream P] Pro plan (Telegram Stars); the Telegram seam goes through `this` so tests can override tgCall
+  private _pro?: AiProService;
+  get pro(): AiProService {
+    return (this._pro ??= new AiProService(this.prisma, { tg: ((m, b) => this.tgCall(m, b)) as ProTg, alert: (t) => this.queue.alertAdmins(t) }));
+  }
+  // [/workstream P]
   /** [workstream F] guest summons: true => a waiting group query answers inline, skip the private delivery. */
   guestHook: ((jobId: string, text: string) => boolean) | null = null;
 
@@ -216,7 +223,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       new Date(),
       { unlimited: isAdminUser(user) },
     );
-    if (!q.ok) return quotaDenyReply(q.reason, intent, pre.lang);
+    if (!q.ok) return quotaDenyReply(q.reason, intent, pre.lang, q.plan); // [workstream P] plan-aware text
     if (intent !== "solve") return REPLY.acceptedIntent(intent, q.remainingFree);
     // [/workstream E]
     if (req.kind === "photo" && req.fileId) {
@@ -241,7 +248,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Eng eski navbatdagi ishni egallaydi (queued -> running, poyga-xavfsiz). */
   async claim(): Promise<{ id: string; userId: string; meta: Record<string, any> } | null> {
-    const candidates = await this.prisma.aiJob.findMany({ where: { status: "queued" }, orderBy: { createdAt: "asc" }, take: 20 });
+    const candidates = await this.prisma.aiJob.findMany({ where: { status: "queued" }, orderBy: [{ priority: "desc" }, { createdAt: "asc" }], take: 20 }); // [workstream P] Pro first, then oldest
     for (const next of candidates) {
       let meta: Record<string, any> = {};
       try {
@@ -278,6 +285,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   async tick(): Promise<void> {
     await this.expireAwaiting().catch(() => 0);
     this.cleanDocs(); // [workstream E]
+    await this.pro.expireDue().catch(() => 0); // [workstream P] throttled: marks lapsed Pro subscriptions expired
     while (this.running < this.maxConcurrent) {
       const job = await this.claim();
       if (!job) return;
@@ -529,6 +537,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (cb.data.startsWith("lang:")) return this.handleLangCallback(cb); // [workstream A] /til buttons
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     if (cb.data.startsWith("qz:")) return this.quiz.handleCallback(cb); // [workstream G] "Mashq" button
+    if (cb.data.startsWith("pro:")) return this.pro.handleCallback(cb); // [workstream P] "pro:open" upsell button
     const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
     if (!m) return { toast: "Noma'lum tugma" };
     const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
@@ -701,7 +710,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       }
     }).length;
     const userDayCount = await this.prisma.aiJob.count({ where: { userId: user.id, createdAt: { gte: new Date(now - BF_TTL_MS) }, meta: { contains: '"bfState":"done"' } } });
-    const d = decideBatafsil({ status: job.status, createdAt: job.createdAt.getTime(), meta, now, userDayCount, userRunning, globalRunning: this.bfRunning });
+    const isPro = (await proPlanOf(this.prisma, user.id, new Date(now))) === "pro"; // [workstream P] Batafsil daily cap does not apply to Pro
+    const d = decideBatafsil({ status: job.status, createdAt: job.createdAt.getTime(), meta, now, userDayCount: isPro ? 0 : userDayCount, userRunning, globalRunning: this.bfRunning });
     if (d.act === "deny") return { toast: d.toast };
     if ((await this.queue.extraAllowed()) !== "ok") return { toast: BF_TEXT.disabled };
     // atomic claim: only the press that still sees the exact meta it read wins

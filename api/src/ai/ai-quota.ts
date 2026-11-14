@@ -30,7 +30,28 @@ export const CREATE_MAX_PAGES = 20;
 export const KIND_OF_INTENT: Record<QuotaIntent, "image_solve" | "explain" | "create"> = { solve: "image_solve", explain: "explain", create: "create" };
 export const isQuotaIntent = (v: unknown): v is QuotaIntent => typeof v === "string" && (QUOTA_INTENTS as readonly string[]).includes(v);
 
+// [workstream P] Pro plan (decision 7b): per Tashkent day solve 10 / explain 15 / create 2, plus a weekly cap of 50 solves
+// (Mon-Sun, Tashkent). Pro is never worse than free: the daily limit is max(Pro limit, free limit).
+export type Plan = "free" | "pro";
+export const PRO_INTENT_LIMITS: Record<QuotaIntent, number> = { solve: 10, explain: 15, create: 2 };
+export const PRO_WEEKLY_SOLVE_CAP = 50;
+
+/** Tashkent week start: Monday 00:00 (UTC Date). */
+export function tashkentWeekStart(now: Date): Date {
+  const local = new Date(now.getTime() + TZ_OFFSET_MS);
+  const sinceMonday = (local.getUTCDay() + 6) % 7; // Sun=0 -> 6, Mon=1 -> 0
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - sinceMonday) - TZ_OFFSET_MS);
+}
+
 export interface QuotaInput {
+  /** [workstream P] "free" (default) | "pro". Pro: higher daily limits + weekly solve cap. */
+  plan?: Plan;
+  /** [workstream P] Pro only: solve jobs counted since Monday 00:00 Tashkent (undefined = 0). */
+  usedThisWeek?: number;
+  /** [workstream P] Pro weekly solve cap override (default PRO_WEEKLY_SOLVE_CAP). */
+  weeklySolveCap?: number;
+  /** [workstream P] Free plan only: referral/bonus attempts the user still owns. Used ONLY after the daily free limit is exhausted. */
+  bonusAttempts?: number;
   enabled: boolean;
   /** Daily limit of the SOLVE intent (ai_config.daily_free_limit). Other intents use DEFAULT_INTENT_LIMITS / intentLimits. */
   dailyFreeLimit: number;
@@ -47,15 +68,17 @@ export interface QuotaInput {
   hasPaidCredit?: boolean; // keyingi bosqich: to'langan balans bepul limitdan keyin ishlatiladi
 }
 
+export type DenyReason = "disabled" | "daily_limit" | "budget" | "weekly_limit";
 export type QuotaDecision =
-  | { allow: true; free: boolean; remainingFree: number }
-  | { allow: false; reason: "disabled" | "daily_limit" | "budget" };
+  | { allow: true; free: boolean; remainingFree: number; bonus?: true } // bonus: true => the caller MUST consume one bonus attempt
+  | { allow: false; reason: DenyReason };
 
 /** Daily limit that applies to the intent of this request (garbage limit => 0, fail-closed). */
-export function dailyLimitFor(i: Pick<QuotaInput, "intent" | "dailyFreeLimit" | "intentLimits">): number {
+export function dailyLimitFor(i: Pick<QuotaInput, "intent" | "dailyFreeLimit" | "intentLimits" | "plan">): number {
   const intent = i.intent ?? "solve";
   const v = intent === "solve" ? i.dailyFreeLimit : (i.intentLimits?.[intent] ?? DEFAULT_INTENT_LIMITS[intent]);
-  return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  const free = Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  return i.plan === "pro" ? Math.max(PRO_INTENT_LIMITS[intent], free) : free;
 }
 
 export function decideQuota(i: QuotaInput): QuotaDecision {
@@ -64,8 +87,18 @@ export function decideQuota(i: QuotaInput): QuotaDecision {
   // byudjet: haqiqiy sarf + kutilayotganlar zaxirasi + shu ish taxmini chegaradan oshmasligi kerak
   if (i.spentMonthUsd + reserved + i.estCostUsd > i.monthlyBudgetUsd) return { allow: false, reason: "budget" };
   if (i.unlimited) return { allow: true, free: true, remainingFree: 9999 };
-  const remaining = Math.max(0, dailyLimitFor(i) - i.usedToday);
-  if (remaining > 0) return { allow: true, free: true, remainingFree: remaining - 1 };
+  const plan: Plan = i.plan === "pro" ? "pro" : "free";
+  let weeklyLeft = Infinity;
+  if (plan === "pro" && (i.intent ?? "solve") === "solve") {
+    const cap = Number.isFinite(i.weeklySolveCap) ? Math.max(0, Math.floor(i.weeklySolveCap as number)) : PRO_WEEKLY_SOLVE_CAP;
+    const used = i.usedThisWeek ?? 0;
+    if (!Number.isFinite(used) || used >= cap) return { allow: false, reason: "weekly_limit" }; // waiting for tomorrow does not help: checked first
+    weeklyLeft = cap - used;
+  }
+  const remaining = Math.max(0, dailyLimitFor({ ...i, plan }) - i.usedToday);
+  if (remaining > 0) return { allow: true, free: true, remainingFree: Math.min(remaining, weeklyLeft) - 1 };
+  // [workstream P] bonus attempts only for the free plan and only once the daily free limit is used up
+  if (plan === "free" && Number.isFinite(i.bonusAttempts) && (i.bonusAttempts as number) > 0) return { allow: true, free: false, remainingFree: 0, bonus: true };
   if (i.hasPaidCredit) return { allow: true, free: false, remainingFree: 0 };
   return { allow: false, reason: "daily_limit" };
 }
@@ -107,6 +140,32 @@ export function isAdminUser(u: { role?: string | null; telegramId?: string | nul
   return !!u.telegramId && rootIds.split(",").map((s) => s.trim()).filter(Boolean).includes(String(u.telegramId));
 }
 
-export function quotaDenyReply(reason: "disabled" | "daily_limit" | "budget", intent: QuotaIntent, lang: ReplyLang = "uz_latn"): string {
-  return (reason === "daily_limit" ? LIMIT_TEXT[intent] : reason === "budget" ? BUDGET_TEXT : DISABLED_TEXT)[lang];
+// [workstream P] Pro users hit different limits: their messages must not say "3 per day"
+const PRO_LIMIT_TEXT: Record<QuotaIntent, ByLang> = {
+  solve: {
+    uz_latn: `Bugungi Pro limiti tugadi: kuniga ${PRO_INTENT_LIMITS.solve} ta yechim. Ertaga qayta urinib ko'ring.`,
+    uz_cyrl: `Бугунги Pro лимити тугади: кунига ${PRO_INTENT_LIMITS.solve} та ечим. Эртага қайта уриниб кўринг.`,
+    ru: `Дневной лимит Pro закончился: ${PRO_INTENT_LIMITS.solve} решений в день. Попробуйте завтра.`,
+  },
+  explain: {
+    uz_latn: `Bugungi Pro limiti tugadi: kuniga ${PRO_INTENT_LIMITS.explain} ta tushuntirish. Ertaga qayta urinib ko'ring.`,
+    uz_cyrl: `Бугунги Pro лимити тугади: кунига ${PRO_INTENT_LIMITS.explain} та тушунтириш. Эртага қайта уриниб кўринг.`,
+    ru: `Дневной лимит Pro закончился: ${PRO_INTENT_LIMITS.explain} объяснений в день. Попробуйте завтра.`,
+  },
+  create: {
+    uz_latn: `Bugungi Pro limiti tugadi: kuniga ${PRO_INTENT_LIMITS.create} ta hujjat. Ertaga qayta urinib ko'ring.`,
+    uz_cyrl: `Бугунги Pro лимити тугади: кунига ${PRO_INTENT_LIMITS.create} та ҳужжат. Эртага қайта уриниб кўринг.`,
+    ru: `Дневной лимит Pro закончился: ${PRO_INTENT_LIMITS.create} документа в день. Попробуйте завтра.`,
+  },
+};
+const WEEKLY_TEXT: ByLang = {
+  uz_latn: `Pro haftalik limiti tugadi: haftasiga ${PRO_WEEKLY_SOLVE_CAP} ta yechim. Limit dushanba kuni (Toshkent vaqti) yangilanadi.`,
+  uz_cyrl: `Pro ҳафталик лимити тугади: ҳафтасига ${PRO_WEEKLY_SOLVE_CAP} та ечим. Лимит душанба куни (Тошкент вақти) янгиланади.`,
+  ru: `Недельный лимит Pro закончился: ${PRO_WEEKLY_SOLVE_CAP} решений в неделю. Лимит обновится в понедельник (по Ташкенту).`,
+};
+
+export function quotaDenyReply(reason: DenyReason, intent: QuotaIntent, lang: ReplyLang = "uz_latn", plan: Plan = "free"): string {
+  if (reason === "weekly_limit") return WEEKLY_TEXT[lang];
+  if (reason === "daily_limit") return (plan === "pro" ? PRO_LIMIT_TEXT : LIMIT_TEXT)[intent][lang];
+  return (reason === "budget" ? BUDGET_TEXT : DISABLED_TEXT)[lang];
 }

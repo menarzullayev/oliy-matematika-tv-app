@@ -80,6 +80,18 @@ export class BotService implements OnModuleInit {
       onboarding: makeOnboarding(this.prisma), // [workstream F]
       onGuest: (g) => guest.handle(g),
       onGuestOpen: (r) => guest.openResult(r.from, r.chatId, r.jobId),
+      // [workstream P] Telegram Stars Pro plan
+      onPro: (r) => this.ai.pro.openPro(r.from, r.chatId),
+      onPreCheckout: (q) => this.ai.pro.preCheckout(q),
+      onPayment: async (p) => {
+        await this.ai.pro.handleSuccessfulPayment(p);
+      },
+      onRefund: async (r) => {
+        await this.ai.pro.handleRefunded(r);
+      },
+      onSubscription: async (u) => {
+        await this.ai.pro.handleSubscriptionUpdate(u);
+      },
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).
