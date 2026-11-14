@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "echo \"(webapp) lint skip\"",
-    "test": "echo \"(webapp) no tests\""
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
     "@malakapro/shared": "workspace:*",

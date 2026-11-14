@@ -89,6 +89,7 @@ export function Profile({
   onGoCertificates,
   onGoPremium,
   onGoAdmin,
+  onGoSettings,
   theme,
   density,
   onToggleTheme,
@@ -102,6 +103,7 @@ export function Profile({
   onGoCertificates?: () => void;
   onGoPremium?: () => void;
   onGoAdmin?: () => void;
+  onGoSettings?: () => void;
   theme: "light" | "dark";
   density: "comfortable" | "compact";
   onToggleTheme: () => void;
@@ -279,6 +281,13 @@ export function Profile({
           <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{t(lang, "subscription")}</span>
           <Icon name="chevRight" color="var(--faint)" size={18} />
         </button>
+        {onGoSettings && (
+          <button onClick={onGoSettings} style={rowLink}>
+            <Icon name="gear" color="var(--muted)" size={19} />
+            <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{t(lang, "settings_title")}</span>
+            <Icon name="chevRight" color="var(--faint)" size={18} />
+          </button>
+        )}
         {isAdmin && (
           <button onClick={onGoAdmin} style={rowLink}>
             <Icon name="gear" color="var(--muted)" size={19} />
