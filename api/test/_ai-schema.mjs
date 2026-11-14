@@ -1,4 +1,4 @@
-/** Brings a (copied) SQLite DB up to the AI schema: ai_quota migration, then ai_provider migration (idempotent). */
+/** Brings a (copied) SQLite DB up to the AI schema: ai_quota migration, ai_provider and user_reply_lang migrations (idempotent). */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,4 +11,6 @@ export function ensureAiSchema(raw) {
   if (!tables.has("ai_jobs")) raw.exec(mig("20261114150000_ai_quota"));
   const cols = new Set(raw.prepare("pragma table_info(ai_config)").all().map((c) => c.name));
   if (!cols.has("provider")) raw.exec(mig("20261115100000_ai_provider"));
+  const userCols = new Set(raw.prepare("pragma table_info(users)").all().map((c) => c.name));
+  if (!userCols.has("reply_lang")) raw.exec(mig("20261115120000_user_reply_lang"));
 }

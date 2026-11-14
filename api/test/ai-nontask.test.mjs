@@ -10,6 +10,7 @@ import { PrismaClient } from "@prisma/client";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 import { SEED_DB } from "./_harness.mjs";
+import { ensureAiSchema } from "./_ai-schema.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
@@ -21,10 +22,7 @@ before(async () => {
   const db = join(dir, "t.db");
   copyFileSync(SEED_DB, db);
   const raw = new DatabaseSync(db);
-  const tables = new Set(raw.prepare("select name from sqlite_master where type='table'").all().map((r) => r.name));
-  if (!tables.has("ai_jobs")) raw.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261114150000_ai_quota", "migration.sql"), "utf8"));
-  const cols = new Set(raw.prepare("select name from pragma_table_info('users')").all().map((r) => r.name));
-  if (!cols.has("reply_lang")) raw.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261115120000_user_reply_lang", "migration.sql"), "utf8"));
+  ensureAiSchema(raw);
   raw.close();
   prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
   process.env.AI_STORAGE_DIR = join(dir, "ai");
