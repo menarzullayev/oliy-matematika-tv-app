@@ -143,7 +143,7 @@ export async function routeMessage(input: ClassifyInput, classify?: ClassifyFn |
   if (!classify || input.hasImage) return fallback;
   let res: ClassifyResult | null = null;
   try {
-    res = validateClassifyResult(await withTimeout(classify(input), opts.timeoutMs ?? 8_000));
+    res = validateClassifyResult(await withTimeout(classify(input), opts.timeoutMs ?? 25_000));
   } catch (e) {
     opts.onError?.(e);
     return fallback;

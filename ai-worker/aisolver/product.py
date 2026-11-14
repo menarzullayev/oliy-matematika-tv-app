@@ -462,8 +462,24 @@ def main() -> int:
     ap.add_argument("--expand", action="store_true", help="Batafsil: expand --short-file for the task in --text (with guard)")
     ap.add_argument("--short-file", help="file with the short solution (for --expand)")
     ap.add_argument("--warm", action="store_true", help="keep the prompt cache warm (no task)")
+    # [workstream E] the api service drives every mode through this one entry point (provider env + --out contract)
+    ap.add_argument("--route", action="store_true", help="intent router (Haiku, Sonnet on doubt) for --text; no task is solved")
+    ap.add_argument("--explain", action="store_true", help="explain mode: a short answer to the conceptual question in --text")
+    ap.add_argument("--create", action="store_true", help="create mode: DOCX/PPTX document for the request in --text")
+    ap.add_argument("--kind", choices=["referat", "taqdimot", "hisobot", "diplom", "kurs_ishi", "maqola"], help="document kind (for --create)")
+    ap.add_argument("--pages", type=int, default=5, help="pages/slides (for --create; capped at 20, study drafts at 5)")
+    ap.add_argument("--out-dir", help="directory for the created document (for --create)")
     a = ap.parse_args()
-    if a.expand:
+    if a.route:
+        from . import router
+        res = router.route(a.text, a.image)
+    elif a.explain:
+        from . import explain
+        res = explain.explain(a.text)
+    elif a.create:
+        from . import create
+        res = create.create_document(a.text, a.kind, a.pages, out_dir=a.out_dir)
+    elif a.expand:
         short = Path(a.short_file).read_text(encoding="utf-8") if a.short_file else ""
         res = expand_with_guard(a.text, short)
     else:

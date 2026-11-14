@@ -29,7 +29,7 @@ export interface PreflightRequest {
 
 export type PreflightResult =
   | { done: true; reply: string } // reply "" = stay silent
-  | { done: false; intent: Intent; source: "model" | "heuristic"; lang: ReplyLang };
+  | { done: false; intent: Intent; source: "model" | "heuristic"; lang: ReplyLang; costUsd: number }; // [workstream E] costUsd: router cost of a task message
 
 export async function runPreflight(deps: PreflightDeps, user: PreflightUser, req: PreflightRequest): Promise<PreflightResult> {
   const now = deps.now ?? Date.now();
@@ -59,7 +59,7 @@ export async function runPreflight(deps: PreflightDeps, user: PreflightUser, req
     deps.modelAllowed ? deps.classifier : null,
     { onError: (e) => logger.warn("ai_router_failed", { message: String((e as Error)?.message ?? e).slice(0, 120) }) },
   );
-  if (isTaskIntent(route.intent)) return { done: false, intent: route.intent, source: route.source, lang };
+  if (isTaskIntent(route.intent)) return { done: false, intent: route.intent, source: route.source, lang, costUsd: route.costUsd };
 
   // non-task: friendly reply, NO quota. Recorded as a "failed" router row (not counted in the daily quota,
   // but its model cost lands in the monthly budget).

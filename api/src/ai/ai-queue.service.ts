@@ -1,9 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
-import { decideQuota, tashkentDayStart, tashkentMonthKey, tashkentMonthStart, type QuotaDecision } from "./ai-quota";
+import { decideQuota, tashkentDayStart, tashkentMonthKey, tashkentMonthStart, type QuotaDecision, type QuotaIntent, dailyLimitFor } from "./ai-quota";
 
-export type AiKind = "image_solve" | "psycho" | "material" | "smm" | "tool";
+export type AiKind = "image_solve" | "explain" | "create" | "router" | "psycho" | "material" | "smm" | "tool";
+
+/** [workstream E] intent charged by a job kind (anything else is charged as solve, the original single limit). */
+const intentOfKind = (k: AiKind): QuotaIntent => (k === "explain" ? "explain" : k === "create" ? "create" : "solve");
 
 export type EnqueueResult =
   | { ok: true; jobId: string; free: boolean; remainingFree: number }
@@ -18,27 +21,32 @@ export class AiQueueService {
     return this.prisma.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
   }
 
-  async usage(userId: string, now = new Date()) {
+  /** Today's usage of ONE intent (default solve): jobs of that kind only. */
+  async usage(userId: string, now = new Date(), kind: AiKind = "image_solve") {
     const cfg = await this.config();
     const usedToday = await this.prisma.aiJob.count({
-      where: { userId, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } },
+      where: { userId, kind, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } },
     });
-    return { usedToday, dailyFreeLimit: cfg.dailyFreeLimit, remainingFree: Math.max(0, cfg.dailyFreeLimit - usedToday), enabled: cfg.enabled };
+    const limit = dailyLimitFor({ intent: intentOfKind(kind), dailyFreeLimit: cfg.dailyFreeLimit });
+    return { usedToday, dailyFreeLimit: limit, remainingFree: Math.max(0, limit - usedToday), enabled: cfg.enabled };
   }
 
   /** Kvota/byudjet ruxsat bergan bo'lsa ishni navbatga qo'yadi (bitta tranzaksiyada — poyga yo'q). */
-  async enqueue(userId: string, kind: AiKind, meta?: Record<string, unknown>, now = new Date()): Promise<EnqueueResult> {
+  async enqueue(userId: string, kind: AiKind, meta?: Record<string, unknown>, now = new Date(), opts: { unlimited?: boolean } = {}): Promise<EnqueueResult> {
     let alertMonth: string | null = null;
     const res = await this.prisma.$transaction(async (tx) => {
       const cfg = await tx.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
       const [usedToday, inFlight, spent] = await Promise.all([
-        tx.aiJob.count({ where: { userId, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } } }),
+        // [workstream E] the daily count is per intent (= job kind): explain/create never eat the solve limit
+        tx.aiJob.count({ where: { userId, kind, status: { in: ["queued", "running", "awaiting", "done"] }, createdAt: { gte: tashkentDayStart(now) } } }),
         tx.aiJob.count({ where: { status: { in: ["queued", "running"] } } }),
         tx.aiJob.aggregate({ _sum: { costUsd: true }, where: { status: { in: ["done", "failed"] }, createdAt: { gte: tashkentMonthStart(now) } } }),
       ]);
       const d: QuotaDecision = decideQuota({
         enabled: cfg.enabled,
         dailyFreeLimit: cfg.dailyFreeLimit,
+        intent: intentOfKind(kind),
+        unlimited: opts.unlimited === true,
         usedToday,
         monthlyBudgetUsd: cfg.monthlyBudgetUsd,
         spentMonthUsd: spent._sum.costUsd ?? 0,
