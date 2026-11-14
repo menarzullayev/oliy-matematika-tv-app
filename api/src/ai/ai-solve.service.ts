@@ -26,7 +26,7 @@ import { withPracticeButton } from "./ai-quiz"; // [workstream G]
 import { AiProService, proPlanOf, type ProTg } from "./ai-pro"; // [workstream P]
 // [workstream F2] feedback + referral + share
 import { applyReaction, handleFeedbackCallback, replaceFeedbackRows, withFeedbackRow, type Markup, type ReactionInput } from "./ai-feedback";
-import { maybeGrantReferralOnFirstSolve, REFERRAL_TEXT } from "./ai-referral";
+import { bonusAvailable, consumeBonus, maybeGrantReferralOnFirstSolve, REFERRAL_TEXT } from "./ai-referral";
 // [/workstream F2]
 // [workstream U] stop button, topics by subject, colored buttons
 import type { InlineMarkup, StopRequest } from "@malakapro/bot-core";
@@ -180,7 +180,10 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     readonly queue: AiQueueService, // [workstream E] public: the intent runners use it
-  ) {}
+  ) {
+    // [merge] referral bonus attempts feed the quota (free plan, after the daily limit is used up)
+    this.queue.bonus = { available: (tx, u, n) => bonusAvailable(tx as never, u, n), consume: async (tx, u, n) => (await consumeBonus(tx as never, u, n)) !== null };
+  }
 
   async onModuleInit(): Promise<void> {
     if (process.env.AI_WORKER_ENABLED !== "1") {

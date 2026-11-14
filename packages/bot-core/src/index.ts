@@ -1,3 +1,4 @@
+import { registerHelp, type HelpBot } from "./help-text";
 import { Bot, InlineKeyboard } from "grammy";
 
 /**
@@ -193,7 +194,7 @@ export interface CallbackRequest {
 }
 
 // [workstream F2] feedback reactions
-export type InlineMarkup = { inline_keyboard: Record<string, unknown>[][] };
+// InlineMarkup is declared once above ([workstream U]); same shape.
 
 /** `message_reaction` reduced to what the AI side needs (anonymous / bot reactors are dropped). */
 export interface ReactionRequest {
@@ -442,6 +443,9 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     }
   });
   // [/workstream U]
+
+  // [merge] /help (text + registration live in help-text.ts)
+  registerHelp(bot as unknown as HelpBot);
 
   // [workstream A] /til — til tanlash tugmalari; tanlov "lang:<kod>" callback sifatida onCallback'ga boradi
   bot.command("til", async (ctx) => {

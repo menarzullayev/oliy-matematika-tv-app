@@ -4,7 +4,7 @@
  */
 import { markupHasStyle, stripButtonStyle } from "@malakapro/bot-core";
 import type { ReplyLang } from "./ai-lang";
-import type { QuotaIntent } from "./ai-quota";
+import type { DenyReason, QuotaIntent } from "./ai-quota";
 
 /** Bot API 9.4 InlineKeyboardButton.style: "danger" (red), "success" (green), "primary" (blue). ("link" is 10.x and callback-only: not used.) */
 export type ButtonStyle = "danger" | "success" | "primary";
@@ -90,6 +90,6 @@ export function proUpsellKeyboard(lang: ReplyLang = "uz_latn"): Markup {
  * Wiring point for the quota-denied reply: only a DAILY limit is converted by Pro (budget / disabled are service-wide
  * stops: no upsell). Pro/Stars may replace this body (e.g. hide the button for users who are already Pro).
  */
-export function quotaDeniedKeyboard(reason: "disabled" | "daily_limit" | "budget", _intent: QuotaIntent, lang: ReplyLang = "uz_latn"): Markup | undefined {
+export function quotaDeniedKeyboard(reason: DenyReason, _intent: QuotaIntent, lang: ReplyLang = "uz_latn"): Markup | undefined {
   return reason === "daily_limit" ? proUpsellKeyboard(lang) : undefined;
 }

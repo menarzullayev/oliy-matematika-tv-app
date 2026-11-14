@@ -79,7 +79,7 @@ export const isThreadGone = (description: unknown): boolean => /thread not found
 export interface TgResult {
   ok: boolean;
   description?: string;
-  result?: unknown;
+  result?: { message_id?: number; message_thread_id?: number; [k: string]: unknown };
 }
 export type TgFn = (method: string, body: Record<string, unknown>) => Promise<TgResult>;
 
