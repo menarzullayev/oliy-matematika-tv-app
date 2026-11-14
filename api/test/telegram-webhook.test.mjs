@@ -32,7 +32,7 @@ test("set: to'g'ri URL bilan chaqiradi; natijada token/sir CHIQMAYDI", async () 
   assert.ok(calls[0].url.endsWith("/setWebhook"));
   assert.equal(calls[0].body.url, `https://math.example.uz/api/v1/webhook/${SECRET}`);
   assert.equal(calls[0].body.drop_pending_updates, false, "kutilayotgan yangilanishlar yo'qotilmasin");
-  assert.deepEqual(calls[0].body.allowed_updates, ["message", "my_chat_member", "callback_query", "guest_message"], "bloklash (my_chat_member), tugma bosish (callback_query) va guest chaqiruv (guest_message) kelishi shart");
+  assert.deepEqual(calls[0].body.allowed_updates, ["message", "my_chat_member", "callback_query", "guest_message", "pre_checkout_query", "subscription"], "bloklash (my_chat_member), tugma bosish (callback_query), guest chaqiruv (guest_message) va Stars to'lov (pre_checkout_query, subscription) kelishi shart");
   assert.ok(!r.text.includes(TOKEN) && !r.text.includes(SECRET));
 });
 

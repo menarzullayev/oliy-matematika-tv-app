@@ -60,6 +60,8 @@ model User {
   groupMemberships  GroupMember[]
   weeklyWins        WeeklyWinner[]
   aiJobs            AiJob[]
+  aiSubscriptions   AiSubscription[] // [workstream P]
+  aiPayments        AiPayment[] // [workstream P]
 
   @@map("users")
 }
@@ -1082,9 +1084,11 @@ model AiJob {
   meta       String? // JSON (rasm id, shablon...) — maxfiy ma'lumotsiz
   createdAt  DateTime  @default(now()) @map("created_at")
   finishedAt DateTime? @map("finished_at")
+  priority   Int       @default(0) // [workstream P] 1 = Pro (claimed first), 0 = free
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([status, priority, createdAt])
   @@map("ai_jobs")
 }
 
@@ -1108,4 +1112,47 @@ model PracticeQuestion {
 
   @@index([subject, topic, verified])
   @@map("practice_questions")
+}
+
+// [workstream P] Pro plan paid with Telegram Stars (XTR subscription, 30 days). NOT the Mini App `subscriptions` table
+// (that one is the P2P premium tier): the bot's AI plan lives here. Effective Pro = status active|cancelled AND expires_at > now.
+model AiSubscription {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan           String   @default("pro")
+  status         String   @default("active") // active | cancelled (auto-renew off, valid until expires_at) | expired | refunded
+  startsAt       DateTime @map("starts_at")
+  expiresAt      DateTime @map("expires_at")
+  isRecurring    Boolean  @default(false) @map("is_recurring")
+  chargeId       String   @unique @map("charge_id") // FIRST payment charge id (what editUserStarSubscription needs); manual grants: "manual:<uuid>"
+  lastChargeId   String?  @map("last_charge_id")
+  starsAmount    Int      @default(0) @map("stars_amount")
+  invoicePayload String   @map("invoice_payload") // renewals and subscription updates are matched by it
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, status, expiresAt])
+  @@index([invoicePayload])
+  @@map("ai_subscriptions")
+}
+
+// [workstream P] One row per Telegram payment. `charge_id` UNIQUE makes a replayed successful_payment a no-op.
+model AiPayment {
+  id               String    @id @default(uuid())
+  userId           String    @map("user_id")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId   String?   @map("subscription_id")
+  chargeId         String    @unique @map("charge_id")
+  starsAmount      Int       @map("stars_amount")
+  currency         String
+  isRecurring      Boolean   @default(false) @map("is_recurring")
+  isFirstRecurring Boolean   @default(false) @map("is_first_recurring")
+  invoicePayload   String    @map("invoice_payload")
+  status           String    @default("paid") // paid | refunded | rejected (money arrived but validation failed: no Pro granted, admin alerted)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  refundedAt       DateTime? @map("refunded_at")
+
+  @@index([userId, createdAt])
+  @@map("ai_payments")
 }

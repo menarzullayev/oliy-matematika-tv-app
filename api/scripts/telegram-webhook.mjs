@@ -20,7 +20,7 @@ export function parseEnv(text) {
 }
 
 /** guest_message (Bot API 10.0): the bot summoned in a chat it is not a member of. */
-export const ALLOWED_UPDATES = ["message", "my_chat_member", "callback_query", "guest_message"];
+export const ALLOWED_UPDATES = ["message", "my_chat_member", "callback_query", "guest_message", "pre_checkout_query", "subscription"]; // [workstream P] Stars: pre_checkout_query + Update.subscription (successful_payment/refunded_payment arrive inside "message")
 
 export function webhookUrl(env) {
   return `${String(env.PUBLIC_URL ?? "").replace(/\/+$/, "")}/api/v1/webhook/${env.WEBHOOK_SECRET}`;
