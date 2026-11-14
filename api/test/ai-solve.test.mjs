@@ -96,7 +96,7 @@ test("worker: solved+verified -> rich yuboriladi, ish done, xarajat yoziladi, ra
   svc.runPipeline = async (img, cap) => {
     gotImg = img;
     assert.equal(cap, "yech");
-    return { status: "solved", message: "# Yechim\n$$x=2$$", verified: true, cost_usd: 0.07, final_answer: "x=2" };
+    return { status: "solved", message: "# Yechim\n$$x=2$$", verified: true, cost_usd: 0.07, final_answer: "x=2", escalated: true, models: { solve: "sonnet", verify: "opus" }, style: "short" };
   };
   await svc.tick();
   await new Promise((r) => setTimeout(r, 50));
@@ -106,6 +106,9 @@ test("worker: solved+verified -> rich yuboriladi, ish done, xarajat yoziladi, ra
   const meta = JSON.parse(j.meta);
   assert.equal(meta.final_answer, "x=2");
   assert.equal(meta.verified, true);
+  assert.equal(meta.escalated, true, "eskalatsiya belgisi QA uchun saqlanadi");
+  assert.deepEqual(meta.models, { solve: "sonnet", verify: "opus" });
+  assert.equal(meta.style, "short");
   assert.equal(meta.caption, "yech", "avvalgi meta saqlanadi");
   assert.deepEqual(sent.map((s) => s.t), ["rich"]);
   assert.equal(sent[0].reply, 7);

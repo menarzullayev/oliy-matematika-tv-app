@@ -17,6 +17,9 @@ export interface PipelineResult {
   verified?: boolean;
   reasons?: string[];
   final_answer?: string;
+  escalated?: boolean;
+  models?: { solve?: string; verify?: string };
+  style?: string;
   cost_usd?: number;
   error?: string;
 }
@@ -232,6 +235,9 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         await this.queue.complete(job.id, cost, {
           verified: res.verified !== false,
           final_answer: String(res.final_answer ?? "").slice(0, 200),
+          escalated: res.escalated === true,
+          models: res.models,
+          style: res.style,
           reasons: (res.reasons ?? []).map((r) => String(r).slice(0, 120)).slice(0, 4),
         });
         return;

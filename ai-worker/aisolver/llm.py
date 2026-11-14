@@ -55,6 +55,9 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         # 32767-character Windows command line and every solve failed with WinError 206 (2026-11-09)
         "--system-prompt-file", "", "--json-schema", json.dumps(schema),
     ]
+    effort = os.environ.get("AISOLVER_EFFORT", "")   # e.g. low | medium | high (token saving; measured in tests/eval_tokens.py)
+    if effort:
+        cmd += ["--effort", effort]
     fd, prompt_file = tempfile.mkstemp(prefix="tgsolver_", suffix=".md")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
