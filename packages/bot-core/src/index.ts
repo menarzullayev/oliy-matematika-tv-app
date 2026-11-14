@@ -42,7 +42,18 @@ export interface SolveRequest {
   fileId?: string;
   /** Rasm izohi yoki matnli masalaning o'zi. */
   caption: string;
+  /** Telegram e'lon qilgan rasm hajmi (bayt), bo'lsa. Abuse guard uchun. */
+  fileSize?: number;
 }
+
+// [workstream A] /til: javob yozuvini tanlash (callback_data "lang:<kod>" onCallback orqali boradi)
+export const LANG_PROMPT = "Tilni tanlang / Тилни танланг / Выберите язык";
+export const LANG_OPTIONS: ReadonlyArray<[string, string]> = [
+  ["uz_latn", "🇺🇿 O'zbekcha (lotin)"],
+  ["uz_cyrl", "🇺🇿 Ўзбекча (кирилл)"],
+  ["ru", "🇷🇺 Русский"],
+];
+// [/workstream A]
 
 export const SOLVE_ERROR_TEXT = "Kechirasiz, hozir masalani qabul qila olmadim. Birozdan keyin qayta urinib ko'ring.";
 export const SOLVE_TEXT_MIN = 3;
@@ -173,6 +184,17 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     await ctx.reply(r.text, { parse_mode: "HTML", reply_markup: kb });
   });
 
+  // [workstream A] /til — til tanlash tugmalari; tanlov "lang:<kod>" callback sifatida onCallback'ga boradi
+  bot.command("til", async (ctx) => {
+    const kb = new InlineKeyboard();
+    LANG_OPTIONS.forEach(([code, label], i) => {
+      if (i > 0) kb.row();
+      kb.text(label, `lang:${code}`);
+    });
+    await ctx.reply(LANG_PROMPT, { reply_markup: kb });
+  });
+  // [/workstream A]
+
   bot.on("my_chat_member", async (ctx) => {
     const u = ctx.myChatMember;
     if (!cfg.onBotBlocked || u.chat.type !== "private") return;
@@ -193,6 +215,7 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     const isAdmin = cfg.adminIds.has(String(ctx.from?.id));
     const msg = ctx.message;
     // Masala rasmi (photo yoki image/* hujjat): oddiy foydalanuvchi uchun yechish; admin uchun faqat "/solve" izohi bilan
+    const imgSize = msg?.photo?.length ? msg.photo[msg.photo.length - 1].file_size : msg?.document?.file_size;
     const imgFileId = msg?.photo?.length
       ? msg.photo[msg.photo.length - 1].file_id
       : msg?.document?.mime_type?.startsWith("image/")
@@ -200,7 +223,7 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         : "";
     const caption = String(msg?.caption ?? "").trim();
     if (imgFileId && cfg.onSolve && ctx.from && !ctx.from.is_bot && (!isAdmin || ADMIN_SOLVE_PREFIX.test(caption))) {
-      await dispatchSolve(ctx, cfg, { kind: "photo", fileId: imgFileId, caption: caption.replace(ADMIN_SOLVE_PREFIX, "").trim() });
+      await dispatchSolve(ctx, cfg, { kind: "photo", fileId: imgFileId, fileSize: imgSize, caption: caption.replace(ADMIN_SOLVE_PREFIX, "").trim() });
       return;
     }
     if (!isAdmin) return;
@@ -265,7 +288,7 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
 async function dispatchSolve(
   ctx: { from?: TgFrom; chat: { id: number }; message?: { message_id: number }; reply: (t: string, o?: object) => Promise<unknown> },
   cfg: HandlerConfig,
-  part: { kind: "photo" | "text"; fileId?: string; caption: string },
+  part: { kind: "photo" | "text"; fileId?: string; fileSize?: number; caption: string },
 ): Promise<void> {
   let reply: string | void;
   try {
