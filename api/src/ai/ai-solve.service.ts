@@ -24,6 +24,10 @@ import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from ".
 import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
 import { withPracticeButton } from "./ai-quiz"; // [workstream G]
 import { AiProService, proPlanOf, type ProTg } from "./ai-pro"; // [workstream P]
+// [workstream F2] feedback + referral + share
+import { applyReaction, handleFeedbackCallback, replaceFeedbackRows, withFeedbackRow, type Markup, type ReactionInput } from "./ai-feedback";
+import { maybeGrantReferralOnFirstSolve, REFERRAL_TEXT } from "./ai-referral";
+// [/workstream F2]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -353,7 +357,14 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         }
         const short = res.style === undefined || res.style === "short";
         const inlineGuest = !!job.meta.guest && !!this.guestHook?.(job.id, text); // [workstream F]
-        if (!inlineGuest) await this.sendRich(chatId, text, replyTo, short ? withPracticeButton(bfKeyboard(job.id), job.id) : undefined); // "Batafsil" under every short solution; [workstream G] + "Mashq" row
+        // [workstream F2] compact 👍/👎/📤 row under EVERY solution (normal private copy: no watermark); the sent message id is kept for reactions
+        let resultMsgId: number | undefined;
+        if (!inlineGuest) {
+          const base = short ? withPracticeButton(bfKeyboard(job.id), job.id) : undefined; // "Batafsil" under every short solution; [workstream G] + "Mashq" row
+          const id = await this.sendRich(chatId, text, replyTo, withFeedbackRow(base, job.id, await this.jobUserId(job), process.env.BOT_USERNAME));
+          if (typeof id === "number" && id > 0) resultMsgId = id;
+        }
+        // [/workstream F2]
         logger.info("ai_job_cost", { jobId: job.id, provider: res.provider, cost_usd: cost });
         await this.queue.complete(job.id, cost, {
           provider: res.provider,
@@ -366,7 +377,9 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
           models: res.models,
           style: res.style,
           reasons: (res.reasons ?? []).map((r) => String(r).slice(0, 120)).slice(0, 4),
+          resultMsgId, // [workstream F2]
         });
+        await this.afterSolveReferral(job.id); // [workstream F2]
         return;
       }
       // aniqlashtirish kerak / yechib bo'lmadi: foydalanuvchi urinishi qaytariladi (failed), xarajat byudjetda qoladi
@@ -533,7 +546,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
-  async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
+  async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number; replyMarkup?: Markup }): Promise<{ toast?: string; edit?: string; markup?: Markup }> {
+    if (cb.data.startsWith("fb:")) return this.handleFeedback(cb); // [workstream F2] 👍/👎 buttons
     if (cb.data.startsWith("lang:")) return this.handleLangCallback(cb); // [workstream A] /til buttons
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     if (cb.data.startsWith("qz:")) return this.quiz.handleCallback(cb); // [workstream G] "Mashq" button
@@ -609,7 +623,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     writeFileSync(dest, buf, { mode: 0o600 });
   }
 
-  private async tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string }> {
+  private async tgCall(method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string; result?: { message_id?: number } }> {
     const token = process.env.BOT_TOKEN!;
     const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
       method: "POST",
@@ -617,7 +631,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     }));
-    return (await r.json()) as { ok: boolean; description?: string };
+    return (await r.json()) as { ok: boolean; description?: string; result?: { message_id?: number } };
   }
 
   /**
@@ -651,7 +665,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Rich (Markdown + formula); rad etilsa oddiy matn (zaxira). */
-  async sendRich(chatId: number, markdown: string, replyTo?: number, markup?: { inline_keyboard: unknown[] }): Promise<void> {
+  async sendRich(chatId: number, markdown: string, replyTo?: number, markup?: { inline_keyboard: unknown[] }): Promise<number | void> {
     const reply = replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {};
     let r = await this.tgCall("sendRichMessage", { chat_id: chatId, rich_message: { markdown }, ...reply, ...(markup ? { reply_markup: markup } : {}) });
     if (!r.ok && markup) {
@@ -662,9 +676,57 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     }
     if (!r.ok) {
       logger.warn("ai_rich_failed", { description: String(r.description ?? "").slice(0, 120) });
-      await this.tgCall("sendMessage", { chat_id: chatId, text: esc(markdown.slice(0, 3900)), parse_mode: "HTML", ...reply, ...(markup ? { reply_markup: markup } : {}) });
+      const f = await this.tgCall("sendMessage", { chat_id: chatId, text: esc(markdown.slice(0, 3900)), parse_mode: "HTML", ...reply, ...(markup ? { reply_markup: markup } : {}) });
+      return f.result?.message_id; // [workstream F2]
+    }
+    return r.result?.message_id; // [workstream F2] the solution message id (reactions are mapped to the job through it)
+  }
+
+  // [workstream F2] feedback / reactions / referral grant
+  /** Owner of a job (the share link carries his id). */
+  private async jobUserId(job: { id: string; userId?: string }): Promise<string | undefined> {
+    if (job.userId) return job.userId;
+    return (await this.prisma.aiJob.findUnique({ where: { id: job.id }, select: { userId: true } }).catch(() => null))?.userId;
+  }
+
+  /** 👍/👎/reason button: owner-only, idempotent; edits only the keyboard (never the solution text). */
+  async handleFeedback(cb: { from: { id: number }; data: string; replyMarkup?: Markup }): Promise<{ toast?: string; markup?: Markup }> {
+    const o = await handleFeedbackCallback(this.prisma, cb.from, cb.data, process.env.BOT_USERNAME);
+    if (!o.rows || !o.jobId) return { toast: o.toast };
+    let base = cb.replyMarkup;
+    if (!base) {
+      // the update carried no keyboard: rebuild the rows of a solution message from the job
+      const job = await this.prisma.aiJob.findUnique({ where: { id: o.jobId }, select: { meta: true } });
+      let meta: BfMeta & { style?: string } = {};
+      try {
+        meta = job?.meta ? JSON.parse(job.meta) : {};
+      } catch {}
+      const short = (meta.style === undefined || meta.style === "short") && meta.bfState !== "done";
+      base = short ? (withPracticeButton(bfKeyboard(o.jobId), o.jobId) as Markup) : undefined;
+    }
+    return { toast: o.toast, markup: replaceFeedbackRows(base, o.rows) };
+  }
+
+  /** Bot API `message_reaction` (bot-core onReaction). Reactions on unknown messages are ignored. */
+  async handleReaction(r: ReactionInput): Promise<string> {
+    return applyReaction(this.prisma, r);
+  }
+
+  /** After a solve finished: first completed solve of a bound referee => +2 bonus attempts to both sides. Never throws. */
+  async afterSolveReferral(jobId: string): Promise<void> {
+    try {
+      const g = await maybeGrantReferralOnFirstSolve(this.prisma, jobId);
+      if (!g.granted) return;
+      await this.tgCall("sendMessage", { chat_id: Number(g.refereeTelegramId), text: REFERRAL_TEXT.refereeGranted(g.refereeAmount) }).catch(() => {});
+      await this.tgCall("sendMessage", {
+        chat_id: Number(g.referrerTelegramId),
+        text: g.referrerAmount > 0 ? REFERRAL_TEXT.referrerGranted(g.referrerAmount) : REFERRAL_TEXT.referrerCapped,
+      }).catch(() => {});
+    } catch (e) {
+      logger.warn("ai_referral_grant_failed", { jobId, message: String((e as Error)?.message ?? e).slice(0, 160) });
     }
   }
+  // [/workstream F2]
 
   /** Oddiy matn: model matni HTML sifatida talqin qilinmasin deb ekranlanadi. */
   async sendText(chatId: number, text: string, replyTo?: number): Promise<void> {

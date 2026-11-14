@@ -112,7 +112,9 @@ test("worker: 'full' uslubda tugma yo'q", { skip }, async () => {
   svc.runPipeline = async () => ({ status: "solved", message: "m", verified: true, cost_usd: 0.05, style: "full" });
   await svc.tick();
   await new Promise((r) => setTimeout(r, 60));
-  assert.equal(sent[0].markup, undefined);
+  // [workstream F2] no Batafsil/Mashq for "full", but the 👍/👎/📤 row is always there
+  assert.equal(sent[0].markup.inline_keyboard.length, 1);
+  assert.ok(!sent[0].markup.inline_keyboard.flat().some((b) => String(b.callback_data ?? "").startsWith("bf:")));
 });
 
 test("tugma: yangi xabar yuboriladi, kvota SARFLANMAYDI, ish yaratilmaydi, xarajat asl ishga qo'shiladi, tugma olib tashlanadi", { skip }, async () => {

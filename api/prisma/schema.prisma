@@ -1180,3 +1180,58 @@ model AiPayment {
   @@index([userId, createdAt])
   @@map("ai_payments")
 }
+
+// [workstream F] Quality feedback on a solution (thumbs button or message reaction). One row per (job, user); idempotent.
+// A thumbs-down with reason "wrong" files an Opus re-check request (recheck_status), executed by scripts/ai-recheck.mjs.
+// No relations/FKs on purpose (see the migration): plain indexed columns.
+model AiFeedback {
+  id             String    @id @default(uuid())
+  jobId          String    @map("job_id")
+  userId         String    @map("user_id")
+  rating         String // up | down
+  reason         String? // wrong | confusing | format | other (down only)
+  source         String    @default("button") // button | reaction
+  recheckStatus  String?   @map("recheck_status") // requested | running | done | failed
+  recheckVerdict String?   @map("recheck_verdict") // correct | incorrect | unsure
+  recheckNote    String?   @map("recheck_note")
+  recheckCostUsd Float     @default(0) @map("recheck_cost_usd")
+  recheckAt      DateTime? @map("recheck_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([jobId, userId])
+  @@index([createdAt])
+  @@index([recheckStatus])
+  @@map("ai_feedback")
+}
+
+// [workstream F] Referral bind for the AI bot (`/start ref_<userId>`). A referee is bound once (referee_id and
+// referee_telegram_id unique); granted_at is set by a compare-and-set on the referee's first completed solve.
+// (Separate from `referrals`, which is the Mini App premium-days referral.)
+model AiReferral {
+  id                String    @id @default(uuid())
+  referrerId        String    @map("referrer_id")
+  refereeId         String    @unique @map("referee_id")
+  refereeTelegramId String    @unique @map("referee_telegram_id")
+  boundAt           DateTime  @default(now()) @map("bound_at")
+  grantedAt         DateTime? @map("granted_at")
+
+  @@index([referrerId, boundAt])
+  @@map("ai_referrals")
+}
+
+// [workstream F] Extra solve attempts (referral rewards) with expiry. `remaining` is decremented by consumeBonus().
+model AiBonusAttempt {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  source     String // referral_referrer | referral_referee
+  referralId String?  @map("referral_id")
+  amount     Int
+  remaining  Int
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([referralId, source])
+  @@index([userId, expiresAt])
+  @@map("ai_bonus_attempts")
+}

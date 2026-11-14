@@ -84,7 +84,7 @@ test("tez natija: qisqa yechim guest javobida + 'Batafsil / Daftar -> botda' tug
   await guest.idle();
   assert.equal(answers().length, 1);
   assert.equal(art(answers()[0]).type, "article");
-  assert.equal(text(answers()[0]), "<b>Javob:</b> x=±2", "xom <b> tegi olib tashlanadi");
+  assert.equal(text(answers()[0]), "<b>Javob:</b> x=±2\n\n🤖 @tbot", "xom <b> tegi olib tashlanadi; ulashilgan nusxada watermark [workstream F2]");
   assert.equal(button(answers()[0]).url, `https://t.me/tbot?start=g_${job.id}`);
   assert.equal(button(answers()[0]).text, GUEST_TEXT.moreBtn.uz_latn);
   assert.equal(guest.notifyDone(job.id, "again"), false, "ikkinchi marta javob berilmaydi");

@@ -16,4 +16,5 @@ export function ensureAiSchema(raw) {
   if (!tables.has("practice_questions")) raw.exec(mig("20261115130000_practice_questions")); // [workstream G]
   if (!tables.has("daily_posts")) raw.exec(mig("20261115140000_daily_posts")); // [workstream K]
   if (!tables.has("ai_subscriptions")) raw.exec(mig("20261115140000_ai_pro_stars")); // [workstream P] Pro/Stars: ai_subscriptions, ai_payments, ai_jobs.priority
+  if (!tables.has("ai_feedback")) raw.exec(mig("20261116090000_ai_feedback_referral")); // [workstream F2] feedback + referral + bonus
 }
