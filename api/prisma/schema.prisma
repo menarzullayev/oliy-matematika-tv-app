@@ -26,6 +26,7 @@ model User {
   bonusFreezes  Int       @default(0) @map("bonus_freezes") // [№23] 7-kunlik quest seriyasi mukofoti
   // ── Telegramdan olinadigan profil/voronka maydonlari (DATA_CAPTURE_DECISIONS.md) ──
   lastName       String?   @map("last_name")
+  replyLang      String?   @map("reply_lang") // AI bot reply script: uz_latn | uz_cyrl | ru (detected from first message, /til)
   tgLanguage     String?   @map("tg_language") // Telegram ilovasi tili (language_code); UI tili `language` dan alohida
   firstStartParam String?  @map("first_start_param") // birinchi kirish manbasi (ref_…, tests, …)
   lastStartParam String?   @map("last_start_param")

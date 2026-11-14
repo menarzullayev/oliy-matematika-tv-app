@@ -10,6 +10,13 @@ import { profileFields } from "../auth/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
 import { buildProviderEnv, maskSecrets, normalizeProvider, ProviderHealth, type AiProvider } from "./ai-provider";
 import { BF_MAX_SOLUTION_CHARS, BF_MAX_TRIES_PER_JOB, BF_RUNNING_STALE_MS, BF_TTL_MS, BF_MAX_STATEMENT_CHARS, BF_TEXT, bfKeyboard, decideBatafsil, parseBfData, type BfMeta, type ExpandResult } from "./ai-batafsil";
+// [workstream A] guard + router + reply language
+import { AiGuard, guardOptionsFromEnv, MAX_IMAGE_BYTES as GUARD_MAX_IMAGE_BYTES } from "./ai-guard";
+import { isReplyLang } from "./ai-lang";
+import { langChangedReply } from "./ai-replies";
+import { runPreflight } from "./ai-preflight";
+import type { ClassifyFn } from "./ai-router";
+// [/workstream A]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
 export interface PipelineResult {
@@ -28,7 +35,7 @@ export interface PipelineResult {
   error?: string;
 }
 
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_BYTES = GUARD_MAX_IMAGE_BYTES; // 10 MB (decision 13/13)
 const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 10 * 60_000; // bitta ishning umumiy chegarasi (yechish + tekshirish + eskalatsiya)
 const IMAGE_WAIT_MS = 2 * 60_000;
@@ -52,7 +59,7 @@ const REPLY = {
   disabled: "Bu xizmat hali yoqilmagan. Tez orada ishga tushadi.",
   daily: "Bugungi bepul limit tugadi. Ertaga qayta urinib ko'ring.",
   budget: "Xizmat vaqtincha to'xtatilgan. Keyinroq urinib ko'ring.",
-  tooBig: "Rasm juda katta (8 MB dan oshmasin). Kichikroq rasm yuboring.",
+  tooBig: "Rasm juda katta (10 MB dan oshmasin). Kichikroq rasm yuboring.",
   failed: "Kechirasiz, bu safar yechim chiqmadi. Bepul urinishingiz qaytarildi, qayta yuboring.",
 };
 
@@ -113,6 +120,11 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   private readonly maxConcurrent = Math.max(1, Number(process.env.AI_MAX_CONCURRENT ?? 2));
   readonly dir = process.env.AI_STORAGE_DIR || resolve(__dirname, "../../storage/ai");
   readonly workerDir = process.env.AI_WORKER_DIR || resolve(__dirname, "../../../ai-worker");
+  // [workstream A]
+  readonly guard = new AiGuard(guardOptionsFromEnv());
+  /** Haiku router seam (python entry aisolver/router.py). null => deterministic heuristic only. */
+  classifier: ClassifyFn | null = null;
+  // [/workstream A]
 
   constructor(
     private readonly prisma: PrismaService,
@@ -151,12 +163,22 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       update: {},
     });
     if (user.isBlocked) return REPLY.disabled;
+    // [workstream A] guard -> reply language -> intent router; non-task messages never reach the quota
+    const pre = await runPreflight(
+      { prisma: this.prisma, guard: this.guard, classifier: this.classifier, modelAllowed: (await this.queue.config()).enabled },
+      user,
+      req,
+    );
+    if (pre.done) return pre.reply;
+    // [/workstream A]
     const caption = req.caption.slice(0, MAX_TEXT);
     const q = await this.queue.enqueue(user.id, "image_solve", {
       kind: req.kind,
       chatId: req.chatId,
       messageId: req.messageId,
       caption,
+      intent: pre.intent, // [workstream A] stored per job
+      router: pre.source,
     });
     if (!q.ok) return q.reason === "daily_limit" ? REPLY.daily : q.reason === "budget" ? REPLY.budget : REPLY.disabled;
     if (req.kind === "photo" && req.fileId) {
@@ -405,6 +427,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
   async handleCallback(cb: { from: { id: number }; data: string; chatId?: number; messageId?: number }): Promise<{ toast?: string; edit?: string }> {
+    if (cb.data.startsWith("lang:")) return this.handleLangCallback(cb); // [workstream A] /til buttons
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
     if (!m) return { toast: "Noma'lum tugma" };
@@ -432,6 +455,16 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (r.count !== 1) return { toast: "Allaqachon tanlangan" };
     const what = picked ? `<b>${picked.n}</b>-masala` : "hamma masalalar";
     return { toast: "Qabul qilindi", edit: `✅ Tanlandi: ${what}. Yechilmoqda…` };
+  }
+
+  /** [workstream A] /til tugmasi: javob yozuvini saqlaydi. Faqat ma'lum qiymatlar qabul qilinadi. */
+  async handleLangCallback(cb: { from: { id: number }; data: string }): Promise<{ toast?: string; edit?: string }> {
+    const code = cb.data.slice("lang:".length);
+    if (!isReplyLang(code)) return { toast: "Noma'lum til" };
+    const r = await this.prisma.user.updateMany({ where: { telegramId: String(cb.from.id) }, data: { replyLang: code } });
+    if (r.count !== 1) return { toast: "Avval /start bosing" };
+    const text = langChangedReply(code);
+    return { toast: text, edit: text };
   }
 
   /** Tanlov muddati o'tgan ishlar yopiladi (urinish qaytadi, rasm o'chiriladi). */

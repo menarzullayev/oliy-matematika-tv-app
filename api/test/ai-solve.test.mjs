@@ -25,6 +25,8 @@ before(async () => {
   const raw = new DatabaseSync(db);
   const tables = new Set(raw.prepare("select name from sqlite_master where type='table'").all().map((r) => r.name));
   ensureAiSchema(raw);
+  const userCols = new Set(raw.prepare("select name from pragma_table_info('users')").all().map((r) => r.name));
+  if (!userCols.has("reply_lang")) raw.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261115120000_user_reply_lang", "migration.sql"), "utf8"));
   raw.close();
   prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
   queue = new AiQueueService(prisma);
@@ -43,6 +45,7 @@ const fresh = async (cfg = {}) => {
   await prisma.aiConfig.deleteMany({});
   await prisma.aiConfig.create({ data: { enabled: true, ...cfg } });
   sent = [];
+  svc.guard.reset();
   svc.sendRich = async (chat, md, reply) => sent.push({ t: "rich", chat, md, reply });
   svc.sendText = async (chat, txt, reply) => sent.push({ t: "text", chat, txt, reply });
   svc.sendDraft = async () => {};
@@ -63,8 +66,14 @@ test("matnli masala: qabul, foydalanuvchi yaratiladi, 3 bepul keyin limit xabari
   assert.match(r1, /Qabul qilindi/);
   assert.match(r1, /<b>2<\/b>/, "2 ta qoldi");
   assert.ok(await prisma.user.findUnique({ where: { telegramId: "920002" } }));
+  const finish = () => prisma.aiJob.updateMany({ where: { status: "queued" }, data: { status: "done" } }); // 1 faol ish qoidasi (guard)
+  await finish();
   await svc.handleRequest(req(920002));
+  await finish();
   await svc.handleRequest(req(920002));
+  await finish();
+  await svc.handleRequest(req(920002));
+  await finish();
   assert.match(await svc.handleRequest(req(920002)), /limit tugadi/);
   assert.equal(await prisma.aiJob.count(), 3);
 });
@@ -329,6 +338,8 @@ test("tanlov: 'Hammasini yechish' -> qo'shimcha cheklov yo'q; 'Bekor' -> failed,
   withImage();
   svc.runScan = async () => ({ status: "scan", problems: twoProblems, cost_usd: 0.03 });
   await svc.handleRequest(photoReq(920042));
+  await svc.tick();
+  await new Promise((r) => setTimeout(r, 60)); // 1 faol ish qoidasi: birinchisi "awaiting" bo'lgach ikkinchisi qabul qilinadi
   await svc.handleRequest(photoReq(920042));
   await svc.tick();
   await new Promise((r) => setTimeout(r, 60));

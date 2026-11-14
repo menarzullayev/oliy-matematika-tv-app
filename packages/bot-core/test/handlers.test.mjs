@@ -226,3 +226,31 @@ test("onCallback: tugma bosilganda hook chaqiriladi, toast va tahrir yuboriladi;
   await c.bot.handleUpdate(cbq("x"));
   assert.equal(c.calls.length, 0, "onCallback berilmagan — jim");
 });
+
+// ───────── /til va rasm hajmi (workstream A) ─────────
+test("/til: 3 tilli tanlov tugmalari, callback_data 'lang:<kod>'; /til matn masala bo'lib ketmaydi", async () => {
+  const seen = [];
+  const { bot, calls } = makeSolve(async (r) => { seen.push(r); });
+  await bot.handleUpdate(upd({ text: "/til", entities: [{ type: "bot_command", offset: 0, length: 4 }] }));
+  assert.equal(seen.length, 0);
+  const rows = calls[0].payload.reply_markup.inline_keyboard;
+  assert.deepEqual(rows.map((r) => r[0].callback_data), ["lang:uz_latn", "lang:uz_cyrl", "lang:ru"]);
+});
+
+test("lang: callback onCallback'ga o'tadi (til saqlash API tomonida)", async () => {
+  const seen = [];
+  const bot = new Bot("123456:TESTTOKENTESTTOKENTESTTOKENTESTTOKEN", { botInfo: INFO });
+  bot.api.config.use(async () => ({ ok: true, result: true }));
+  registerHandlers(bot, { webAppUrl: WEB, adminIds: new Set(), onCallback: async (cb) => { seen.push(cb.data); return { toast: "ok" }; } });
+  await bot.handleUpdate({ update_id: 3, callback_query: { id: "1", from: { id: 5, is_bot: false, first_name: "u" }, chat_instance: "c", data: "lang:ru", message: { message_id: 9, date: 1, chat: { id: 5, type: "private" } } } });
+  assert.deepEqual(seen, ["lang:ru"]);
+});
+
+test("onSolve: rasm hajmi (file_size) fileSize sifatida uzatiladi; yo'q bo'lsa undefined", async () => {
+  const seen = [];
+  const { bot } = makeSolve(async (r) => { seen.push(r.fileSize); });
+  await bot.handleUpdate(upd({ photo: [{ file_id: "S", file_unique_id: "a", width: 1, height: 1, file_size: 10 }, { file_id: "BIG", file_unique_id: "b", width: 9, height: 9, file_size: 12345 }] }));
+  await bot.handleUpdate(photo(""));
+  await bot.handleUpdate(upd({ document: { file_id: "D", file_unique_id: "d", mime_type: "image/png", file_size: 777 } }));
+  assert.deepEqual(seen, [12345, undefined, 777]);
+});
