@@ -34,3 +34,21 @@ test("standart: o'chiq (fail-closed); enable/disable; set chegaralari", () => {
     rmSync(d, { recursive: true, force: true });
   }
 });
+
+test("show: oylik xarajat va ishlar soni (millisekund sanalar); o'tgan oy hisobga kirmaydi", () => {
+  const { d, p } = mk();
+  try {
+    const db = new DatabaseSync(p);
+    db.exec("INSERT INTO users(id) VALUES ('u1')");
+    const ins = db.prepare("INSERT INTO ai_jobs (id, user_id, kind, status, cost_usd, created_at) VALUES (?, 'u1', 'image_solve', 'done', ?, ?)");
+    ins.run("a", 0.05, Date.now());
+    ins.run("b", 0.1, Date.now() - 1000);
+    ins.run("old", 9, Date.now() - 62 * 86400000); // ikki oy oldin
+    db.close();
+    const r = run(["show"], p);
+    assert.equal(r.monthJobs, 2);
+    assert.equal(r.monthSpentUsd, 0.15);
+  } finally {
+    rmSync(d, { recursive: true, force: true });
+  }
+});

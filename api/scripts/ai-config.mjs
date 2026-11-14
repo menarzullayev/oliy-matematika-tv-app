@@ -27,8 +27,10 @@ export function run(argv, dbPath) {
       throw new Error("buyruq: show | enable | disable | set <kalit> <qiymat>");
     }
     const r = db.prepare("SELECT enabled, daily_free_limit, monthly_budget_usd, est_cost_usd, budget_alert_month FROM ai_config WHERE id='singleton'").get();
-    const m = new Date().toISOString().slice(0, 7);
-    const spent = db.prepare("SELECT COALESCE(SUM(cost_usd),0) s, COUNT(*) n FROM ai_jobs WHERE created_at >= ?").get(`${m}-01`);
+    // Prisma SQLite'da DateTime millisekund (butun son) sifatida saqlanadi; oy Toshkent vaqti (UTC+5) bo'yicha
+    const local = new Date(Date.now() + 5 * 3_600_000);
+    const monthStartMs = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - 5 * 3_600_000;
+    const spent = db.prepare("SELECT COALESCE(SUM(cost_usd),0) s, COUNT(*) n FROM ai_jobs WHERE created_at >= ?").get(monthStartMs);
     return { enabled: !!r.enabled, dailyFreeLimit: r.daily_free_limit, monthlyBudgetUsd: r.monthly_budget_usd, estCostUsd: r.est_cost_usd, budgetAlertMonth: r.budget_alert_month, monthSpentUsd: Number(spent.s.toFixed(4)), monthJobs: spent.n };
   } finally {
     db.close();
