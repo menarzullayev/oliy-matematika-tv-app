@@ -1064,6 +1064,7 @@ model AiConfig {
   monthlyBudgetUsd Float    @default(50) @map("monthly_budget_usd") // oylik qattiq chegara
   estCostUsd       Float    @default(0.25) @map("est_cost_usd") // bitta ish uchun taxminiy (zaxira) xarajat
   budgetAlertMonth String?  @map("budget_alert_month") // "YYYY-MM": shu oy uchun admin ogohlantirilgan
+  provider         String   @default("subscription") // subscription (Claude obunasi, asosiy) | api (ANTHROPIC_API_KEY); faqat admin almashtiradi
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   @@map("ai_config")
