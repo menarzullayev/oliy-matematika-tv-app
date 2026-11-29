@@ -3,3 +3,10 @@ packages:
   - "api"
   - "bot"
   - "webapp"
+autoInstallPeers: true
+strictPeerDependencies: false
+# pnpm 11+: build skripti faqat shu ro'yxatdagilarga ruxsat etiladi
+allowBuilds:
+  '@prisma/engines': true
+  better-sqlite3: true
+  prisma: true
