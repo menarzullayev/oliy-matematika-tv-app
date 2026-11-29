@@ -7,6 +7,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService, parseEnvFile, shouldWarm } from "../dist/ai/ai-solve.service.js";
 import { SEED_DB } from "./_harness.mjs";
@@ -28,7 +29,7 @@ before(async () => {
   const userCols = new Set(raw.prepare("select name from pragma_table_info('users')").all().map((r) => r.name));
   if (!userCols.has("reply_lang")) raw.exec(readFileSync(join(here, "..", "prisma", "migrations", "20261115120000_user_reply_lang", "migration.sql"), "utf8"));
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   queue = new AiQueueService(prisma);
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, queue);

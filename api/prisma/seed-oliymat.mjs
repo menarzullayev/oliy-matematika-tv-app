@@ -8,11 +8,12 @@
  */
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "./client-options.cjs";
 import { buildImport } from "../scripts/milliy-mock-parser.mjs";
 
 const SRC = process.argv[2] || "C:/Users/nsn/milliy-mock/fanlar/01-matematika";
 const TEST_TITLE = "Matematika — Milliy sertifikat mock (35 savol)";
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaOptions());
 
 async function main() {
   const imp = buildImport(readFileSync(`${SRC}/savollar.md`, "utf-8"), readFileSync(`${SRC}/yechimlar.md`, "utf-8"));

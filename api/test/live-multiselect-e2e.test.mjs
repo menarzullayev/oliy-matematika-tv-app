@@ -7,11 +7,12 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { createRequire } from "node:module";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { startApi, login, prerequisitesMissing, sleep, apiDir } from "./_harness.mjs";
 
-const clientPath = join(apiDir, "..", "node_modules", ".pnpm", "socket.io-client@4.8.3", "node_modules", "socket.io-client");
+// Resolved the way the webapp resolves it. A missing client must fail the test: a hard-coded pnpm folder name
+// made it skip silently after a version bump.
+const clientRequire = createRequire(join(apiDir, "..", "webapp", "package.json"));
 
 function connect(io, BASE, token) {
   const origin = BASE.replace(/\/api\/v1$/, "");
@@ -32,11 +33,11 @@ function connect(io, BASE, token) {
 
 test("Live multi_select: atomik to'plam, to'liq mos = ball, qisman = 0, idempotent", async (t) => {
   const missing = prerequisitesMissing();
-  if (missing || !existsSync(clientPath)) {
-    t.skip(`${missing ?? "socket.io-client topilmadi"} — o'tkazib yuborildi`);
+  if (missing) {
+    t.skip(`${missing} — o'tkazib yuborildi`);
     return;
   }
-  const { io } = createRequire(import.meta.url)(clientPath);
+  const { io } = clientRequire("socket.io-client");
   const api = await startApi({ portBase: 9600, tag: "livemulti" });
   const { BASE, prisma } = api;
   let c1;

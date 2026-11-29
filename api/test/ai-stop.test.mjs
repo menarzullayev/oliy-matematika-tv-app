@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 import { StopRegistry, AckTracker, guardHost, stopJob, draftIdOf, parseStopData, stopData, stopKeyboard, draftCanStop, STOP_TEXT } from "../dist/ai/ai-stop.js";
@@ -114,7 +115,7 @@ before(async () => {
   const raw = new DatabaseSync(db);
   ensureAiSchema(raw);
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   queue = new AiQueueService(prisma);
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, queue);

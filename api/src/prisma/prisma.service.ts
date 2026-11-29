@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../../prisma/client-options.cjs";
 
 /**
  * Soft-delete siyosati [ADR-0014, MP-005]:
@@ -15,6 +16,10 @@ import { PrismaClient } from "@prisma/client";
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit {
+  constructor() {
+    super(prismaOptions());
+  }
+
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }

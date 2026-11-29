@@ -7,6 +7,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
@@ -25,7 +26,7 @@ before(async () => {
   const tables = new Set(raw.prepare("select name from sqlite_master where type='table'").all().map((r) => r.name));
   ensureAiSchema(raw);
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   svc = new AiQueueService(prisma);
   const mk = (tg) => prisma.user.create({ data: { telegramId: tg, fullName: "T " + tg } });
   uid = (await mk("910001")).id;

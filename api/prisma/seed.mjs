@@ -9,13 +9,14 @@
 // Prisma SQLite yo'lini schema joyidan (api/prisma/) hisoblaydi -> jonli DB.
 
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "./client-options.cjs";
 import { randomUUID } from "crypto";
 import { writeFileSync, mkdirSync } from "fs";
 import { deflateSync } from "node:zlib";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaOptions());
 
 // [A2] Material fayllari REAL bo'lsin (soxta placeholder emas): seed haqiqiy,
 // ochiladigan PDF yozadi. STORAGE_ROOT LocalStorageProvider bilan bir xil hisoblanadi

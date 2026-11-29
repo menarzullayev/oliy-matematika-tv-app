@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 import { SEED_DB } from "./_harness.mjs";
@@ -22,7 +23,7 @@ before(async () => {
   const raw = new DatabaseSync(db);
   ensureAiSchema(raw);
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.split("\\").join("/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.split("\\").join("/")));
   queue = new AiQueueService(prisma);
   new AiSolveService(prisma, queue); // constructor wires queue.bonus
   await prisma.aiConfig.upsert({ where: { id: "singleton" }, create: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 }, update: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 } });

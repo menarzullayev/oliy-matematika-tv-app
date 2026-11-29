@@ -126,7 +126,8 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
   }
 
   const { PrismaClient } = require("@prisma/client");
-  const prisma = new PrismaClient({ datasources: { db: { url: `file:${tmpDb}` } } });
+  const { prismaOptions } = require("../prisma/client-options.cjs");
+  const prisma = new PrismaClient(prismaOptions(`file:${tmpDb}`));
 
   return {
     BASE: `http://127.0.0.1:${port}/api/v1`,

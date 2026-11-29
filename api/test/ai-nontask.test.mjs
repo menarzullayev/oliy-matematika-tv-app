@@ -7,6 +7,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 import { SEED_DB } from "./_harness.mjs";
@@ -24,7 +25,7 @@ before(async () => {
   const raw = new DatabaseSync(db);
   ensureAiSchema(raw);
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, new AiQueueService(prisma));
 });

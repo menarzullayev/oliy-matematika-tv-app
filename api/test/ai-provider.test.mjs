@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Reflector } from "@nestjs/core";
 import { PrismaClient } from "@prisma/client";
+import { prismaOptions } from "../prisma/client-options.cjs";
 import { buildProviderEnv, isProvider, maskSecrets, normalizeProvider, ProviderHealth } from "../dist/ai/ai-provider.js";
 import { AiConfigController, AiConfigService } from "../dist/ai/ai-config.service.js";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
@@ -86,7 +87,7 @@ before(async () => {
   const raw = new DatabaseSync(db);
   ensureAiSchema(raw);
   raw.close();
-  prisma = new PrismaClient({ datasources: { db: { url: "file:" + db.replace(/\\/g, "/") } } });
+  prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   queue = new AiQueueService(prisma);
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   cfgSvc = new AiConfigService(prisma);

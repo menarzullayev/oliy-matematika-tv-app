@@ -1,6 +1,7 @@
 // Demo test seed (M1) — bitta bepul demo test, 2 savol, uz tarjima.
 const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
+const { prismaOptions } = require("./client-options.cjs");
+const prisma = new PrismaClient(prismaOptions());
 
 async function main() {
   const existing = await prisma.test.count();

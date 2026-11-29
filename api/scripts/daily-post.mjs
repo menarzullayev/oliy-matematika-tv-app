@@ -65,11 +65,12 @@ async function main() {
   const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "ai");
   const load = (f) => import(pathToFileURL(join(dist, f)).href);
   const { PrismaClient } = await import("@prisma/client");
+  const { prismaOptions } = await import("../prisma/client-options.cjs");
   const { AiQueueService } = await load("ai-queue.service.js");
   const { AiSolveService } = await load("ai-solve.service.js");
   const { AiDailyService } = await load("ai-daily.service.js");
   const { tashkentDate } = await load("ai-daily.js");
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient(prismaOptions());
   try {
     const queue = new AiQueueService(prisma);
     const svc = new AiDailyService(prisma, queue, new AiSolveService(prisma, queue)); // timers are not started (no onModuleInit)
