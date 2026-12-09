@@ -209,3 +209,31 @@ test("forbidden: courses application imports the paywall of another feature", ()
     ),
   ).toHaveLength(1);
 });
+
+// L2-2 (rasch, certificates): storage and PDF/QR packages are allowed only where the adapters are.
+const CERT_INF = "api/src/certificates/infrastructure/x.ts";
+const CERT_APP = "api/src/certificates/application/x.ts";
+const CERT_PRES = "api/src/certificates/presentation/x.ts";
+const CERT_MOD = "api/src/certificates/certificates.module.ts";
+test("allowed: certificate infrastructure imports the storage provider, pdfkit and qrcode", () => {
+  const code = [
+    `import { STORAGE_PROVIDER } from "../../storage/storage.provider";`,
+    `import PDFDocument from "pdfkit";`,
+    `import { toBuffer } from "qrcode";`,
+  ].join("\n");
+  expect(reported(code, CERT_INF)).toEqual([]);
+});
+test("allowed: the certificate module binds the storage provider", () => {
+  expect(
+    reported(`import { LocalStorageProvider } from "../storage/local-storage.provider";`, CERT_MOD),
+  ).toEqual([]);
+});
+test("forbidden: certificate application imports the storage provider", () => {
+  expect(
+    reported(`import { STORAGE_PROVIDER } from "../../storage/storage.provider";`, CERT_APP),
+  ).toHaveLength(1);
+});
+test("forbidden: certificate application and presentation import pdfkit or qrcode", () => {
+  expect(reported(`import PDFDocument from "pdfkit";`, CERT_APP)).toHaveLength(1);
+  expect(reported(`import { toBuffer } from "qrcode";`, CERT_PRES)).toHaveLength(1);
+});

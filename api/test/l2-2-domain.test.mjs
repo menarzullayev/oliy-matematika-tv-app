@@ -3,7 +3,7 @@
  * C1 imports the current paths; the move commit repoints them to domain/ (same assertions).
  */
 import { expect, test } from "vitest";
-import { generateCode, isValidCodeFormat, verifyUrl } from "../src/certificates/code.ts";
+import { generateCode, isValidCodeFormat, verifyUrl } from "../src/certificates/domain/code.ts";
 
 test("certificates: generateCode gives MP- plus 8 allowed characters, deterministic for a fixed rng", () => {
   expect(generateCode(() => 0)).toBe("MP-22222222");

@@ -8,7 +8,7 @@ import {
   gradeFor,
   scoreAttempt,
   DEFAULT_BANDS,
-} from "../dist/rasch/rasch.js";
+} from "../dist/rasch/domain/rasch.js";
 
 const items = [
   { id: "e1", difficulty: -2 },

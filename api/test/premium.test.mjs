@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { isValidCodeFormat, generateCode, verifyUrl } from "../dist/certificates/code.js";
+import { isValidCodeFormat, generateCode, verifyUrl } from "../dist/certificates/domain/code.js";
 import { computeExpiry, isSubscriptionActive, TIER_DAYS } from "../dist/payment/subscription.js";
 import { extendByDays } from "../dist/shared/domain/subscription.js";
 import { canAccessTier, tierCatalog } from "../dist/payment/tiers.js";
