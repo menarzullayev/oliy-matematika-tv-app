@@ -74,9 +74,7 @@ export function computeScoreFromStats(stats: StatMap): number {
  * Chegara topilmasa null qaytaradi.
  */
 export function computeRank(score: number, ranks: RankDef[]): RankDef | null {
-  const eligible = ranks
-    .filter((r) => score >= r.min)
-    .sort((a, b) => b.min - a.min);
+  const eligible = ranks.filter((r) => score >= r.min).sort((a, b) => b.min - a.min);
   return eligible[0] ?? null;
 }
 

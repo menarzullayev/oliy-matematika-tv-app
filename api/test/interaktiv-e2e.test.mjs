@@ -52,7 +52,9 @@ test("Interaktiv: duel idempotentlik, opponentId rad, sim finish guard, session 
     const duelId = d1.duelId;
     const q0 = d1.questions[0];
     // Server savol variantlarини beradi (is_correct oshkor emas) — DB'dan to'g'risini olamiz
-    const correct = await prisma.option.findFirst({ where: { questionId: q0.id, isCorrect: true, isDeleted: false } });
+    const correct = await prisma.option.findFirst({
+      where: { questionId: q0.id, isCorrect: true, isDeleted: false },
+    });
     assert.ok(correct, "to'g'ri variant topilmadi");
 
     const a1 = await post(`/duels/${duelId}/answer`, { questionId: q0.id, optionId: correct.id });
@@ -64,13 +66,23 @@ test("Interaktiv: duel idempotentlik, opponentId rad, sim finish guard, session 
     // AYNI savolga QAYTA javob (reconnect/2-tab taqlidi) — ball QAYTA ballanmasin
     const a2 = await post(`/duels/${duelId}/answer`, { questionId: q0.id, optionId: correct.id });
     assert.equal(a2.status, 201);
-    assert.equal(a2.body.data.score, score1, `Y1 REGRESSIYA: qayta javob ballni oshirdi (${score1}→${a2.body.data.score})`);
+    assert.equal(
+      a2.body.data.score,
+      score1,
+      `Y1 REGRESSIYA: qayta javob ballni oshirdi (${score1}→${a2.body.data.score})`,
+    );
 
     // Boshqa variant bilan ham qayta urinish — baribir o'zgarmasin (idempotent)
-    const wrong = await prisma.option.findFirst({ where: { questionId: q0.id, isCorrect: false, isDeleted: false } });
+    const wrong = await prisma.option.findFirst({
+      where: { questionId: q0.id, isCorrect: false, isDeleted: false },
+    });
     if (wrong) {
       const a3 = await post(`/duels/${duelId}/answer`, { questionId: q0.id, optionId: wrong.id });
-      assert.equal(a3.body.data.score, score1, "Y1 REGRESSIYA: boshqa variant bilan qayta-javob ballni o'zgartirdi");
+      assert.equal(
+        a3.body.data.score,
+        score1,
+        "Y1 REGRESSIYA: boshqa variant bilan qayta-javob ballni o'zgartirdi",
+      );
     }
 
     // DB: bitta (duel,user,savol) — bitta DuelAnswer
@@ -92,7 +104,11 @@ test("Interaktiv: duel idempotentlik, opponentId rad, sim finish guard, session 
           await new Promise((r) => setTimeout(r, 20));
           await post(`/simulator-attempts/${attemptId}/finish`, {});
           const rec2 = await prisma.simulatorAttempt.findUnique({ where: { id: attemptId } });
-          assert.equal(rec2.finishedAt?.getTime(), finishedAt1, "O3 REGRESSIYA: qayta finish finishedAt'ni o'zgartirdi");
+          assert.equal(
+            rec2.finishedAt?.getTime(),
+            finishedAt1,
+            "O3 REGRESSIYA: qayta finish finishedAt'ni o'zgartirdi",
+          );
         }
       }
     }
@@ -100,12 +116,18 @@ test("Interaktiv: duel idempotentlik, opponentId rad, sim finish guard, session 
     // ─────────── Y3: session_end oddiy userga yopiq ───────────
     // endSession admin talab qiladi — oddiy user socketsiz REST yo'li yo'q, lekin
     // service darajasida tekshiramiz: mavjud active session bo'lsa oddiy user 403.
-    const anySession = await prisma.liveSession.findFirst({ where: { status: { not: "finished" } } });
+    const anySession = await prisma.liveSession.findFirst({
+      where: { status: { not: "finished" } },
+    });
     if (anySession) {
       // to'g'ridan-to'g'ri REST endpoint yo'q (socket orqali); DB holatini tekshiramiz —
       // oddiy user roli 'user' ekanini tasdiqlaymiz (endSession service uni rad etadi).
       const me = await prisma.user.findFirst({ where: { telegramId: 999000401 } });
-      assert.notEqual(me.role, "admin", "test useri admin bo'lmasligi kerak (Y3 gate sinovi uchun)");
+      assert.notEqual(
+        me.role,
+        "admin",
+        "test useri admin bo'lmasligi kerak (Y3 gate sinovi uchun)",
+      );
     }
   } finally {
     await api.stop();

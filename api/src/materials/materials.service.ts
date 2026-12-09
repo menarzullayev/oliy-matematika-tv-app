@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Writable } from "stream";
 import { PrismaService } from "../prisma/prisma.service";
 import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
@@ -121,9 +116,7 @@ export class MaterialsService {
       where: {
         id,
         isDeleted: false,
-        ...(seeInactive
-          ? {}
-          : { isActive: true, module: { isDeleted: false, isActive: true } }),
+        ...(seeInactive ? {} : { isActive: true, module: { isDeleted: false, isActive: true } }),
       },
       include: {
         translations: true,
@@ -156,8 +149,7 @@ export class MaterialsService {
         // [A2] Fizik yozilmagan (http: storageKey bo'sh; telegram: file_id bo'sh) → halol "hali yo'q".
         const available = isTelegram ? !!f.telegramFileId : !!f.storageKey;
         // Per-fayl kirish: gate="channel" → admin/premium/kanal-a'zosi; aks holda modul tier.
-        const fileAccess =
-          f.gate === "channel" ? isAdmin || user.isPremium || isMember : hasAccess;
+        const fileAccess = f.gate === "channel" ? isAdmin || user.isPremium || isMember : hasAccess;
         return {
           id: f.id,
           name: tr(f.translations, lang)?.name ?? "",
@@ -194,12 +186,17 @@ export class MaterialsService {
     });
     const token = process.env.BOT_TOKEN;
     if (!user?.telegramId || !token) throw new ForbiddenException();
-    const method = file.type === "audio" ? "sendAudio" : file.type === "image" ? "sendPhoto" : "sendVideo";
+    const method =
+      file.type === "audio" ? "sendAudio" : file.type === "image" ? "sendPhoto" : "sendVideo";
     const field = file.type === "audio" ? "audio" : file.type === "image" ? "photo" : "video";
     const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: user.telegramId, [field]: file.telegramFileId, caption: name }),
+      body: JSON.stringify({
+        chat_id: user.telegramId,
+        [field]: file.telegramFileId,
+        caption: name,
+      }),
     });
     const json = (await res.json()) as { ok: boolean; description?: string };
     if (!json.ok) throw new ForbiddenException(json.description ?? "Telegram yetkazib bo'lmadi");
@@ -356,9 +353,7 @@ export class MaterialsService {
       throw new ForbiddenException("Ushbu materialga kirish yopiq (premium yoki kanal a'zoligi)");
     }
     const name =
-      file.translations.find((x) => x.lang === "uz")?.name ??
-      file.translations[0]?.name ??
-      file.id;
+      file.translations.find((x) => x.lang === "uz")?.name ?? file.translations[0]?.name ?? file.id;
     return { file, name };
   }
 }

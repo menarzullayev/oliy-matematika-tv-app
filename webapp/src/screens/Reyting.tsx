@@ -14,7 +14,16 @@ import { UserAvatar } from "../UserAvatar";
  * Server: getLeaderboard(period). Trend/region spec-demo edi — real ma'lumot yo'q, ko'rsatilmaydi.
  */
 
-const AVATAR_COLORS = ["#8b5cf6", "#2AABEE", "#ef4444", "#22c55e", "#f59e0b", "#6366f1", "#14b8a6", "#ec4899"];
+const AVATAR_COLORS = [
+  "#8b5cf6",
+  "#2AABEE",
+  "#ef4444",
+  "#22c55e",
+  "#f59e0b",
+  "#6366f1",
+  "#14b8a6",
+  "#ec4899",
+];
 const MEDAL_COL = ["#f5b301", "#9aa7b4", "#cd7f32"];
 const MEDAL_GRAD = [
   "linear-gradient(180deg,#fde68a,#f0b429)",
@@ -26,7 +35,10 @@ function initialsOf(name?: string, fallback = "?"): string {
   const s = (name ?? "").trim();
   if (!s) return fallback;
   const parts = s.split(/\s+/).filter(Boolean);
-  const ini = parts.slice(0, 2).map((p) => p[0]).join("");
+  const ini = parts
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("");
   return (ini || s[0]).toUpperCase();
 }
 function avColor(row: UserLeaderboardRow): string {
@@ -41,12 +53,27 @@ function soft(hex: string, a: number): string {
 }
 
 const segOn: CSSProperties = {
-  flex: 1, border: "none", borderRadius: 9, padding: 9, fontSize: 13, fontWeight: 700,
-  cursor: "pointer", background: "var(--surface)", color: "var(--text)", boxShadow: "var(--shadow)",
+  flex: 1,
+  border: "none",
+  borderRadius: 9,
+  padding: 9,
+  fontSize: 13,
+  fontWeight: 700,
+  cursor: "pointer",
+  background: "var(--surface)",
+  color: "var(--text)",
+  boxShadow: "var(--shadow)",
 };
 const segOff: CSSProperties = {
-  flex: 1, border: "none", borderRadius: 9, padding: 9, fontSize: 13, fontWeight: 700,
-  cursor: "pointer", background: "transparent", color: "var(--muted)",
+  flex: 1,
+  border: "none",
+  borderRadius: 9,
+  padding: 9,
+  fontSize: 13,
+  fontWeight: 700,
+  cursor: "pointer",
+  background: "transparent",
+  color: "var(--muted)",
 };
 
 function PodiumCol({ row, rank }: { row: UserLeaderboardRow; rank: number }) {
@@ -55,9 +82,25 @@ function PodiumCol({ row, rank }: { row: UserLeaderboardRow; rank: number }) {
   const sz = first ? 70 : 56;
   const ped = first ? 66 : rank === 2 ? 50 : 38;
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 6,
+        flex: 1,
+        minWidth: 0,
+      }}
+    >
       {first && (
-        <div style={{ lineHeight: 1, filter: "drop-shadow(0 2px 3px rgba(245,158,11,.4))", display: "flex", justifyContent: "center" }}>
+        <div
+          style={{
+            lineHeight: 1,
+            filter: "drop-shadow(0 2px 3px rgba(245,158,11,.4))",
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
           <Icon name="crown" color="var(--gold)" size={22} />
         </div>
       )}
@@ -66,22 +109,49 @@ function PodiumCol({ row, rank }: { row: UserLeaderboardRow; rank: number }) {
         size={sz}
         fallback={initialsOf(row.fullName)}
         style={{
-          background: avColor(row), fontSize: first ? 21 : 17,
-          border: `3px solid ${col}`, boxShadow: `0 6px 16px ${soft(col, 0.4)}`,
+          background: avColor(row),
+          fontSize: first ? 21 : 17,
+          border: `3px solid ${col}`,
+          boxShadow: `0 6px 16px ${soft(col, 0.4)}`,
         }}
       />
-      <div style={{ fontSize: 12, fontWeight: 750, maxWidth: 96, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textAlign: "center" }}>
+      <div
+        style={{
+          fontSize: 12,
+          fontWeight: 750,
+          maxWidth: 96,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          textAlign: "center",
+        }}
+      >
         {(row.fullName ?? row.userId).split(/\s+/)[0]}
       </div>
       <div style={{ fontSize: 13.5, fontWeight: 850, color: col }}>{fmt(row.totalScore)}</div>
       <div
         style={{
-          width: "100%", borderRadius: "12px 12px 0 0", background: MEDAL_GRAD[rank - 1], height: ped,
-          display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: 9,
+          width: "100%",
+          borderRadius: "12px 12px 0 0",
+          background: MEDAL_GRAD[rank - 1],
+          height: ped,
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "center",
+          paddingTop: 9,
           boxShadow: "inset 0 2px 6px rgba(255,255,255,.5)",
         }}
       >
-        <span style={{ fontSize: 20, fontWeight: 900, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,.18)" }}>{rank}</span>
+        <span
+          style={{
+            fontSize: 20,
+            fontWeight: 900,
+            color: "#fff",
+            textShadow: "0 1px 2px rgba(0,0,0,.18)",
+          }}
+        >
+          {rank}
+        </span>
       </div>
     </div>
   );
@@ -104,7 +174,9 @@ export function LeaderboardBoard({ lang, user }: { lang: Lang; user: UserDto | n
         if (live) setLoading(false);
       }
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [period]);
 
   const rows = board?.leaderboard ?? [];
@@ -117,22 +189,58 @@ export function LeaderboardBoard({ lang, user }: { lang: Lang; user: UserDto | n
   return (
     <div style={{ paddingBottom: 12, paddingTop: 8 }}>
       {/* participants + davr */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 11, padding: "0 2px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 11,
+          padding: "0 2px",
+        }}
+      >
         <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-          <b style={{ color: "var(--text)", fontSize: 15 }}>{fmt(rows.length)}</b> {t(lang, "participants")}
+          <b style={{ color: "var(--text)", fontSize: 15 }}>{fmt(rows.length)}</b>{" "}
+          {t(lang, "participants")}
         </div>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--gold)", background: "rgba(245,158,11,.12)", padding: "3px 10px", borderRadius: 999 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: 11,
+            fontWeight: 700,
+            color: "var(--gold)",
+            background: "rgba(245,158,11,.12)",
+            padding: "3px 10px",
+            borderRadius: 999,
+          }}
+        >
           <Icon name="trophy" color="var(--gold)" size={13} />
           {t(lang, "leaderboard_word")}
         </span>
       </div>
-      <div style={{ display: "flex", gap: 6, background: "var(--surface-2)", borderRadius: 12, padding: 4, marginBottom: 6 }}>
-        <button onClick={() => setPeriod("week")} style={period === "week" ? segOn : segOff}>{t(lang, "period_week")}</button>
-        <button onClick={() => setPeriod("all")} style={period === "all" ? segOn : segOff}>{t(lang, "period_all")}</button>
+      <div
+        style={{
+          display: "flex",
+          gap: 6,
+          background: "var(--surface-2)",
+          borderRadius: 12,
+          padding: 4,
+          marginBottom: 6,
+        }}
+      >
+        <button onClick={() => setPeriod("week")} style={period === "week" ? segOn : segOff}>
+          {t(lang, "period_week")}
+        </button>
+        <button onClick={() => setPeriod("all")} style={period === "all" ? segOn : segOff}>
+          {t(lang, "period_all")}
+        </button>
       </div>
 
       {empty ? (
-        <p style={{ opacity: 0.6, textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>{t(lang, "leaderboard_empty")}</p>
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>
+          {t(lang, "leaderboard_empty")}
+        </p>
       ) : (
         <>
           {/* PODIUM */}
@@ -145,33 +253,89 @@ export function LeaderboardBoard({ lang, user }: { lang: Lang; user: UserDto | n
           )}
 
           {/* YOUR RANK */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12, background: "linear-gradient(120deg,#2AABEE,#1f8fca)", borderRadius: 16, padding: "13px 15px", margin: "18px 0 16px", boxShadow: "0 10px 24px rgba(42,171,238,.32)" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 38 }}>
-              <div style={{ fontSize: 22, fontWeight: 900, color: "#fff", lineHeight: 1 }}>{me ? me.rank : "—"}</div>
-              <div style={{ fontSize: 8.5, letterSpacing: 0.5, color: "rgba(255,255,255,.8)", marginTop: 2 }}>{t(lang, "rank_word")}</div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              background: "linear-gradient(120deg,#2AABEE,#1f8fca)",
+              borderRadius: 16,
+              padding: "13px 15px",
+              margin: "18px 0 16px",
+              boxShadow: "0 10px 24px rgba(42,171,238,.32)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                minWidth: 38,
+              }}
+            >
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#fff", lineHeight: 1 }}>
+                {me ? me.rank : "—"}
+              </div>
+              <div
+                style={{
+                  fontSize: 8.5,
+                  letterSpacing: 0.5,
+                  color: "rgba(255,255,255,.8)",
+                  marginTop: 2,
+                }}
+              >
+                {t(lang, "rank_word")}
+              </div>
             </div>
             <UserAvatar
               userId={me?.userId ?? user?.id}
               size={42}
               fallback={initialsOf(me?.fullName ?? user?.fullName)}
-              style={{ background: "rgba(255,255,255,.2)", fontSize: 14, border: "2px solid rgba(255,255,255,.55)" }}
+              style={{
+                background: "rgba(255,255,255,.2)",
+                fontSize: 14,
+                border: "2px solid rgba(255,255,255,.55)",
+              }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 10.5, color: "rgba(255,255,255,.85)", fontWeight: 700 }}>{t(lang, "your_place")}</div>
-              <div style={{ fontSize: 14.5, fontWeight: 800, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div style={{ fontSize: 10.5, color: "rgba(255,255,255,.85)", fontWeight: 700 }}>
+                {t(lang, "your_place")}
+              </div>
+              <div
+                style={{
+                  fontSize: 14.5,
+                  fontWeight: 800,
+                  color: "#fff",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 {me?.fullName ?? user?.fullName ?? "—"}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 17, fontWeight: 850, color: "#fff" }}>{fmt(me?.totalScore ?? 0)}</div>
-              <div style={{ fontSize: 9, color: "rgba(255,255,255,.82)", letterSpacing: 0.6 }}>{t(lang, "col_ball")}</div>
+              <div style={{ fontSize: 17, fontWeight: 850, color: "#fff" }}>
+                {fmt(me?.totalScore ?? 0)}
+              </div>
+              <div style={{ fontSize: 9, color: "rgba(255,255,255,.82)", letterSpacing: 0.6 }}>
+                {t(lang, "col_ball")}
+              </div>
             </div>
           </div>
 
           {/* FULL LIST */}
           {listRows.length > 0 && (
             <>
-              <div style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)", letterSpacing: 0.4, margin: "0 2px 9px" }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "var(--muted)",
+                  letterSpacing: 0.4,
+                  margin: "0 2px 9px",
+                }}
+              >
                 {t(lang, "full_list")}
               </div>
               {listRows.map((r) => {
@@ -180,20 +344,59 @@ export function LeaderboardBoard({ lang, user }: { lang: Lang; user: UserDto | n
                   <div
                     key={r.userId}
                     style={{
-                      display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", borderRadius: 14, marginBottom: 7,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 11,
+                      padding: "11px 12px",
+                      borderRadius: 14,
+                      marginBottom: 7,
                       background: you ? soft("#2AABEE", 0.1) : "var(--surface)",
-                      border: you ? `1.5px solid ${soft("#2AABEE", 0.5)}` : "1px solid var(--border)",
+                      border: you
+                        ? `1.5px solid ${soft("#2AABEE", 0.5)}`
+                        : "1px solid var(--border)",
                       boxShadow: "var(--shadow)",
                     }}
                   >
-                    <span style={{ width: 20, textAlign: "center", fontSize: 14, fontWeight: 800, color: "var(--muted)" }}>{r.rank}</span>
-                    <UserAvatar userId={r.userId} size={38} fallback={initialsOf(r.fullName)} style={{ background: avColor(r), fontSize: 13 }} />
+                    <span
+                      style={{
+                        width: 20,
+                        textAlign: "center",
+                        fontSize: 14,
+                        fontWeight: 800,
+                        color: "var(--muted)",
+                      }}
+                    >
+                      {r.rank}
+                    </span>
+                    <UserAvatar
+                      userId={r.userId}
+                      size={38}
+                      fallback={initialsOf(r.fullName)}
+                      style={{ background: avColor(r), fontSize: 13 }}
+                    />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {r.fullName ?? r.userId.slice(0, 8)}
                       </div>
                     </div>
-                    <b style={{ fontSize: 14, color: "var(--gold)", minWidth: 44, textAlign: "right" }}>{fmt(r.totalScore)}</b>
+                    <b
+                      style={{
+                        fontSize: 14,
+                        color: "var(--gold)",
+                        minWidth: 44,
+                        textAlign: "right",
+                      }}
+                    >
+                      {fmt(r.totalScore)}
+                    </b>
                   </div>
                 );
               })}
@@ -206,12 +409,36 @@ export function LeaderboardBoard({ lang, user }: { lang: Lang; user: UserDto | n
 }
 
 /** Reyting ekrani (mustaqil) — Home "barchasi" yoki Natijalar'дан ochiladi. */
-export function Reyting({ lang, user, onGoPrize }: { lang: Lang; user: UserDto | null; onGoPrize: () => void }) {
+export function Reyting({
+  lang,
+  user,
+  onGoPrize,
+}: {
+  lang: Lang;
+  user: UserDto | null;
+  onGoPrize: () => void;
+}) {
   return (
     <div style={{ padding: "2px 16px 96px", maxWidth: 560, margin: "0 auto" }}>
       <button
         onClick={onGoPrize}
-        style={{ width: "100%", marginBottom: 12, border: "none", borderRadius: 14, background: "linear-gradient(120deg,#f59e0b,#ef4444)", color: "#fff", fontWeight: 800, fontSize: 14, padding: 14, cursor: "pointer", boxShadow: "0 8px 20px rgba(245,158,11,.3)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+        style={{
+          width: "100%",
+          marginBottom: 12,
+          border: "none",
+          borderRadius: 14,
+          background: "linear-gradient(120deg,#f59e0b,#ef4444)",
+          color: "#fff",
+          fontWeight: 800,
+          fontSize: 14,
+          padding: 14,
+          cursor: "pointer",
+          boxShadow: "0 8px 20px rgba(245,158,11,.3)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+        }}
       >
         🏆 {t(lang, "prize_cta")}
       </button>

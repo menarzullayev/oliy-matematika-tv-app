@@ -25,12 +25,7 @@ export function rankUsers<T extends ScoreRow>(rows: T[]): (T & { rank: number })
  * Referral mukofoti (premium-kun). Har taklif qilingan do'st uchun `perReferral` kun;
  * `bonusEvery` tada'af bo'lganda `bonus` qo'shimcha kun (masalan har 5-chida).
  */
-export function referralReward(
-  count: number,
-  perReferral = 3,
-  bonusEvery = 5,
-  bonus = 5,
-): number {
+export function referralReward(count: number, perReferral = 3, bonusEvery = 5, bonus = 5): number {
   if (count <= 0) return 0;
   const base = count * perReferral;
   const bonuses = bonusEvery > 0 ? Math.floor(count / bonusEvery) * bonus : 0;

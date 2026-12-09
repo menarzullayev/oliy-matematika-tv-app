@@ -78,7 +78,16 @@ export function Settings({
   return (
     <div style={{ padding: "4px 0 24px", display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={card}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 13,
+            fontWeight: 700,
+            marginBottom: 10,
+          }}
+        >
           <Icon name="target" color="var(--text)" size={15} />
           {t(lang, "language")}
         </div>
@@ -91,7 +100,16 @@ export function Settings({
       </div>
 
       <div style={card}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 13,
+            fontWeight: 700,
+            marginBottom: 10,
+          }}
+        >
           <Icon name={theme === "dark" ? "moon" : "sun"} color="var(--text)" size={15} />
           {t(lang, "theme_label")}
         </div>
@@ -108,7 +126,9 @@ export function Settings({
 
       <div style={card}>
         <div style={{ fontSize: 13, fontWeight: 700 }}>{t(lang, "settings_haptics")}</div>
-        <div style={{ fontSize: 12, color: "var(--muted)", margin: "3px 0 10px" }}>{t(lang, "settings_haptics_hint")}</div>
+        <div style={{ fontSize: 12, color: "var(--muted)", margin: "3px 0 10px" }}>
+          {t(lang, "settings_haptics_hint")}
+        </div>
         <Segmented
           label={t(lang, "settings_haptics")}
           value={haptics ? "on" : "off"}

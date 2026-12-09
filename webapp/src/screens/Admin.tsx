@@ -24,27 +24,75 @@ import type { AdminAnalytics, AdminPaymentRequest } from "../types";
  * admin-list(entity); to'lov karta → admin-payments.
  */
 
-export type AdminEntity = "tests" | "sims" | "courses" | "materials" | "live" | "collections" | "announce" | "users";
+export type AdminEntity =
+  "tests" | "sims" | "courses" | "materials" | "live" | "collections" | "announce" | "users";
 
-export const ADMIN_ENTITIES: AdminEntity[] = ["tests", "sims", "courses", "materials", "live", "collections", "announce", "users"];
+export const ADMIN_ENTITIES: AdminEntity[] = [
+  "tests",
+  "sims",
+  "courses",
+  "materials",
+  "live",
+  "collections",
+  "announce",
+  "users",
+];
 
-export const ADMIN_META: Record<AdminEntity, { icon: string; color: string; labelKey: string; singularKey: string }> = {
-  tests: { icon: "tests", color: "#2AABEE", labelKey: "admin_e_tests", singularKey: "admin_s_tests" },
+export const ADMIN_META: Record<
+  AdminEntity,
+  { icon: string; color: string; labelKey: string; singularKey: string }
+> = {
+  tests: {
+    icon: "tests",
+    color: "#2AABEE",
+    labelKey: "admin_e_tests",
+    singularKey: "admin_s_tests",
+  },
   sims: { icon: "sim", color: "#8b5cf6", labelKey: "admin_e_sims", singularKey: "admin_s_sims" },
-  courses: { icon: "bookOpen", color: "#22c55e", labelKey: "admin_e_courses", singularKey: "admin_s_courses" },
-  materials: { icon: "materials", color: "#14b8a6", labelKey: "admin_e_materials", singularKey: "admin_s_materials" },
+  courses: {
+    icon: "bookOpen",
+    color: "#22c55e",
+    labelKey: "admin_e_courses",
+    singularKey: "admin_s_courses",
+  },
+  materials: {
+    icon: "materials",
+    color: "#14b8a6",
+    labelKey: "admin_e_materials",
+    singularKey: "admin_s_materials",
+  },
   live: { icon: "radio2", color: "#ef4444", labelKey: "admin_e_live", singularKey: "admin_s_live" },
-  collections: { icon: "layers", color: "#f97316", labelKey: "admin_e_collections", singularKey: "admin_s_collections" },
-  announce: { icon: "bell", color: "#eab308", labelKey: "admin_e_announce", singularKey: "admin_s_announce" },
-  users: { icon: "users", color: "#6366f1", labelKey: "admin_e_users", singularKey: "admin_s_users" },
+  collections: {
+    icon: "layers",
+    color: "#f97316",
+    labelKey: "admin_e_collections",
+    singularKey: "admin_s_collections",
+  },
+  announce: {
+    icon: "bell",
+    color: "#eab308",
+    labelKey: "admin_e_announce",
+    singularKey: "admin_s_announce",
+  },
+  users: {
+    icon: "users",
+    color: "#6366f1",
+    labelKey: "admin_e_users",
+    singularKey: "admin_s_users",
+  },
 };
 
 export function tierLabel(tier: string): string {
-  return { demo: "Demo", free: "Bepul", standart: "Standart", pro: "Pro", premium: "Premium" }[tier] || tier;
+  return (
+    { demo: "Demo", free: "Bepul", standart: "Standart", pro: "Pro", premium: "Premium" }[tier] ||
+    tier
+  );
 }
 export function tierCol(tier: string): string {
   return (
-    { demo: "#64748b", free: "#64748b", standart: "#2AABEE", pro: "#f59e0b", premium: "#f59e0b" }[tier] || "#2AABEE"
+    { demo: "#64748b", free: "#64748b", standart: "#2AABEE", pro: "#f59e0b", premium: "#f59e0b" }[
+      tier
+    ] || "#2AABEE"
   );
 }
 
@@ -93,17 +141,18 @@ export function Admin({
   useEffect(() => {
     void (async () => {
       try {
-        const [a, pend, all, tests, sims, courses, materials, live, collections] = await Promise.all([
-          getAdminAnalytics(),
-          getAdminPaymentRequests("pending").catch(() => [] as AdminPaymentRequest[]),
-          getAdminPaymentRequests().catch(() => [] as AdminPaymentRequest[]),
-          getTests(lang).catch(() => []),
-          getSimulators(lang).catch(() => []),
-          getCourses(lang).catch(() => []),
-          getMaterials(lang).catch(() => []),
-          getLiveTests(lang).catch(() => []),
-          adminListCollections().catch(() => []),
-        ]);
+        const [a, pend, all, tests, sims, courses, materials, live, collections] =
+          await Promise.all([
+            getAdminAnalytics(),
+            getAdminPaymentRequests("pending").catch(() => [] as AdminPaymentRequest[]),
+            getAdminPaymentRequests().catch(() => [] as AdminPaymentRequest[]),
+            getTests(lang).catch(() => []),
+            getSimulators(lang).catch(() => []),
+            getCourses(lang).catch(() => []),
+            getMaterials(lang).catch(() => []),
+            getLiveTests(lang).catch(() => []),
+            adminListCollections().catch(() => []),
+          ]);
         setStats(a);
         setPending(pend);
         setRecent(all);
@@ -124,22 +173,62 @@ export function Admin({
 
   if (err)
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "24px 16px", textAlign: "center", color: "var(--live)" }}>
+      <div
+        style={{
+          maxWidth: 560,
+          margin: "0 auto",
+          padding: "24px 16px",
+          textAlign: "center",
+          color: "var(--live)",
+        }}
+      >
         {err}
       </div>
     );
   if (!stats)
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "var(--muted)" }}>
+      <div
+        style={{
+          maxWidth: 560,
+          margin: "0 auto",
+          padding: "40px 16px",
+          textAlign: "center",
+          color: "var(--muted)",
+        }}
+      >
         {t(lang, "loading")}
       </div>
     );
 
   const kpis = [
-    { label: t(lang, "admin_users"), value: fmt(stats.users.total), hint: `+${fmt(stats.users.premium)} ${t(lang, "admin_premium")}`, color: "#6366f1", icon: "users" },
-    { label: t(lang, "admin_conversion"), value: `${stats.users.conversionPercent}%`, hint: t(lang, "admin_kpi_conv"), color: "#22c55e", icon: "trendUp" },
-    { label: t(lang, "admin_revenue"), value: fmt(stats.payments.revenue), hint: t(lang, "sum_currency"), color: "#f59e0b", icon: "coins" },
-    { label: t(lang, "admin_attempts"), value: fmt(stats.attempts.total), hint: `${stats.attempts.completionPercent}% ${t(lang, "admin_completed")}`, color: "#8b5cf6", icon: "activity" },
+    {
+      label: t(lang, "admin_users"),
+      value: fmt(stats.users.total),
+      hint: `+${fmt(stats.users.premium)} ${t(lang, "admin_premium")}`,
+      color: "#6366f1",
+      icon: "users",
+    },
+    {
+      label: t(lang, "admin_conversion"),
+      value: `${stats.users.conversionPercent}%`,
+      hint: t(lang, "admin_kpi_conv"),
+      color: "#22c55e",
+      icon: "trendUp",
+    },
+    {
+      label: t(lang, "admin_revenue"),
+      value: fmt(stats.payments.revenue),
+      hint: t(lang, "sum_currency"),
+      color: "#f59e0b",
+      icon: "coins",
+    },
+    {
+      label: t(lang, "admin_attempts"),
+      value: fmt(stats.attempts.total),
+      hint: `${stats.attempts.completionPercent}% ${t(lang, "admin_completed")}`,
+      color: "#8b5cf6",
+      icon: "activity",
+    },
   ];
 
   const pendCount = pending.length;
@@ -157,10 +246,28 @@ export function Admin({
     const st = r.status;
     const when = ago(r.reviewedAt || r.createdAt, lang);
     if (st === "approved")
-      return { key: r.id, ic: "card", color: "#22c55e", text: `${t(lang, "admin_act_approved")} — ${r.tier} · ${fmt(r.amount)} ${t(lang, "sum_currency")}`, time: when };
+      return {
+        key: r.id,
+        ic: "card",
+        color: "#22c55e",
+        text: `${t(lang, "admin_act_approved")} — ${r.tier} · ${fmt(r.amount)} ${t(lang, "sum_currency")}`,
+        time: when,
+      };
     if (st === "rejected")
-      return { key: r.id, ic: "ban", color: "#ef4444", text: `${t(lang, "admin_act_rejected")} — ${r.userName}`, time: when };
-    return { key: r.id, ic: "coins", color: "#f59e0b", text: `${t(lang, "admin_act_new")} — ${r.userName} · ${r.tier}`, time: when };
+      return {
+        key: r.id,
+        ic: "ban",
+        color: "#ef4444",
+        text: `${t(lang, "admin_act_rejected")} — ${r.userName}`,
+        time: when,
+      };
+    return {
+      key: r.id,
+      ic: "coins",
+      color: "#f59e0b",
+      text: `${t(lang, "admin_act_new")} — ${r.userName} · ${r.tier}`,
+      time: when,
+    };
   });
 
   return (
@@ -194,7 +301,9 @@ export function Admin({
           <Icon name="shield" color="#fff" size={24} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15.5, fontWeight: 800, lineHeight: 1.15 }}>{t(lang, "admin_title")}</div>
+          <div style={{ fontSize: 15.5, fontWeight: 800, lineHeight: 1.15 }}>
+            {t(lang, "admin_title")}
+          </div>
           <div
             style={{
               display: "inline-flex",
@@ -220,22 +329,46 @@ export function Admin({
         {kpis.map((k) => (
           <div
             key={k.label}
-            style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 15, padding: 13, boxShadow: "var(--shadow)" }}
+            style={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              borderRadius: 15,
+              padding: 13,
+              boxShadow: "var(--shadow)",
+            }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <span style={softBox(k.color, 26, 8)}>
                 <Icon name={k.icon} color={k.color} size={16} />
               </span>
-              <span style={{ fontSize: 10.5, color: "var(--muted)", fontWeight: 600, lineHeight: 1.15 }}>{k.label}</span>
+              <span
+                style={{ fontSize: 10.5, color: "var(--muted)", fontWeight: 600, lineHeight: 1.15 }}
+              >
+                {k.label}
+              </span>
             </div>
-            <div style={{ fontSize: 21, fontWeight: 850, color: "var(--text)", marginTop: 9, lineHeight: 1 }}>{k.value}</div>
-            <div style={{ fontSize: 10.5, color: k.color, fontWeight: 700, marginTop: 3 }}>{k.hint}</div>
+            <div
+              style={{
+                fontSize: 21,
+                fontWeight: 850,
+                color: "var(--text)",
+                marginTop: 9,
+                lineHeight: 1,
+              }}
+            >
+              {k.value}
+            </div>
+            <div style={{ fontSize: 10.5, color: k.color, fontWeight: 700, marginTop: 3 }}>
+              {k.hint}
+            </div>
           </div>
         ))}
       </div>
 
       {/* management tiles */}
-      <div style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}>{t(lang, "admin_mgmt_title")}</div>
+      <div style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}>
+        {t(lang, "admin_mgmt_title")}
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
         {ADMIN_ENTITIES.map((e) => {
           const m = ADMIN_META[e];
@@ -251,27 +384,81 @@ export function Admin({
           };
           return (
             <button key={e} onClick={() => onOpenList(e)} style={{ ...common, cursor: "pointer" }}>
-              <span style={{ width: 38, height: 38, borderRadius: 11, background: m.color, display: "grid", placeItems: "center", boxShadow: `0 6px 14px ${softColor(m.color, 0.3)}` }}>
+              <span
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 11,
+                  background: m.color,
+                  display: "grid",
+                  placeItems: "center",
+                  boxShadow: `0 6px 14px ${softColor(m.color, 0.3)}`,
+                }}
+              >
                 <Icon name={m.icon} color="#fff" size={20} />
               </span>
-              <div style={{ fontSize: 22, fontWeight: 850, color: "var(--text)", marginTop: 11, lineHeight: 1 }}>{fmt(counts[e] ?? 0)}</div>
-              <div style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 650, marginTop: 3 }}>{t(lang, m.labelKey)}</div>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 850,
+                  color: "var(--text)",
+                  marginTop: 11,
+                  lineHeight: 1,
+                }}
+              >
+                {fmt(counts[e] ?? 0)}
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 650, marginTop: 3 }}>
+                {t(lang, m.labelKey)}
+              </div>
             </button>
           );
         })}
       </div>
 
       {/* usage bars */}
-      <div style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}>{t(lang, "admin_usage_title")}</div>
-      <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "15px 14px 6px", boxShadow: "var(--shadow)" }}>
+      <div style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}>
+        {t(lang, "admin_usage_title")}
+      </div>
+      <div
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          borderRadius: 16,
+          padding: "15px 14px 6px",
+          boxShadow: "var(--shadow)",
+        }}
+      >
         {usage.map((u) => (
           <div key={u[0]} style={{ marginBottom: 11 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: 12,
+                marginBottom: 5,
+              }}
+            >
               <span style={{ color: "var(--muted)", fontWeight: 650 }}>{u[0]}</span>
               <b style={{ color: "var(--text)" }}>{fmt(u[1])}</b>
             </div>
-            <div style={{ height: 8, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round((u[1] / maxU) * 100)}%`, background: u[2], borderRadius: 999, transition: "width .5s ease" }} />
+            <div
+              style={{
+                height: 8,
+                borderRadius: 999,
+                background: "var(--surface-2)",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  height: "100%",
+                  width: `${Math.round((u[1] / maxU) * 100)}%`,
+                  background: u[2],
+                  borderRadius: 999,
+                  transition: "width .5s ease",
+                }}
+              />
             </div>
           </div>
         ))}
@@ -296,17 +483,43 @@ export function Admin({
           fontFamily: "inherit",
         }}
       >
-        <span style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: "linear-gradient(135deg,#0ea5e9,#2AABEE)", display: "grid", placeItems: "center" }}>
+        <span
+          style={{
+            width: 40,
+            height: 40,
+            flex: "none",
+            borderRadius: 12,
+            background: "linear-gradient(135deg,#0ea5e9,#2AABEE)",
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
           <Icon name="card" color="#fff" size={20} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{t(lang, "admin_queue")}</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
+            {t(lang, "admin_queue")}
+          </div>
           <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
             {pendCount} {t(lang, "admin_pend_word")}
           </div>
         </div>
         {pendCount > 0 && (
-          <span style={{ background: "var(--live)", color: "#fff", fontSize: 11, fontWeight: 800, minWidth: 20, height: 20, padding: "0 6px", borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+          <span
+            style={{
+              background: "var(--live)",
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 800,
+              minWidth: 20,
+              height: 20,
+              padding: "0 6px",
+              borderRadius: 999,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             {pendCount}
           </span>
         )}
@@ -316,14 +529,42 @@ export function Admin({
       {/* haftalik mukofot (g'oliblar + sozlama) */}
       <button
         onClick={onOpenPrize}
-        style={{ width: "100%", textAlign: "left", marginTop: 10, border: "1px solid var(--border)", borderRadius: 16, background: "var(--surface)", padding: 14, cursor: "pointer", boxShadow: "var(--shadow)", display: "flex", alignItems: "center", gap: 12, fontFamily: "inherit" }}
+        style={{
+          width: "100%",
+          textAlign: "left",
+          marginTop: 10,
+          border: "1px solid var(--border)",
+          borderRadius: 16,
+          background: "var(--surface)",
+          padding: 14,
+          cursor: "pointer",
+          boxShadow: "var(--shadow)",
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          fontFamily: "inherit",
+        }}
       >
-        <span style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: "linear-gradient(135deg,#f59e0b,#ef4444)", display: "grid", placeItems: "center" }}>
+        <span
+          style={{
+            width: 40,
+            height: 40,
+            flex: "none",
+            borderRadius: 12,
+            background: "linear-gradient(135deg,#f59e0b,#ef4444)",
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
           <Icon name="trophy" color="#fff" size={20} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{t(lang, "admin_prize_title")}</div>
-          <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, "admin_prize_sub")}</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
+            {t(lang, "admin_prize_title")}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
+            {t(lang, "admin_prize_sub")}
+          </div>
         </div>
         <span style={{ color: "var(--faint)", fontSize: 20 }}>›</span>
       </button>
@@ -331,14 +572,42 @@ export function Admin({
       {onOpenTools && (
         <button
           onClick={onOpenTools}
-          style={{ width: "100%", textAlign: "left", marginTop: 10, border: "1px solid var(--border)", borderRadius: 16, background: "var(--surface)", padding: 14, cursor: "pointer", boxShadow: "var(--shadow)", display: "flex", alignItems: "center", gap: 12, fontFamily: "inherit" }}
+          style={{
+            width: "100%",
+            textAlign: "left",
+            marginTop: 10,
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            background: "var(--surface)",
+            padding: 14,
+            cursor: "pointer",
+            boxShadow: "var(--shadow)",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            fontFamily: "inherit",
+          }}
         >
-          <span style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: "linear-gradient(135deg,#10b981,#06b6d4)", display: "grid", placeItems: "center" }}>
+          <span
+            style={{
+              width: 40,
+              height: 40,
+              flex: "none",
+              borderRadius: 12,
+              background: "linear-gradient(135deg,#10b981,#06b6d4)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="layers" color="#fff" size={20} />
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{t(lang, "at_title")}</div>
-            <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, "at_sub")}</div>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
+              {t(lang, "at_title")}
+            </div>
+            <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
+              {t(lang, "at_sub")}
+            </div>
           </div>
           <span style={{ color: "var(--faint)", fontSize: 20 }}>›</span>
         </button>
@@ -347,19 +616,48 @@ export function Admin({
       {/* recent activity (real payment events) */}
       {activity.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}>{t(lang, "admin_activity_title")}</div>
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "6px 14px", boxShadow: "var(--shadow)" }}>
+          <div
+            style={{ fontSize: 13, fontWeight: 800, margin: "19px 2px 10px", color: "var(--text)" }}
+          >
+            {t(lang, "admin_activity_title")}
+          </div>
+          <div
+            style={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              borderRadius: 16,
+              padding: "6px 14px",
+              boxShadow: "var(--shadow)",
+            }}
+          >
             {activity.map((ac, i) => (
               <div
                 key={ac.key}
-                style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "11px 0", borderBottom: i === activity.length - 1 ? "none" : "1px solid var(--border-2)" }}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 11,
+                  padding: "11px 0",
+                  borderBottom: i === activity.length - 1 ? "none" : "1px solid var(--border-2)",
+                }}
               >
                 <span style={softBox(ac.color, 30, 9)}>
                   <Icon name={ac.ic} color={ac.color} size={15} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, color: "var(--text)", fontWeight: 600, lineHeight: 1.4 }}>{ac.text}</div>
-                  <div style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 2 }}>{ac.time}</div>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      color: "var(--text)",
+                      fontWeight: 600,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {ac.text}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 2 }}>
+                    {ac.time}
+                  </div>
                 </div>
               </div>
             ))}

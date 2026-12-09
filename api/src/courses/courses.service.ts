@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { computeProgress } from "./progress";
 
@@ -62,9 +58,7 @@ export class CoursesService {
 
     return courses.map((c) => {
       const lessonIds = c.lessons.map((l) => l.id);
-      const completedCount = lessonIds.filter((id) =>
-        completedByCourse.has(id),
-      ).length;
+      const completedCount = lessonIds.filter((id) => completedByCourse.has(id)).length;
       return {
         id: c.id,
         title: tr(c.translations, lang)?.title ?? "",

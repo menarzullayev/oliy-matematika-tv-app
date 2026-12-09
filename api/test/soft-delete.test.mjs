@@ -1,9 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import {
-  applySoftDeleteWhere,
-  SOFT_DELETE_MODELS,
-} from "../dist/prisma/soft-delete.js";
+import { applySoftDeleteWhere, SOFT_DELETE_MODELS } from "../dist/prisma/soft-delete.js";
 
 // ─────────────── applySoftDeleteWhere ───────────────
 test("applySoftDeleteWhere: bo'sh args → isDeleted:false qo'shiladi", () => {
@@ -40,7 +37,17 @@ test("applySoftDeleteWhere: kirish argumentini mutatsiya qilmaydi", () => {
 
 // ─────────────── SOFT_DELETE_MODELS ───────────────
 test("SOFT_DELETE_MODELS: kontent modellari mavjud, log/attempt modellari yo'q", () => {
-  for (const m of ["Test", "Question", "Option", "Simulator", "Course", "Lesson", "MaterialFile", "LiveTest", "Certificate"]) {
+  for (const m of [
+    "Test",
+    "Question",
+    "Option",
+    "Simulator",
+    "Course",
+    "Lesson",
+    "MaterialFile",
+    "LiveTest",
+    "Certificate",
+  ]) {
     assert.ok(SOFT_DELETE_MODELS.has(m), `${m} kontent modeli bo'lishi kerak`);
   }
   for (const m of ["Attempt", "AnswerLog", "Duel", "LiveSession", "SimulatorAttempt", "User"]) {

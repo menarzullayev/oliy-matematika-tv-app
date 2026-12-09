@@ -22,7 +22,12 @@ export class AuthService {
   ) {}
 
   /** Telegram WebApp initData ni HMAC bilan tekshirish */
-  private verifyInitData(initData: string): { user: TgUserLike & Record<string, string>; chatType?: string; chatInstance?: string; startParam?: string } {
+  private verifyInitData(initData: string): {
+    user: TgUserLike & Record<string, string>;
+    chatType?: string;
+    chatInstance?: string;
+    startParam?: string;
+  } {
     const token = process.env.BOT_TOKEN;
     if (!token) throw new UnauthorizedException("BOT_TOKEN sozlanmagan");
     const params = new URLSearchParams(initData);
@@ -54,9 +59,7 @@ export class AuthService {
     const verified = this.verifyInitData(initData);
     const tg = verified.user;
     const telegramId = String(tg.id);
-    const roots = (process.env.ROOT_TELEGRAM_IDS ?? "")
-      .split(",")
-      .map((s) => s.trim());
+    const roots = (process.env.ROOT_TELEGRAM_IDS ?? "").split(",").map((s) => s.trim());
     const isSuper = roots.includes(telegramId);
     const language: Lang = "uz";
 

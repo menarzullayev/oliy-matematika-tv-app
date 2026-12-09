@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 
-const PNG_B64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]).toString("base64");
+const PNG_B64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]).toString(
+  "base64",
+);
 
 const post = (BASE, H, body) =>
   fetch(`${BASE}/solver/solve`, {
@@ -24,14 +26,35 @@ test("Solver: auth, whitelist, rasm turi, kvota, provayder o'chiq -> 503", async
   const { BASE } = api;
   try {
     const u = await login(BASE, { id: 999000500, first_name: "S", language_code: "uz" });
-    const noauth = await fetch(`${BASE}/solver/solve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const noauth = await fetch(`${BASE}/solver/solve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
     assert.equal(noauth.status, 401);
 
-    assert.equal((await post(BASE, u.H, { imageBase64: PNG_B64, role: "admin" })).status, 400, "ortiqcha maydon o'tdi");
+    assert.equal(
+      (await post(BASE, u.H, { imageBase64: PNG_B64, role: "admin" })).status,
+      400,
+      "ortiqcha maydon o'tdi",
+    );
     assert.equal((await post(BASE, u.H, {})).status, 400);
-    assert.equal((await post(BASE, u.H, { imageBase64: Buffer.from("<svg onload=1>").toString("base64") })).status, 400, "SVG o'tdi");
-    assert.equal((await post(BASE, u.H, { imageBase64: "A".repeat(20_000_000) })).status, 413, "katta rasm o'tdi yoki 500 bo'ldi");
-    assert.equal((await post(BASE, u.H, { imageBase64: "A".repeat(12_000_000) })).status, 400, "8MB dan katta rasm o'tdi");
+    assert.equal(
+      (await post(BASE, u.H, { imageBase64: Buffer.from("<svg onload=1>").toString("base64") }))
+        .status,
+      400,
+      "SVG o'tdi",
+    );
+    assert.equal(
+      (await post(BASE, u.H, { imageBase64: "A".repeat(20_000_000) })).status,
+      413,
+      "katta rasm o'tdi yoki 500 bo'ldi",
+    );
+    assert.equal(
+      (await post(BASE, u.H, { imageBase64: "A".repeat(12_000_000) })).status,
+      400,
+      "8MB dan katta rasm o'tdi",
+    );
     // yuqoridagi rad etilganlar kvotani yemasligi kerak
     const r1 = await post(BASE, u.H, { imageBase64: PNG_B64 });
     assert.equal(r1.status, 201, JSON.stringify(r1.body));
@@ -55,7 +78,11 @@ test("Solver: auth, whitelist, rasm turi, kvota, provayder o'chiq -> 503", async
   try {
     const u = await login(api2.BASE, { id: 999000502, first_name: "S3", language_code: "uz" });
     for (let i = 0; i < 4; i++) {
-      assert.equal((await post(api2.BASE, u.H, { imageBase64: PNG_B64 })).status, 503, `urinish ${i}`);
+      assert.equal(
+        (await post(api2.BASE, u.H, { imageBase64: PNG_B64 })).status,
+        503,
+        `urinish ${i}`,
+      );
     }
   } finally {
     await api2.stop();

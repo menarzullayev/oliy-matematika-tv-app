@@ -7,7 +7,12 @@
 import { createHash } from "crypto";
 
 export type ReportStatus = "pending" | "approved" | "rejected" | "taken_down";
-export const REPORT_STATUSES: readonly ReportStatus[] = ["pending", "approved", "rejected", "taken_down"];
+export const REPORT_STATUSES: readonly ReportStatus[] = [
+  "pending",
+  "approved",
+  "rejected",
+  "taken_down",
+];
 export const MIN_TEXT = 15;
 export const MAX_TEXT = 2000;
 
@@ -26,17 +31,21 @@ export function canReview(from: string, to: string): boolean {
 
 /** Strips control / zero-width / bidi-override characters and collapses whitespace. */
 export function cleanText(s: string): string {
-  return s
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, "")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    s
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, "")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
 }
 
 /** Stable duplicate key: lower-cased letters and digits only. */
 export function dedupeKey(text: string): string {
-  const norm = cleanText(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const norm = cleanText(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
   return createHash("sha256").update(norm).digest("hex").slice(0, 32);
 }
 
@@ -52,7 +61,8 @@ export function validateReport(
   if (typeof i.examName !== "string") return { ok: false, error: "examName: matn kerak" };
   const text = cleanText(i.text);
   const examName = cleanText(i.examName).replace(/\n/g, " ");
-  if (examName.length < 2 || examName.length > 80) return { ok: false, error: "examName: 2..80 belgi" };
+  if (examName.length < 2 || examName.length > 80)
+    return { ok: false, error: "examName: 2..80 belgi" };
   if (text.length < MIN_TEXT) return { ok: false, error: `text: kamida ${MIN_TEXT} belgi` };
   if (text.length > MAX_TEXT) return { ok: false, error: `text: ko'pi bilan ${MAX_TEXT} belgi` };
   return { ok: true, examName, text };

@@ -25,8 +25,16 @@ export interface Settings {
 }
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
-  "enabled", "prize1", "prize2", "prize3", "refWeight",
-  "testWeight", "refCapWeekly", "testCapWeekly", "activeTests", "passPercent",
+  "enabled",
+  "prize1",
+  "prize2",
+  "prize3",
+  "refWeight",
+  "testWeight",
+  "refCapWeekly",
+  "testCapWeekly",
+  "activeTests",
+  "passPercent",
 ];
 
 interface UserWeekly {

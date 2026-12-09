@@ -48,7 +48,10 @@ export function blendedScore(
   w: PrizeWeights,
 ): { score: number; refCapped: number; testPoints: number } {
   const refCapped = Math.min(Math.max(0, refCount), Math.max(0, w.refCapWeekly));
-  const testPoints = Math.min(Math.max(0, testPasses) * Math.max(0, w.testWeight), Math.max(0, w.testCapWeekly));
+  const testPoints = Math.min(
+    Math.max(0, testPasses) * Math.max(0, w.testWeight),
+    Math.max(0, w.testCapWeekly),
+  );
   const score = refCapped * Math.max(0, w.refWeight) + testPoints;
   return { score, refCapped, testPoints };
 }

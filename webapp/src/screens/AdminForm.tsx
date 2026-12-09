@@ -81,20 +81,43 @@ interface Draft {
   collTestIds?: string[];
   isPremium?: boolean;
   isBlocked?: boolean;
-  moduleId?: string;   // [T30/№16] test qaysi modulga tegishli
-  kind?: string;       // [T13] test | attestatsiya | sinov | max20
-  passScore?: string;  // [T16] o'tish chegarasi (%)
+  moduleId?: string; // [T30/№16] test qaysi modulga tegishli
+  kind?: string; // [T13] test | attestatsiya | sinov | max20
+  passScore?: string; // [T16] o'tish chegarasi (%)
   mlNames?: Record<string, string>; // [B8/O2] material modul nomi — til bo'yicha
   mlDescs?: Record<string, string>; // [B8/O2] material modul tavsifi — til bo'yicha
 }
 
 const ML_LANGS: Lang[] = ["uz", "ru", "en", "kk"];
 
-const label: CSSProperties = { fontSize: 12, fontWeight: 700, color: "var(--muted)", marginBottom: 6 };
-const field: CSSProperties = { width: "100%", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 13px", fontSize: 14, background: "var(--surface)", color: "var(--text)", outline: "none", fontFamily: "inherit" };
+const label: CSSProperties = {
+  fontSize: 12,
+  fontWeight: 700,
+  color: "var(--muted)",
+  marginBottom: 6,
+};
+const field: CSSProperties = {
+  width: "100%",
+  border: "1px solid var(--border)",
+  borderRadius: 12,
+  padding: "12px 13px",
+  fontSize: 14,
+  background: "var(--surface)",
+  color: "var(--text)",
+  outline: "none",
+  fontFamily: "inherit",
+};
 
 /** Backend'da UPDATE (PATCH meta) qo'llab-quvvatlanadigan entity'lar. */
-const SUPPORTS_UPDATE: AdminEntity[] = ["tests", "sims", "courses", "materials", "live", "collections", "announce"];
+const SUPPORTS_UPDATE: AdminEntity[] = [
+  "tests",
+  "sims",
+  "courses",
+  "materials",
+  "live",
+  "collections",
+  "announce",
+];
 
 export function AdminForm({
   lang,
@@ -183,7 +206,7 @@ export function AdminForm({
             setF((p) => ({
               ...p,
               title: x?.title ?? detail?.title ?? "",
-              tier: (detail ?? x)?.isDemo ? "demo" : (detail ?? x)?.tier ?? "free",
+              tier: (detail ?? x)?.isDemo ? "demo" : ((detail ?? x)?.tier ?? "free"),
               time: String((detail ?? x)?.timeLimit || ""),
               moduleId: detail?.moduleId ?? "",
               kind: detail?.kind ?? "test",
@@ -193,21 +216,45 @@ export function AdminForm({
         } else if (entity === "sims") {
           const x = (await getSimulators(lang)).find((r) => r.id === id);
           if (x && alive) {
-            setF((p) => ({ ...p, name: x.name, desc: x.description, tier: x.isDemo ? "demo" : x.tier }));
+            setF((p) => ({
+              ...p,
+              name: x.name,
+              desc: x.description,
+              tier: x.isDemo ? "demo" : x.tier,
+            }));
             setSimStats(x.stats ?? []); // [Y2] statEffects muharriri uchun stat kalitlari
           }
         } else if (entity === "courses") {
           const x = (await getCourses(lang)).find((r) => r.id === id);
-          if (x && alive) setF((p) => ({ ...p, title: x.title, desc: x.description, cat: x.category, tier: x.isDemo ? "demo" : x.tier }));
+          if (x && alive)
+            setF((p) => ({
+              ...p,
+              title: x.title,
+              desc: x.description,
+              cat: x.category,
+              tier: x.isDemo ? "demo" : x.tier,
+            }));
         } else if (entity === "materials") {
           // [B8/O2] 4 tildagi nom/tavsifni parallel yuklaymiz (ko'p tilli tahrir).
           const perLang = await Promise.all(
-            ML_LANGS.map((L) => getMaterials(L).then((rows) => ({ L, row: rows.find((r) => r.id === id) })).catch(() => ({ L, row: undefined }))),
+            ML_LANGS.map((L) =>
+              getMaterials(L)
+                .then((rows) => ({ L, row: rows.find((r) => r.id === id) }))
+                .catch(() => ({ L, row: undefined })),
+            ),
           );
           if (alive) {
             const mlNames: Record<string, string> = {};
             const mlDescs: Record<string, string> = {};
-            let base: { name: string; description: string; category: string; isDemo: boolean; tier: string } | undefined;
+            let base:
+              | {
+                  name: string;
+                  description: string;
+                  category: string;
+                  isDemo: boolean;
+                  tier: string;
+                }
+              | undefined;
             for (const { L, row } of perLang) {
               if (row) {
                 mlNames[L] = row.name;
@@ -254,7 +301,8 @@ export function AdminForm({
           // [№21] E'lon tahriri
           const rows = await adminListAnnouncements();
           const x = rows.find((r) => r.id === id);
-          if (x && alive) setF((p) => ({ ...p, title: x.title, desc: x.body ?? "", pub: x.isActive }));
+          if (x && alive)
+            setF((p) => ({ ...p, title: x.title, desc: x.body ?? "", pub: x.isActive }));
         } else if (isUsers) {
           const { rows } = await adminListUsers({ pageSize: 100 });
           const x = rows.find((r) => r.id === id);
@@ -283,7 +331,13 @@ export function AdminForm({
   async function save() {
     if (!canSave || saving) return;
     if (!isUsers) {
-      const primary = (entity === "tests" || entity === "courses" || entity === "collections" || entity === "announce" ? f.title : f.name) ?? "";
+      const primary =
+        (entity === "tests" ||
+        entity === "courses" ||
+        entity === "collections" ||
+        entity === "announce"
+          ? f.title
+          : f.name) ?? "";
       if (!editing && !primary.trim()) {
         flash(t(lang, "admin_name_required"));
         return;
@@ -307,7 +361,9 @@ export function AdminForm({
             .filter((q) => q.text.trim() && q.opts.some((o) => o.trim()))
             .map((q, qi) => ({
               order: qi + 1,
-              translations: [{ lang: "uz", content: q.text.trim(), explanation: (q.exp || "").trim() || null }],
+              translations: [
+                { lang: "uz", content: q.text.trim(), explanation: (q.exp || "").trim() || null },
+              ],
               options: q.opts.map((o, oi) => ({
                 order: oi + 1,
                 isCorrect: oi === q.correct,
@@ -328,12 +384,18 @@ export function AdminForm({
         }
       } else if (entity === "sims") {
         if (editing) {
-          await adminUpdateSimulator(id!, { tier: f.tier, isDemo: f.tier === "demo", isActive: f.pub });
+          await adminUpdateSimulator(id!, {
+            tier: f.tier,
+            isDemo: f.tier === "demo",
+            isActive: f.pub,
+          });
         } else {
           await adminCreateSimulator({
             tier: f.tier || "free",
             isDemo: f.tier === "demo",
-            translations: [{ lang: "uz", name: f.name!.trim(), description: (f.desc || "").trim() }],
+            translations: [
+              { lang: "uz", name: f.name!.trim(), description: (f.desc || "").trim() },
+            ],
             situations: [],
           });
         }
@@ -344,7 +406,9 @@ export function AdminForm({
           await adminCreateCourse({
             category: f.cat || "school",
             tier: f.tier || "free",
-            translations: [{ lang: "uz", title: f.title!.trim(), description: (f.desc || "").trim() }],
+            translations: [
+              { lang: "uz", title: f.title!.trim(), description: (f.desc || "").trim() },
+            ],
             lessons: [],
           });
         }
@@ -397,7 +461,9 @@ export function AdminForm({
           await adminUpdateCollection(id!, { isActive: f.pub, testIds: f.collTestIds ?? [] });
         } else {
           await adminCreateCollection({
-            translations: [{ lang: "uz", title: f.title!.trim(), description: (f.desc || "").trim() }],
+            translations: [
+              { lang: "uz", title: f.title!.trim(), description: (f.desc || "").trim() },
+            ],
             testIds: f.collTestIds ?? [],
           });
         }
@@ -405,12 +471,16 @@ export function AdminForm({
         if (editing) {
           await adminUpdateAnnouncement(id!, {
             isActive: f.pub,
-            translations: [{ lang: "uz", title: (f.title || "").trim(), body: (f.desc || "").trim() || null }],
+            translations: [
+              { lang: "uz", title: (f.title || "").trim(), body: (f.desc || "").trim() || null },
+            ],
           });
         } else {
           await adminCreateAnnouncement({
             isActive: f.pub,
-            translations: [{ lang: "uz", title: f.title!.trim(), body: (f.desc || "").trim() || null }],
+            translations: [
+              { lang: "uz", title: f.title!.trim(), body: (f.desc || "").trim() || null },
+            ],
           });
         }
       } else if (isUsers && editing) {
@@ -455,15 +525,32 @@ export function AdminForm({
   ];
   const tierOpts =
     entity === "live"
-      ? [{ k: "free", l: "Bepul" }, { k: "premium", l: "Premium" }]
-      : [{ k: "demo", l: "Demo" }, { k: "standart", l: "Standart" }, { k: "pro", l: "Pro" }];
+      ? [
+          { k: "free", l: "Bepul" },
+          { k: "premium", l: "Premium" },
+        ]
+      : [
+          { k: "demo", l: "Demo" },
+          { k: "standart", l: "Standart" },
+          { k: "pro", l: "Pro" },
+        ];
   const roleOpts = [
     { k: "user", l: t(lang, "role_user") },
     { k: "admin", l: t(lang, "role_admin") },
     { k: "superadmin", l: t(lang, "role_superadmin") },
   ];
 
-  const Seg = ({ opts, cur, onPick, disabled }: { opts: { k: string; l: string }[]; cur?: string; onPick: (k: string) => void; disabled?: boolean }) => (
+  const Seg = ({
+    opts,
+    cur,
+    onPick,
+    disabled,
+  }: {
+    opts: { k: string; l: string }[];
+    cur?: string;
+    onPick: (k: string) => void;
+    disabled?: boolean;
+  }) => (
     <div style={{ display: "flex", gap: 7, opacity: disabled ? 0.5 : 1 }}>
       {opts.map((o) => {
         const active = cur === o.k;
@@ -494,17 +581,63 @@ export function AdminForm({
     </div>
   );
 
-  const Toggle = ({ on, onClick, titleKey, subKey }: { on: boolean; onClick: () => void; titleKey: string; subKey: string }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)", padding: 14, boxShadow: "var(--shadow)", marginBottom: 12 }}>
+  const Toggle = ({
+    on,
+    onClick,
+    titleKey,
+    subKey,
+  }: {
+    on: boolean;
+    onClick: () => void;
+    titleKey: string;
+    subKey: string;
+  }) => (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        border: "1px solid var(--border)",
+        borderRadius: 14,
+        background: "var(--surface)",
+        padding: 14,
+        boxShadow: "var(--shadow)",
+        marginBottom: 12,
+      }}
+    >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>{t(lang, titleKey)}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>
+          {t(lang, titleKey)}
+        </div>
         <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, subKey)}</div>
       </div>
       <button
         onClick={onClick}
-        style={{ width: 46, height: 27, borderRadius: 999, flex: "none", position: "relative", transition: ".2s", cursor: "pointer", background: on ? m.color : "var(--surface-2)", border: `1px solid ${on ? m.color : "var(--border)"}` }}
+        style={{
+          width: 46,
+          height: 27,
+          borderRadius: 999,
+          flex: "none",
+          position: "relative",
+          transition: ".2s",
+          cursor: "pointer",
+          background: on ? m.color : "var(--surface-2)",
+          border: `1px solid ${on ? m.color : "var(--border)"}`,
+        }}
       >
-        <span style={{ position: "absolute", top: 2, left: on ? 21 : 2, width: 21, height: 21, borderRadius: "50%", background: "#fff", transition: ".2s", boxShadow: "0 2px 5px rgba(0,0,0,.25)" }} />
+        <span
+          style={{
+            position: "absolute",
+            top: 2,
+            left: on ? 21 : 2,
+            width: 21,
+            height: 21,
+            borderRadius: "50%",
+            background: "#fff",
+            transition: ".2s",
+            boxShadow: "0 2px 5px rgba(0,0,0,.25)",
+          }}
+        />
       </button>
     </div>
   );
@@ -517,30 +650,72 @@ export function AdminForm({
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 96px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 15 }}>
-        <span style={{ width: 38, height: 38, flex: "none", borderRadius: 11, background: softColor(m.color, 0.13), display: "grid", placeItems: "center" }}>
+        <span
+          style={{
+            width: 38,
+            height: 38,
+            flex: "none",
+            borderRadius: 11,
+            background: softColor(m.color, 0.13),
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
           <Icon name={m.icon} color={m.color} size={20} />
         </span>
         <div style={{ fontSize: 17, fontWeight: 850, color: "var(--text)" }}>
-          {editing ? t(lang, "admin_form_edit") : `${t(lang, "admin_form_new")} ${t(lang, m.singularKey)}`}
+          {editing
+            ? t(lang, "admin_form_edit")
+            : `${t(lang, "admin_form_new")} ${t(lang, m.singularKey)}`}
         </div>
       </div>
 
       {/* halol ogohlantirishlar — faqat backend cheklovi bo'lgan holatlarда */}
       {usersCannotCreate && (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 9, background: softColor("#f59e0b", 0.12), border: `1px solid ${softColor("#f59e0b", 0.3)}`, borderRadius: 13, padding: "12px 13px", marginBottom: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 9,
+            background: softColor("#f59e0b", 0.12),
+            border: `1px solid ${softColor("#f59e0b", 0.3)}`,
+            borderRadius: 13,
+            padding: "12px 13px",
+            marginBottom: 14,
+          }}
+        >
           <Icon name="alert" color="#f59e0b" size={17} />
-          <span style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>{t(lang, "admin_users_no_create")}</span>
+          <span style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>
+            {t(lang, "admin_users_no_create")}
+          </span>
         </div>
       )}
       {entity === "tests" && editing && (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 9, background: softColor("#2AABEE", 0.1), border: `1px solid ${softColor("#2AABEE", 0.28)}`, borderRadius: 13, padding: "12px 13px", marginBottom: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 9,
+            background: softColor("#2AABEE", 0.1),
+            border: `1px solid ${softColor("#2AABEE", 0.28)}`,
+            borderRadius: 13,
+            padding: "12px 13px",
+            marginBottom: 14,
+          }}
+        >
           <Icon name="checkCircle" color="#2AABEE" size={17} />
-          <span style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>{t(lang, "admin_test_title_locked")}</span>
+          <span style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>
+            {t(lang, "admin_test_title_locked")}
+          </span>
         </div>
       )}
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--faint)", fontSize: 13 }}>{t(lang, "loading")}</div>
+        <div
+          style={{ textAlign: "center", padding: "40px 20px", color: "var(--faint)", fontSize: 13 }}
+        >
+          {t(lang, "loading")}
+        </div>
       ) : (
         <>
           {/* entity fields */}
@@ -556,41 +731,82 @@ export function AdminForm({
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>
-                  {t(lang, "admin_f_role")} {!isSuperadmin && `(${t(lang, "admin_role_superadmin_only")})`}
+                  {t(lang, "admin_f_role")}{" "}
+                  {!isSuperadmin && `(${t(lang, "admin_role_superadmin_only")})`}
                 </div>
-                <Seg opts={roleOpts} cur={f.role} onPick={(k) => set("role", k)} disabled={!isSuperadmin} />
+                <Seg
+                  opts={roleOpts}
+                  cur={f.role}
+                  onPick={(k) => set("role", k)}
+                  disabled={!isSuperadmin}
+                />
               </div>
-              <Toggle on={!!f.isPremium} onClick={() => set("isPremium", !f.isPremium)} titleKey="admin_u_premium" subKey="admin_u_premium_sub" />
-              <Toggle on={!!f.isBlocked} onClick={() => set("isBlocked", !f.isBlocked)} titleKey="admin_u_blocked" subKey="admin_u_blocked_sub" />
+              <Toggle
+                on={!!f.isPremium}
+                onClick={() => set("isPremium", !f.isPremium)}
+                titleKey="admin_u_premium"
+                subKey="admin_u_premium_sub"
+              />
+              <Toggle
+                on={!!f.isBlocked}
+                onClick={() => set("isBlocked", !f.isBlocked)}
+                titleKey="admin_u_blocked"
+                subKey="admin_u_blocked_sub"
+              />
             </>
           )}
           {entity === "announce" && (
             <>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_title")}</div>
-                <input value={f.title || ""} onChange={(e) => set("title", e.target.value)} placeholder={t(lang, "admin_ph_ann")} style={field} />
+                <input
+                  value={f.title || ""}
+                  onChange={(e) => set("title", e.target.value)}
+                  placeholder={t(lang, "admin_ph_ann")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_desc")}</div>
-                <input value={f.desc || ""} onChange={(e) => set("desc", e.target.value)} placeholder={t(lang, "admin_ph_ann_body")} style={field} />
+                <input
+                  value={f.desc || ""}
+                  onChange={(e) => set("desc", e.target.value)}
+                  placeholder={t(lang, "admin_ph_ann_body")}
+                  style={field}
+                />
               </div>
             </>
           )}
           {showTitleField && entity === "tests" && (
             <div style={{ marginBottom: 13 }}>
               <div style={label}>{t(lang, "admin_f_title")}</div>
-              <input value={f.title || ""} onChange={(e) => set("title", e.target.value)} placeholder={t(lang, "admin_ph_test")} style={field} />
+              <input
+                value={f.title || ""}
+                onChange={(e) => set("title", e.target.value)}
+                placeholder={t(lang, "admin_ph_test")}
+                style={field}
+              />
             </div>
           )}
           {entity === "sims" && (
             <>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_title")}</div>
-                <input value={f.name || ""} onChange={(e) => set("name", e.target.value)} placeholder={t(lang, "admin_ph_sim")} style={field} />
+                <input
+                  value={f.name || ""}
+                  onChange={(e) => set("name", e.target.value)}
+                  placeholder={t(lang, "admin_ph_sim")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_desc")}</div>
-                <input value={f.desc || ""} onChange={(e) => set("desc", e.target.value)} placeholder={t(lang, "admin_ph_desc")} style={field} />
+                <input
+                  value={f.desc || ""}
+                  onChange={(e) => set("desc", e.target.value)}
+                  placeholder={t(lang, "admin_ph_desc")}
+                  style={field}
+                />
               </div>
             </>
           )}
@@ -598,11 +814,21 @@ export function AdminForm({
             <>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_title")}</div>
-                <input value={f.title || ""} onChange={(e) => set("title", e.target.value)} placeholder={t(lang, "admin_ph_module")} style={field} />
+                <input
+                  value={f.title || ""}
+                  onChange={(e) => set("title", e.target.value)}
+                  placeholder={t(lang, "admin_ph_module")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_desc")}</div>
-                <input value={f.desc || ""} onChange={(e) => set("desc", e.target.value)} placeholder={t(lang, "admin_ph_desc")} style={field} />
+                <input
+                  value={f.desc || ""}
+                  onChange={(e) => set("desc", e.target.value)}
+                  placeholder={t(lang, "admin_ph_desc")}
+                  style={field}
+                />
               </div>
             </>
           )}
@@ -617,7 +843,18 @@ export function AdminForm({
                     <button
                       key={L}
                       onClick={() => setMatLang(L)}
-                      style={{ flex: 1, border: "none", borderRadius: 9, padding: "8px 4px", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", background: active ? m.color : "var(--surface-2)", color: active ? "#fff" : "var(--muted)" }}
+                      style={{
+                        flex: 1,
+                        border: "none",
+                        borderRadius: 9,
+                        padding: "8px 4px",
+                        fontSize: 12,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        fontFamily: "inherit",
+                        background: active ? m.color : "var(--surface-2)",
+                        color: active ? "#fff" : "var(--muted)",
+                      }}
                     >
                       {L.toUpperCase()}
                       {filled ? " ✓" : ""}
@@ -626,24 +863,36 @@ export function AdminForm({
                 })}
               </div>
               <div style={{ marginBottom: 13 }}>
-                <div style={label}>{t(lang, "admin_f_title")} ({matLang.toUpperCase()})</div>
+                <div style={label}>
+                  {t(lang, "admin_f_title")} ({matLang.toUpperCase()})
+                </div>
                 <input
-                  value={f.mlNames?.[matLang] ?? (matLang === "uz" ? f.name ?? "" : "")}
+                  value={f.mlNames?.[matLang] ?? (matLang === "uz" ? (f.name ?? "") : "")}
                   onChange={(e) => {
                     const v = e.target.value;
-                    setF((p) => ({ ...p, mlNames: { ...(p.mlNames ?? {}), [matLang]: v }, ...(matLang === "uz" ? { name: v } : {}) }));
+                    setF((p) => ({
+                      ...p,
+                      mlNames: { ...(p.mlNames ?? {}), [matLang]: v },
+                      ...(matLang === "uz" ? { name: v } : {}),
+                    }));
                   }}
                   placeholder={t(lang, "admin_ph_material")}
                   style={field}
                 />
               </div>
               <div style={{ marginBottom: 13 }}>
-                <div style={label}>{t(lang, "admin_f_desc")} ({matLang.toUpperCase()})</div>
+                <div style={label}>
+                  {t(lang, "admin_f_desc")} ({matLang.toUpperCase()})
+                </div>
                 <input
-                  value={f.mlDescs?.[matLang] ?? (matLang === "uz" ? f.desc ?? "" : "")}
+                  value={f.mlDescs?.[matLang] ?? (matLang === "uz" ? (f.desc ?? "") : "")}
                   onChange={(e) => {
                     const v = e.target.value;
-                    setF((p) => ({ ...p, mlDescs: { ...(p.mlDescs ?? {}), [matLang]: v }, ...(matLang === "uz" ? { desc: v } : {}) }));
+                    setF((p) => ({
+                      ...p,
+                      mlDescs: { ...(p.mlDescs ?? {}), [matLang]: v },
+                      ...(matLang === "uz" ? { desc: v } : {}),
+                    }));
                   }}
                   placeholder={t(lang, "admin_ph_desc")}
                   style={field}
@@ -655,15 +904,30 @@ export function AdminForm({
             <>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_title")}</div>
-                <input value={f.name || ""} onChange={(e) => set("name", e.target.value)} placeholder={t(lang, "admin_ph_live")} style={field} />
+                <input
+                  value={f.name || ""}
+                  onChange={(e) => set("name", e.target.value)}
+                  placeholder={t(lang, "admin_ph_live")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_ball")}</div>
-                <input value={f.ball || ""} onChange={(e) => num("ball", e.target.value)} inputMode="numeric" style={field} />
+                <input
+                  value={f.ball || ""}
+                  onChange={(e) => num("ball", e.target.value)}
+                  inputMode="numeric"
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_perq")}</div>
-                <input value={f.livetime || ""} onChange={(e) => num("livetime", e.target.value)} inputMode="numeric" style={field} />
+                <input
+                  value={f.livetime || ""}
+                  onChange={(e) => num("livetime", e.target.value)}
+                  inputMode="numeric"
+                  style={field}
+                />
               </div>
             </>
           )}
@@ -671,24 +935,59 @@ export function AdminForm({
             <>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_title")}</div>
-                <input value={f.title || ""} onChange={(e) => set("title", e.target.value)} placeholder={t(lang, "admin_ph_module")} style={field} />
+                <input
+                  value={f.title || ""}
+                  onChange={(e) => set("title", e.target.value)}
+                  placeholder={t(lang, "admin_ph_module")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_f_desc")}</div>
-                <input value={f.desc || ""} onChange={(e) => set("desc", e.target.value)} placeholder={t(lang, "admin_ph_desc")} style={field} />
+                <input
+                  value={f.desc || ""}
+                  onChange={(e) => set("desc", e.target.value)}
+                  placeholder={t(lang, "admin_ph_desc")}
+                  style={field}
+                />
               </div>
               <div style={{ marginBottom: 13 }}>
                 <div style={label}>{t(lang, "admin_coll_pick_tests")}</div>
-                <div style={{ border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)", maxHeight: 260, overflowY: "auto" }}>
+                <div
+                  style={{
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    background: "var(--surface)",
+                    maxHeight: 260,
+                    overflowY: "auto",
+                  }}
+                >
                   {allTests.length === 0 && (
-                    <div style={{ padding: 14, fontSize: 12.5, color: "var(--faint)", textAlign: "center" }}>{t(lang, "no_tests")}</div>
+                    <div
+                      style={{
+                        padding: 14,
+                        fontSize: 12.5,
+                        color: "var(--faint)",
+                        textAlign: "center",
+                      }}
+                    >
+                      {t(lang, "no_tests")}
+                    </div>
                   )}
                   {allTests.map((tst) => {
                     const checked = (f.collTestIds ?? []).includes(tst.id);
                     return (
                       <label
                         key={tst.id}
-                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: "1px solid var(--border)", cursor: "pointer", fontSize: 13 }}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: "10px 12px",
+                          borderBottom: "1px solid var(--border)",
+                          cursor: "pointer",
+                          fontSize: 13,
+                        }}
                       >
                         <input
                           type="checkbox"
@@ -696,11 +995,18 @@ export function AdminForm({
                           onChange={() =>
                             setF((p) => {
                               const cur = p.collTestIds ?? [];
-                              return { ...p, collTestIds: checked ? cur.filter((x) => x !== tst.id) : [...cur, tst.id] };
+                              return {
+                                ...p,
+                                collTestIds: checked
+                                  ? cur.filter((x) => x !== tst.id)
+                                  : [...cur, tst.id],
+                              };
                             })
                           }
                         />
-                        <span style={{ flex: 1, minWidth: 0, color: "var(--text)" }}>{tst.title}</span>
+                        <span style={{ flex: 1, minWidth: 0, color: "var(--text)" }}>
+                          {tst.title}
+                        </span>
                       </label>
                     );
                   })}
@@ -719,7 +1025,12 @@ export function AdminForm({
           {entity === "tests" && (
             <div style={{ marginBottom: 13 }}>
               <div style={label}>{t(lang, "admin_f_time")}</div>
-              <input value={f.time || ""} onChange={(e) => num("time", e.target.value)} inputMode="numeric" style={field} />
+              <input
+                value={f.time || ""}
+                onChange={(e) => num("time", e.target.value)}
+                inputMode="numeric"
+                style={field}
+              />
             </div>
           )}
 
@@ -744,7 +1055,9 @@ export function AdminForm({
                       </option>
                     ))}
                   </select>
-                  <div style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 5, lineHeight: 1.4 }}>
+                  <div
+                    style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 5, lineHeight: 1.4 }}
+                  >
                     {t(lang, "admin_module_hint")}
                   </div>
                 </div>
@@ -761,7 +1074,9 @@ export function AdminForm({
                   cur={f.kind || "test"}
                   onPick={(k) => set("kind", k)}
                 />
-                <div style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 5, lineHeight: 1.4 }}>
+                <div
+                  style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 5, lineHeight: 1.4 }}
+                >
                   {t(lang, "admin_kind_hint")}
                 </div>
               </div>
@@ -789,14 +1104,42 @@ export function AdminForm({
           {showQuestions && (
             <button
               onClick={onQuestions}
-              style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)", padding: 14, cursor: "pointer", boxShadow: "var(--shadow)", marginBottom: 13, fontFamily: "inherit", textAlign: "left" }}
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                background: "var(--surface)",
+                padding: 14,
+                cursor: "pointer",
+                boxShadow: "var(--shadow)",
+                marginBottom: 13,
+                fontFamily: "inherit",
+                textAlign: "left",
+              }}
             >
-              <span style={{ width: 36, height: 36, flex: "none", borderRadius: 10, background: softColor(m.color, 0.13), display: "grid", placeItems: "center" }}>
+              <span
+                style={{
+                  width: 36,
+                  height: 36,
+                  flex: "none",
+                  borderRadius: 10,
+                  background: softColor(m.color, 0.13),
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
                 <Icon name="tests" color={m.color} size={19} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>{t(lang, "admin_q_manage")}</div>
-                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, "admin_q_builder_hint")}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>
+                  {t(lang, "admin_q_manage")}
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
+                  {t(lang, "admin_q_builder_hint")}
+                </div>
               </div>
               <span style={{ color: "var(--faint)", fontSize: 20 }}>›</span>
             </button>
@@ -832,16 +1175,54 @@ export function AdminForm({
 
           {/* publish (isActive) — faqat EDIT + UPDATE mavjud entity */}
           {showPub && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)", padding: 14, boxShadow: "var(--shadow)", marginBottom: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                background: "var(--surface)",
+                padding: 14,
+                boxShadow: "var(--shadow)",
+                marginBottom: 16,
+              }}
+            >
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>{t(lang, "admin_pub_title")}</div>
-                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{t(lang, "admin_pub_sub")}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)" }}>
+                  {t(lang, "admin_pub_title")}
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
+                  {t(lang, "admin_pub_sub")}
+                </div>
               </div>
               <button
                 onClick={() => set("pub", !f.pub)}
-                style={{ width: 46, height: 27, borderRadius: 999, flex: "none", position: "relative", transition: ".2s", cursor: "pointer", background: f.pub ? m.color : "var(--surface-2)", border: `1px solid ${f.pub ? m.color : "var(--border)"}` }}
+                style={{
+                  width: 46,
+                  height: 27,
+                  borderRadius: 999,
+                  flex: "none",
+                  position: "relative",
+                  transition: ".2s",
+                  cursor: "pointer",
+                  background: f.pub ? m.color : "var(--surface-2)",
+                  border: `1px solid ${f.pub ? m.color : "var(--border)"}`,
+                }}
               >
-                <span style={{ position: "absolute", top: 2, left: f.pub ? 21 : 2, width: 21, height: 21, borderRadius: "50%", background: "#fff", transition: ".2s", boxShadow: "0 2px 5px rgba(0,0,0,.25)" }} />
+                <span
+                  style={{
+                    position: "absolute",
+                    top: 2,
+                    left: f.pub ? 21 : 2,
+                    width: 21,
+                    height: 21,
+                    borderRadius: "50%",
+                    background: "#fff",
+                    transition: ".2s",
+                    boxShadow: "0 2px 5px rgba(0,0,0,.25)",
+                  }}
+                />
               </button>
             </div>
           )}
@@ -851,17 +1232,65 @@ export function AdminForm({
             <button
               onClick={() => void save()}
               disabled={saving}
-              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, border: "none", borderRadius: 14, background: "var(--brand)", color: "#fff", fontWeight: 800, fontSize: 15, padding: 15, cursor: saving ? "default" : "pointer", opacity: saving ? 0.65 : 1, boxShadow: "0 8px 22px rgba(42,171,238,.3)", fontFamily: "inherit" }}
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                border: "none",
+                borderRadius: 14,
+                background: "var(--brand)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 15,
+                padding: 15,
+                cursor: saving ? "default" : "pointer",
+                opacity: saving ? 0.65 : 1,
+                boxShadow: "0 8px 22px rgba(42,171,238,.3)",
+                fontFamily: "inherit",
+              }}
             >
               <Icon name="save" color="#fff" size={18} />
               {saving ? t(lang, "loading") : t(lang, "admin_save")}
             </button>
           )}
-          <button onClick={onCancel} style={{ width: "100%", marginTop: 9, border: "none", borderRadius: 14, background: "var(--surface-2)", color: "var(--text)", fontWeight: 700, fontSize: 14, padding: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <button
+            onClick={onCancel}
+            style={{
+              width: "100%",
+              marginTop: 9,
+              border: "none",
+              borderRadius: 14,
+              background: "var(--surface-2)",
+              color: "var(--text)",
+              fontWeight: 700,
+              fontSize: 14,
+              padding: 13,
+              cursor: "pointer",
+              fontFamily: "inherit",
+            }}
+          >
             {t(lang, "admin_cancel")}
           </button>
           {editing && !isUsers && (
-            <button onClick={() => void del()} disabled={saving} style={{ width: "100%", marginTop: 9, border: "none", borderRadius: 14, background: "none", color: "#ef4444", fontWeight: 750, fontSize: 13.5, padding: 12, cursor: saving ? "default" : "pointer", fontFamily: "inherit" }}>
+            <button
+              onClick={() => void del()}
+              disabled={saving}
+              style={{
+                width: "100%",
+                marginTop: 9,
+                border: "none",
+                borderRadius: 14,
+                background: "none",
+                color: "#ef4444",
+                fontWeight: 750,
+                fontSize: 13.5,
+                padding: 12,
+                cursor: saving ? "default" : "pointer",
+                fontFamily: "inherit",
+              }}
+            >
               {t(lang, "admin_delete")}
             </button>
           )}
@@ -869,7 +1298,24 @@ export function AdminForm({
       )}
 
       {toast && (
-        <div style={{ position: "fixed", left: "50%", bottom: 96, transform: "translateX(-50%)", zIndex: 30, background: "var(--text)", color: "var(--surface)", fontSize: 12.5, fontWeight: 700, padding: "10px 18px", borderRadius: 999, boxShadow: "0 10px 30px rgba(0,0,0,.28)", maxWidth: "82%", textAlign: "center" }}>
+        <div
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 96,
+            transform: "translateX(-50%)",
+            zIndex: 30,
+            background: "var(--text)",
+            color: "var(--surface)",
+            fontSize: 12.5,
+            fontWeight: 700,
+            padding: "10px 18px",
+            borderRadius: 999,
+            boxShadow: "0 10px 30px rgba(0,0,0,.28)",
+            maxWidth: "82%",
+            textAlign: "center",
+          }}
+        >
           {toast}
         </div>
       )}

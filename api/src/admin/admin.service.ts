@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
 interface TrIn {
@@ -23,7 +28,11 @@ interface CreateTestDto {
     order?: number;
     topicId?: string | null;
     translations: { lang: string; content: string; explanation?: string | null }[];
-    options: { order?: number; isCorrect: boolean; translations: { lang: string; text: string }[] }[];
+    options: {
+      order?: number;
+      isCorrect: boolean;
+      translations: { lang: string; text: string }[];
+    }[];
   }[];
 }
 
@@ -367,8 +376,16 @@ export class AdminService {
       for (const t of dto.translations) {
         await this.prisma.questionTranslation.upsert({
           where: { questionId_lang: { questionId: id, lang: t.lang } },
-          create: { questionId: id, lang: t.lang, content: t.content, explanation: t.explanation ?? null },
-          update: { content: t.content, ...(t.explanation !== undefined ? { explanation: t.explanation } : {}) }, // [T10]
+          create: {
+            questionId: id,
+            lang: t.lang,
+            content: t.content,
+            explanation: t.explanation ?? null,
+          },
+          update: {
+            content: t.content,
+            ...(t.explanation !== undefined ? { explanation: t.explanation } : {}),
+          }, // [T10]
         });
       }
     }
@@ -741,7 +758,13 @@ export class AdminService {
       for (const t of dto.translations) {
         await this.prisma.lessonTranslation.upsert({
           where: { lessonId_lang: { lessonId: id, lang: t.lang } },
-          create: { lessonId: id, lang: t.lang, title: t.title, body: t.body, stepsJson: t.stepsJson ?? null },
+          create: {
+            lessonId: id,
+            lang: t.lang,
+            title: t.title,
+            body: t.body,
+            stepsJson: t.stepsJson ?? null,
+          },
           update: { title: t.title, body: t.body, stepsJson: t.stepsJson ?? null },
         });
       }
@@ -752,7 +775,10 @@ export class AdminService {
   async softDeleteLesson(id: string) {
     const lesson = await this.prisma.lesson.findUnique({ where: { id } });
     if (!lesson) throw new NotFoundException("Dars topilmadi");
-    await this.prisma.lesson.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
+    await this.prisma.lesson.update({
+      where: { id },
+      data: { isDeleted: true, deletedAt: new Date() },
+    });
     return { id, deleted: true };
   }
 
@@ -849,7 +875,11 @@ export class AdminService {
         startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
         endsAt: dto.endsAt ? new Date(dto.endsAt) : null,
         translations: {
-          create: dto.translations.map((tr2) => ({ lang: tr2.lang, title: tr2.title, body: tr2.body ?? null })),
+          create: dto.translations.map((tr2) => ({
+            lang: tr2.lang,
+            title: tr2.title,
+            body: tr2.body ?? null,
+          })),
         },
       },
     });
@@ -873,7 +903,8 @@ export class AdminService {
       data: {
         order: dto.order ?? undefined,
         isActive: dto.isActive ?? undefined,
-        startsAt: dto.startsAt !== undefined ? (dto.startsAt ? new Date(dto.startsAt) : null) : undefined,
+        startsAt:
+          dto.startsAt !== undefined ? (dto.startsAt ? new Date(dto.startsAt) : null) : undefined,
         endsAt: dto.endsAt !== undefined ? (dto.endsAt ? new Date(dto.endsAt) : null) : undefined,
       },
     });
@@ -890,7 +921,10 @@ export class AdminService {
   async deleteAnnouncement(id: string) {
     const a = await this.prisma.announcement.findFirst({ where: { id, isDeleted: false } });
     if (!a) throw new NotFoundException("E'lon topilmadi");
-    await this.prisma.announcement.update({ where: { id }, data: { isDeleted: true, isActive: false } });
+    await this.prisma.announcement.update({
+      where: { id },
+      data: { isDeleted: true, isActive: false },
+    });
     return { id, deleted: true };
   }
 
@@ -927,7 +961,11 @@ export class AdminService {
     }));
   }
 
-  async createTopic(dto: { moduleId: string; order?: number; translations: { lang: string; name: string }[] }) {
+  async createTopic(dto: {
+    moduleId: string;
+    order?: number;
+    translations: { lang: string; name: string }[];
+  }) {
     const m = await this.prisma.module.findFirst({ where: { id: dto.moduleId, isDeleted: false } });
     if (!m) throw new NotFoundException("Modul topilmadi");
     const t = await this.prisma.topic.create({
@@ -940,7 +978,10 @@ export class AdminService {
     return { id: t.id };
   }
 
-  async updateTopic(id: string, dto: { order?: number; isActive?: boolean; translations?: { lang: string; name: string }[] }) {
+  async updateTopic(
+    id: string,
+    dto: { order?: number; isActive?: boolean; translations?: { lang: string; name: string }[] },
+  ) {
     const t = await this.prisma.topic.findFirst({ where: { id, isDeleted: false } });
     if (!t) throw new NotFoundException("Mavzu topilmadi");
     await this.prisma.topic.update({

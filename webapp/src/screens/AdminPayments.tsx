@@ -71,7 +71,9 @@ export function AdminPayments({ lang }: { lang: Lang }) {
     rejected: items.filter((r) => r.status === "rejected").length,
   };
   const rows = items.filter((r) => filter === "all" || r.status === filter);
-  const approvedSum = items.filter((r) => r.status === "approved").reduce((a, r) => a + r.amount, 0);
+  const approvedSum = items
+    .filter((r) => r.status === "approved")
+    .reduce((a, r) => a + r.amount, 0);
 
   const filterLabel: Record<Filter, string> = {
     pending: t(lang, "admin_pending"),
@@ -89,8 +91,27 @@ export function AdminPayments({ lang }: { lang: Lang }) {
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 96px" }}>
       {/* revenue hero */}
-      <div style={{ background: "linear-gradient(135deg,#0ea5e9,#2AABEE)", borderRadius: 16, padding: "15px 16px", color: "#fff", boxShadow: "0 10px 24px rgba(14,165,233,.3)", marginBottom: 13 }}>
-        <div style={{ fontSize: 11, fontWeight: 650, opacity: 0.9, letterSpacing: ".03em", textTransform: "uppercase" }}>{t(lang, "admin_revenue_label")}</div>
+      <div
+        style={{
+          background: "linear-gradient(135deg,#0ea5e9,#2AABEE)",
+          borderRadius: 16,
+          padding: "15px 16px",
+          color: "#fff",
+          boxShadow: "0 10px 24px rgba(14,165,233,.3)",
+          marginBottom: 13,
+        }}
+      >
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 650,
+            opacity: 0.9,
+            letterSpacing: ".03em",
+            textTransform: "uppercase",
+          }}
+        >
+          {t(lang, "admin_revenue_label")}
+        </div>
         <div style={{ fontSize: 24, fontWeight: 850, marginTop: 4 }}>
           {fmt(approvedSum)} {t(lang, "sum_currency")}
         </div>
@@ -100,14 +121,30 @@ export function AdminPayments({ lang }: { lang: Lang }) {
       </div>
 
       {/* filters */}
-      <div className="noscroll" style={{ display: "flex", gap: 7, overflowX: "auto", paddingBottom: 12 }}>
+      <div
+        className="noscroll"
+        style={{ display: "flex", gap: 7, overflowX: "auto", paddingBottom: 12 }}
+      >
         {FILTERS.map((k) => {
           const active = filter === k;
           return (
             <button
               key={k}
               onClick={() => setFilter(k)}
-              style={{ flex: "none", border: "none", borderRadius: 999, padding: "8px 14px", fontSize: 12, fontWeight: 750, cursor: "pointer", fontFamily: "inherit", transition: ".15s", background: active ? "var(--brand)" : "var(--surface-2)", color: active ? "#fff" : "var(--muted)", boxShadow: active ? "0 4px 12px rgba(42,171,238,.3)" : "none" }}
+              style={{
+                flex: "none",
+                border: "none",
+                borderRadius: 999,
+                padding: "8px 14px",
+                fontSize: 12,
+                fontWeight: 750,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                transition: ".15s",
+                background: active ? "var(--brand)" : "var(--surface-2)",
+                color: active ? "#fff" : "var(--muted)",
+                boxShadow: active ? "0 4px 12px rgba(42,171,238,.3)" : "none",
+              }}
             >
               {filterLabel[k]} · {counts[k]}
             </button>
@@ -116,33 +153,98 @@ export function AdminPayments({ lang }: { lang: Lang }) {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: "36px 20px", color: "var(--faint)", fontSize: 13 }}>{t(lang, "loading")}</div>
+        <div
+          style={{ textAlign: "center", padding: "36px 20px", color: "var(--faint)", fontSize: 13 }}
+        >
+          {t(lang, "loading")}
+        </div>
       ) : rows.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "36px 20px", color: "var(--faint)", fontSize: 13 }}>{t(lang, "admin_pay_empty")}</div>
+        <div
+          style={{ textAlign: "center", padding: "36px 20px", color: "var(--faint)", fontSize: 13 }}
+        >
+          {t(lang, "admin_pay_empty")}
+        </div>
       ) : (
         rows.map((r) => {
           const sm = statusMeta(r.status);
           const isPending = r.status === "pending";
           return (
-            <div key={r.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 15, padding: 13, marginBottom: 9, boxShadow: "var(--shadow)" }}>
+            <div
+              key={r.id}
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: 15,
+                padding: 13,
+                marginBottom: 9,
+                boxShadow: "var(--shadow)",
+              }}
+            >
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11 }}>
-                <span style={{ width: 38, height: 38, flex: "none", borderRadius: 11, background: "var(--surface-2)", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, color: "var(--muted)" }}>{initials(r.userName)}</span>
+                <span
+                  style={{
+                    width: 38,
+                    height: 38,
+                    flex: "none",
+                    borderRadius: 11,
+                    background: "var(--surface-2)",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: "var(--muted)",
+                  }}
+                >
+                  {initials(r.userName)}
+                </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)", lineHeight: 1.2 }}>{r.userName}</div>
+                  <div
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 750,
+                      color: "var(--text)",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {r.userName}
+                  </div>
                   <div style={{ fontSize: 11, color: "var(--faint)", marginTop: 2 }}>
-                    {r.username ? `@${r.username}` : "—"} · {new Date(r.createdAt).toLocaleDateString()}
+                    {r.username ? `@${r.username}` : "—"} ·{" "}
+                    {new Date(r.createdAt).toLocaleDateString()}
                   </div>
                 </div>
                 <div style={{ textAlign: "right", flex: "none" }}>
                   <div style={{ fontSize: 13.5, fontWeight: 850, color: "var(--text)" }}>
                     {fmt(r.amount)} {t(lang, "sum_currency")}
                   </div>
-                  <div style={{ fontSize: 10, color: "var(--muted)", fontWeight: 700 }}>{r.tier}</div>
+                  <div style={{ fontSize: 10, color: "var(--muted)", fontWeight: 700 }}>
+                    {r.tier}
+                  </div>
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 11 }}>
-                <span style={{ fontSize: 10.5, fontWeight: 800, padding: "4px 9px", borderRadius: 999, background: sm.bg, color: sm.col }}>{sm.label}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: "var(--muted)", fontWeight: 650 }}>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    padding: "4px 9px",
+                    borderRadius: 999,
+                    background: sm.bg,
+                    color: sm.col,
+                  }}
+                >
+                  {sm.label}
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    fontSize: 10.5,
+                    color: "var(--muted)",
+                    fontWeight: 650,
+                  }}
+                >
                   <Icon name="doc" color="var(--muted)" size={13} />
                   {r.hasReceipt ? t(lang, "admin_receipt_yes") : t(lang, "admin_receipt_no")}
                 </span>
@@ -152,7 +254,23 @@ export function AdminPayments({ lang }: { lang: Lang }) {
                   <button
                     onClick={() => review(r.id, "approved")}
                     disabled={busy === r.id}
-                    style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "none", borderRadius: 11, background: "var(--green)", color: "#fff", fontWeight: 750, fontSize: 12.5, padding: 10, cursor: "pointer", fontFamily: "inherit", opacity: busy === r.id ? 0.6 : 1 }}
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                      border: "none",
+                      borderRadius: 11,
+                      background: "var(--green)",
+                      color: "#fff",
+                      fontWeight: 750,
+                      fontSize: 12.5,
+                      padding: 10,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      opacity: busy === r.id ? 0.6 : 1,
+                    }}
                   >
                     <Icon name="check" color="#fff" size={15} />
                     {t(lang, "admin_approve")}
@@ -160,7 +278,23 @@ export function AdminPayments({ lang }: { lang: Lang }) {
                   <button
                     onClick={() => review(r.id, "rejected")}
                     disabled={busy === r.id}
-                    style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: "none", borderRadius: 11, background: "var(--wrong-bg)", color: "#ef4444", fontWeight: 750, fontSize: 12.5, padding: 10, cursor: "pointer", fontFamily: "inherit", opacity: busy === r.id ? 0.6 : 1 }}
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                      border: "none",
+                      borderRadius: 11,
+                      background: "var(--wrong-bg)",
+                      color: "#ef4444",
+                      fontWeight: 750,
+                      fontSize: 12.5,
+                      padding: 10,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      opacity: busy === r.id ? 0.6 : 1,
+                    }}
                   >
                     <Icon name="xCircle" color="#ef4444" size={15} />
                     {t(lang, "admin_reject")}
@@ -173,7 +307,24 @@ export function AdminPayments({ lang }: { lang: Lang }) {
       )}
 
       {toast && (
-        <div style={{ position: "fixed", left: "50%", bottom: 96, transform: "translateX(-50%)", zIndex: 30, background: "var(--text)", color: "var(--surface)", fontSize: 12.5, fontWeight: 700, padding: "10px 18px", borderRadius: 999, boxShadow: "0 10px 30px rgba(0,0,0,.28)", maxWidth: "82%", textAlign: "center" }}>
+        <div
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 96,
+            transform: "translateX(-50%)",
+            zIndex: 30,
+            background: "var(--text)",
+            color: "var(--surface)",
+            fontSize: 12.5,
+            fontWeight: 700,
+            padding: "10px 18px",
+            borderRadius: 999,
+            boxShadow: "0 10px 30px rgba(0,0,0,.28)",
+            maxWidth: "82%",
+            textAlign: "center",
+          }}
+        >
           {toast}
         </div>
       )}

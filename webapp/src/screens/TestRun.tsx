@@ -6,10 +6,21 @@ import { Icon } from "../icons";
 import { t } from "../i18n";
 import type { Lang } from "../i18n";
 import { mm, softColor } from "../theme";
-import { haptic, setClosingConfirmation, setFullscreen, supportsFullscreen, setOrientationLock } from "../telegram";
+import {
+  haptic,
+  setClosingConfirmation,
+  setFullscreen,
+  supportsFullscreen,
+  setOrientationLock,
+} from "../telegram";
 import { useBottomButton } from "../useBottomButton";
 import { kv } from "../appStorage";
-import { saveAttemptState, loadAttemptState, clearAttemptState, pruneStaleAttemptStates } from "../storage";
+import {
+  saveAttemptState,
+  loadAttemptState,
+  clearAttemptState,
+  pruneStaleAttemptStates,
+} from "../storage";
 import { submitAnswer, finishAttempt } from "../api";
 import type { AttemptStart, FinishResult, Option } from "../types";
 
@@ -102,7 +113,10 @@ export function TestRun({
       return {};
     }
   });
-  const holdRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false });
+  const holdRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({
+    timer: null,
+    fired: false,
+  });
   // [T27] bir martalik interfeys yo'rig'i
   const [showTut, setShowTut] = useState<boolean>(() => {
     try {
@@ -115,11 +129,15 @@ export function TestRun({
   // setTimeout throttle drift bermasin). serverNow bilan client soati korreksiyalanadi.
   const deadlineMs = useMemo(() => {
     if (attempt.deadlineAt) return Date.parse(attempt.deadlineAt);
-    return attempt.timeLimit > 0 ? Date.parse(attempt.startedAt) + attempt.timeLimit * 60_000 : null;
+    return attempt.timeLimit > 0
+      ? Date.parse(attempt.startedAt) + attempt.timeLimit * 60_000
+      : null;
   }, [attempt]);
   const skewRef = useRef(attempt.serverNow ? Date.parse(attempt.serverNow) - Date.now() : 0);
   const remaining = () =>
-    deadlineMs == null ? 0 : Math.max(0, Math.floor((deadlineMs - (Date.now() + skewRef.current)) / 1000));
+    deadlineMs == null
+      ? 0
+      : Math.max(0, Math.floor((deadlineMs - (Date.now() + skewRef.current)) / 1000));
   const hasTimer = deadlineMs != null;
   const [timeLeft, setTimeLeft] = useState(hasTimer ? remaining() : 0);
 
@@ -157,12 +175,14 @@ export function TestRun({
   useEffect(() => {
     let alive = true;
     void pruneStaleAttemptStates(kv, attempt.attemptId);
-    void loadAttemptState(kv, { attemptId: attempt.attemptId, total, now: Date.now() }).then((st) => {
-      if (!alive || !st) return;
-      setFlags((prev) => new Set([...prev, ...st.fl]));
-      if (st.dr && initialAnswers[st.dr.q] == null) setDraftPick(st.dr);
-      if (!touchedRef.current && st.i !== i) setI(st.i);
-    });
+    void loadAttemptState(kv, { attemptId: attempt.attemptId, total, now: Date.now() }).then(
+      (st) => {
+        if (!alive || !st) return;
+        setFlags((prev) => new Set([...prev, ...st.fl]));
+        if (st.dr && initialAnswers[st.dr.q] == null) setDraftPick(st.dr);
+        if (!touchedRef.current && st.i !== i) setI(st.i);
+      },
+    );
     return () => {
       alive = false;
     };
@@ -407,7 +427,11 @@ export function TestRun({
         fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
       }}
     >
-      <div ref={scrollRef} className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
+      <div
+        ref={scrollRef}
+        className="noscroll"
+        style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}
+      >
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 16px 160px" }}>
           {/* Sarlavha + taymer */}
           <div
@@ -474,7 +498,11 @@ export function TestRun({
                   }}
                 >
                   {/* [T23] Taymerni yashirish — anksiyete nazorati; chegara ogohlantirishlari baribir chiqadi */}
-                  <Icon name={timerHidden ? "eyeOff" : "clock"} color={low ? "var(--live)" : "var(--muted)"} size={13} />
+                  <Icon
+                    name={timerHidden ? "eyeOff" : "clock"}
+                    color={low ? "var(--live)" : "var(--muted)"}
+                    size={13}
+                  />
                   {!timerHidden && mm(timeLeft)}
                 </div>
               )}
@@ -528,7 +556,13 @@ export function TestRun({
           {/* Savol */}
           <div
             key={i}
-            style={{ fontSize: 19, fontWeight: 750, lineHeight: 1.4, marginBottom: 18, animation: "mpRise .3s ease both" }}
+            style={{
+              fontSize: 19,
+              fontWeight: 750,
+              lineHeight: 1.4,
+              marginBottom: 18,
+              animation: "mpRise .3s ease both",
+            }}
           >
             <MathText text={q?.content} />
           </div>
@@ -573,7 +607,8 @@ export function TestRun({
               if (!reveal) mark = "●";
             }
             // [CloudStorage] yuborilmagan (tarmoq xatosi/qurilma almashishi) tanlov — brand chegara, ball EMAS
-            if (!picked && !revealed && draftPick && draftPick.q === i && draftPick.o === o.id) bd = "var(--brand)";
+            if (!picked && !revealed && draftPick && draftPick.q === i && draftPick.o === o.id)
+              bd = "var(--brand)";
             if (eliminated && !picked) op = 0.42;
             const locked = reveal && revealed;
             const style: CSSProperties = {
@@ -655,7 +690,15 @@ export function TestRun({
 
           {/* [T13] CBT: javob qabul qilindi — neytral tasdiq */}
           {!reveal && revealed && (
-            <div style={{ marginTop: 2, fontSize: 12, color: "var(--muted)", fontWeight: 600, textAlign: "center" }}>
+            <div
+              style={{
+                marginTop: 2,
+                fontSize: 12,
+                color: "var(--muted)",
+                fontWeight: 600,
+                textAlign: "center",
+              }}
+            >
               {t(lang, "cbt_saved")}
             </div>
           )}
@@ -734,9 +777,15 @@ export function TestRun({
                 animation: "mpRise .25s ease both",
               }}
             >
-              <Icon name={rec!.ok ? "checkCircle" : "xCircle"} color={rec!.ok ? "#16a34a" : "#ef4444"} size={22} />
+              <Icon
+                name={rec!.ok ? "checkCircle" : "xCircle"}
+                color={rec!.ok ? "#16a34a" : "#ef4444"}
+                size={22}
+              />
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 800, fontSize: 14.5 }}>{rec!.ok ? t(lang, "correct") : t(lang, "wrong")}</div>
+                <div style={{ fontWeight: 800, fontSize: 14.5 }}>
+                  {rec!.ok ? t(lang, "correct") : t(lang, "wrong")}
+                </div>
               </div>
             </div>
           )}
@@ -753,10 +802,20 @@ export function TestRun({
                 animation: "mpRise .3s ease both",
               }}
             >
-              <div style={{ fontSize: 11, fontWeight: 800, color: "var(--brand)", textTransform: "uppercase", letterSpacing: ".04em" }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "var(--brand)",
+                  textTransform: "uppercase",
+                  letterSpacing: ".04em",
+                }}
+              >
                 💡 {t(lang, "expl_hdr")}
               </div>
-              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55, marginTop: 6 }}><MathText text={rec!.expl} /></div>
+              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55, marginTop: 6 }}>
+                <MathText text={rec!.expl} />
+              </div>
             </div>
           )}
         </div>
@@ -783,7 +842,14 @@ export function TestRun({
             className="noscroll"
             style={
               total > 20
-                ? { display: "flex", flexWrap: "wrap", gap: 6, maxHeight: 90, overflowY: "auto", padding: "4px 0 11px" }
+                ? {
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 6,
+                    maxHeight: 90,
+                    overflowY: "auto",
+                    padding: "4px 0 11px",
+                  }
                 : { display: "flex", gap: 7, overflowX: "auto", padding: "4px 0 11px" }
             }
           >
@@ -852,23 +918,23 @@ export function TestRun({
               </button>
             )}
             {!nativePrimary && (
-            <button
-              onClick={onPrimary}
-              style={{
-                flex: 1,
-                border: "none",
-                borderRadius: 14,
-                background: isLast ? "#10b981" : "var(--brand)",
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 15,
-                padding: 14,
-                cursor: "pointer",
-                boxShadow: "0 8px 22px rgba(42,171,238,.26)",
-              }}
-            >
-              {isLast ? t(lang, "do_finish") : t(lang, "next_q")}
-            </button>
+              <button
+                onClick={onPrimary}
+                style={{
+                  flex: 1,
+                  border: "none",
+                  borderRadius: 14,
+                  background: isLast ? "#10b981" : "var(--brand)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  padding: 14,
+                  cursor: "pointer",
+                  boxShadow: "0 8px 22px rgba(42,171,238,.26)",
+                }}
+              >
+                {isLast ? t(lang, "do_finish") : t(lang, "next_q")}
+              </button>
             )}
             {/* [PAST] Erta yakunlash — ilgari faqat Telegram BackButton orqali mumkin edi */}
             {!isLast && (
@@ -924,17 +990,34 @@ export function TestRun({
               color: "var(--text)",
             }}
           >
-            <div style={{ fontSize: 17, fontWeight: 850, textAlign: "center" }}>{t(lang, "tut_title")}</div>
+            <div style={{ fontSize: 17, fontWeight: 850, textAlign: "center" }}>
+              {t(lang, "tut_title")}
+            </div>
             {[
               { icon: "natijalar", txt: t(lang, "tut_palette") },
               { icon: "star", txt: t(lang, "tut_flag") },
               { icon: "clock", txt: t(lang, "tut_timer") },
             ].map((row) => (
-              <div key={row.icon} style={{ display: "flex", gap: 11, alignItems: "flex-start", marginTop: 13 }}>
-                <span style={{ flex: "none", width: 30, height: 30, borderRadius: 9, background: "var(--surface-2)", display: "grid", placeItems: "center" }}>
+              <div
+                key={row.icon}
+                style={{ display: "flex", gap: 11, alignItems: "flex-start", marginTop: 13 }}
+              >
+                <span
+                  style={{
+                    flex: "none",
+                    width: 30,
+                    height: 30,
+                    borderRadius: 9,
+                    background: "var(--surface-2)",
+                    display: "grid",
+                    placeItems: "center",
+                  }}
+                >
                   <Icon name={row.icon} color="var(--brand)" size={16} />
                 </span>
-                <span style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 }}>{row.txt}</span>
+                <span style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 }}>
+                  {row.txt}
+                </span>
               </div>
             ))}
             <button
@@ -992,27 +1075,65 @@ export function TestRun({
               animation: "mpPop .3s ease both",
             }}
           >
-            <div style={{ fontSize: 19, fontWeight: 850, color: "var(--text)", textAlign: "center" }}>
+            <div
+              style={{ fontSize: 19, fontWeight: 850, color: "var(--text)", textAlign: "center" }}
+            >
               {t(lang, "fin_title")}
             </div>
             <div style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 5 }}>
               {t(lang, "fin_sub")}
             </div>
             <div style={{ display: "flex", gap: 11, margin: "18px 0 4px" }}>
-              <div style={{ flex: 1, textAlign: "center", background: "var(--surface-2)", borderRadius: 14, padding: 13 }}>
-                <div style={{ fontSize: 24, fontWeight: 850, color: "var(--green)", lineHeight: 1 }}>{answeredCount}</div>
-                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>{t(lang, "fin_answered")}</div>
+              <div
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  background: "var(--surface-2)",
+                  borderRadius: 14,
+                  padding: 13,
+                }}
+              >
+                <div
+                  style={{ fontSize: 24, fontWeight: 850, color: "var(--green)", lineHeight: 1 }}
+                >
+                  {answeredCount}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+                  {t(lang, "fin_answered")}
+                </div>
               </div>
-              <div style={{ flex: 1, textAlign: "center", background: "var(--surface-2)", borderRadius: 14, padding: 13 }}>
+              <div
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  background: "var(--surface-2)",
+                  borderRadius: 14,
+                  padding: 13,
+                }}
+              >
                 <div style={{ fontSize: 24, fontWeight: 850, color: "var(--live)", lineHeight: 1 }}>
                   {total - answeredCount}
                 </div>
-                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>{t(lang, "fin_unanswered")}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+                  {t(lang, "fin_unanswered")}
+                </div>
               </div>
               {flags.size > 0 && (
-                <div style={{ flex: 1, textAlign: "center", background: "var(--surface-2)", borderRadius: 14, padding: 13 }}>
-                  <div style={{ fontSize: 24, fontWeight: 850, color: "#f59e0b", lineHeight: 1 }}>{flags.size}</div>
-                  <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>{t(lang, "fin_flagged")}</div>
+                <div
+                  style={{
+                    flex: 1,
+                    textAlign: "center",
+                    background: "var(--surface-2)",
+                    borderRadius: 14,
+                    padding: 13,
+                  }}
+                >
+                  <div style={{ fontSize: 24, fontWeight: 850, color: "#f59e0b", lineHeight: 1 }}>
+                    {flags.size}
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+                    {t(lang, "fin_flagged")}
+                  </div>
                 </div>
               )}
             </div>
@@ -1044,30 +1165,38 @@ export function TestRun({
               </button>
             )}
             {netErr === "finish" && (
-              <div style={{ marginTop: 12, fontSize: 12, fontWeight: 700, color: "var(--live)", textAlign: "center" }}>
+              <div
+                style={{
+                  marginTop: 12,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "var(--live)",
+                  textAlign: "center",
+                }}
+              >
                 {t(lang, "run_finish_err")}
               </div>
             )}
             {!nativePrimary && (
-            <button
-              onClick={() => void doFinish()}
-              disabled={finishing}
-              style={{
-                width: "100%",
-                marginTop: 14,
-                border: "none",
-                borderRadius: 14,
-                background: "var(--brand)",
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 15,
-                padding: 14,
-                cursor: "pointer",
-                opacity: finishing ? 0.7 : 1,
-              }}
-            >
-              {t(lang, "fin_do")}
-            </button>
+              <button
+                onClick={() => void doFinish()}
+                disabled={finishing}
+                style={{
+                  width: "100%",
+                  marginTop: 14,
+                  border: "none",
+                  borderRadius: 14,
+                  background: "var(--brand)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  padding: 14,
+                  cursor: "pointer",
+                  opacity: finishing ? 0.7 : 1,
+                }}
+              >
+                {t(lang, "fin_do")}
+              </button>
             )}
             <button
               onClick={() => setFinishModal(false)}

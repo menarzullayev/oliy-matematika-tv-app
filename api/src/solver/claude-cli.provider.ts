@@ -29,7 +29,10 @@ export type CliRunner = (args: string[], stdin: string, timeoutMs: number) => Pr
 
 export const DEFAULT_RUNNER: CliRunner = (args, stdin, timeoutMs) =>
   new Promise((resolve, reject) => {
-    const p = spawn(process.env.CLAUDE_BIN || "claude", args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const p = spawn(process.env.CLAUDE_BIN || "claude", args, {
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+    });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
@@ -67,14 +70,29 @@ Solve the problem in the image YOURSELF, independently, without assuming the can
 Then report agrees=true only if your own final answer equals the candidate's final answer.
 Candidate final answer: ${JSON.stringify(s.finalAnswer)}`;
 
-const TRIAGE_SCHEMA = { type: "object", properties: { kind: { enum: ["task", "check", "none"] } }, required: ["kind"], additionalProperties: false };
+const TRIAGE_SCHEMA = {
+  type: "object",
+  properties: { kind: { enum: ["task", "check", "none"] } },
+  required: ["kind"],
+  additionalProperties: false,
+};
 const SOLVE_SCHEMA = {
   type: "object",
-  properties: { solvable: { type: "boolean" }, steps: { type: "array", items: { type: "string" } }, finalAnswer: { type: "string" }, topic: { type: "string" } },
+  properties: {
+    solvable: { type: "boolean" },
+    steps: { type: "array", items: { type: "string" } },
+    finalAnswer: { type: "string" },
+    topic: { type: "string" },
+  },
   required: ["solvable", "steps", "finalAnswer"],
   additionalProperties: false,
 };
-const VERIFY_SCHEMA = { type: "object", properties: { agrees: { type: "boolean" } }, required: ["agrees"], additionalProperties: false };
+const VERIFY_SCHEMA = {
+  type: "object",
+  properties: { agrees: { type: "boolean" } },
+  required: ["agrees"],
+  additionalProperties: false,
+};
 
 export class ClaudeCliSolverProvider implements SolverProvider {
   constructor(
@@ -90,28 +108,53 @@ export class ClaudeCliSolverProvider implements SolverProvider {
   /** Exposed for tests: the exact isolation flags every call must carry. */
   static args(model: string, promptFile: string, schema: object): string[] {
     return [
-      "-p", "--model", model,
-      "--tools", "",
-      "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-      "--disable-slash-commands", "--no-session-persistence",
-      "--setting-sources", "",
-      "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-      "--system-prompt-file", promptFile,
-      "--json-schema", JSON.stringify(schema),
+      "-p",
+      "--model",
+      model,
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      '{"mcpServers":{}}',
+      "--disable-slash-commands",
+      "--no-session-persistence",
+      "--setting-sources",
+      "",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--system-prompt-file",
+      promptFile,
+      "--json-schema",
+      JSON.stringify(schema),
     ];
   }
 
-  private async call(model: string, system: string, schema: object, i: SolveInput): Promise<Record<string, unknown>> {
+  private async call(
+    model: string,
+    system: string,
+    schema: object,
+    i: SolveInput,
+  ): Promise<Record<string, unknown>> {
     const dir = mkdtempSync(join(tmpdir(), "oliymat-solver-"));
     try {
       const file = join(dir, "system.md");
       writeFileSync(file, system, "utf-8");
       const content = [
-        { type: "image", source: { type: "base64", media_type: i.mime, data: i.image.toString("base64") } },
+        {
+          type: "image",
+          source: { type: "base64", media_type: i.mime, data: i.image.toString("base64") },
+        },
         { type: "text", text: "Process the image according to the system instructions." },
       ];
       const stdin = JSON.stringify({ type: "user", message: { role: "user", content } }) + "\n";
-      const r = await this.run(ClaudeCliSolverProvider.args(model, file, schema), stdin, this.timeoutMs);
+      const r = await this.run(
+        ClaudeCliSolverProvider.args(model, file, schema),
+        stdin,
+        this.timeoutMs,
+      );
       type CliResultLine = { type?: string; is_error?: boolean; structured_output?: unknown };
       let result: CliResultLine | null = null as CliResultLine | null;
       for (const line of r.stdout.split("\n")) {
@@ -122,7 +165,12 @@ export class ClaudeCliSolverProvider implements SolverProvider {
           /* non-JSON line */
         }
       }
-      if (!result || result.is_error || typeof result.structured_output !== "object" || result.structured_output === null) {
+      if (
+        !result ||
+        result.is_error ||
+        typeof result.structured_output !== "object" ||
+        result.structured_output === null
+      ) {
         throw new SolverFailedError("Model yaroqli javob bermadi");
       }
       return result.structured_output as Record<string, unknown>;

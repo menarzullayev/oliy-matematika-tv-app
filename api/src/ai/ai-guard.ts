@@ -28,7 +28,8 @@ export const DEFAULT_GUARD: GuardOptions = {
 };
 
 export type GuardReason = "rate" | "busy" | "too_big" | "paused";
-export type GuardVerdict = { allow: true } | { allow: false; reason: GuardReason; notify: boolean; retryAfterSec: number };
+export type GuardVerdict =
+  { allow: true } | { allow: false; reason: GuardReason; notify: boolean; retryAfterSec: number };
 
 export interface GuardInput {
   now: number;
@@ -47,7 +48,8 @@ interface UserState {
 }
 
 function assertPositiveInt(name: string, v: number): void {
-  if (!Number.isFinite(v) || !Number.isInteger(v) || v <= 0) throw new RangeError(`guard option ${name} must be a positive integer, got ${v}`);
+  if (!Number.isFinite(v) || !Number.isInteger(v) || v <= 0)
+    throw new RangeError(`guard option ${name} must be a positive integer, got ${v}`);
 }
 
 export function validateGuardOptions(o: GuardOptions): GuardOptions {
@@ -90,7 +92,13 @@ export class AiGuard {
     const { now } = input;
     this.prune(now);
     const s = this.state(userId);
-    if (now < s.pausedUntil) return { allow: false, reason: "paused", notify: false, retryAfterSec: Math.ceil((s.pausedUntil - now) / 1000) };
+    if (now < s.pausedUntil)
+      return {
+        allow: false,
+        reason: "paused",
+        notify: false,
+        retryAfterSec: Math.ceil((s.pausedUntil - now) / 1000),
+      };
 
     s.stamps = s.stamps.filter((t) => now - t < this.opts.windowMs);
     const quiet = now - s.lastNoticeAt < this.opts.quietMs;
@@ -105,12 +113,21 @@ export class AiGuard {
       if (s.strikes >= this.opts.strikesToPause) {
         s.pausedUntil = now + this.opts.pauseMs;
         s.strikes = 0;
-        return { allow: false, reason: "paused", notify: true, retryAfterSec: Math.ceil(this.opts.pauseMs / 1000) };
+        return {
+          allow: false,
+          reason: "paused",
+          notify: true,
+          retryAfterSec: Math.ceil(this.opts.pauseMs / 1000),
+        };
       }
       return { allow: false, reason: "rate", notify: true, retryAfterSec };
     }
 
-    if (typeof input.imageBytes === "number" && Number.isFinite(input.imageBytes) && input.imageBytes > this.opts.maxImageBytes) {
+    if (
+      typeof input.imageBytes === "number" &&
+      Number.isFinite(input.imageBytes) &&
+      input.imageBytes > this.opts.maxImageBytes
+    ) {
       s.lastNoticeAt = quiet ? s.lastNoticeAt : now;
       return { allow: false, reason: "too_big", notify: !quiet, retryAfterSec: 0 };
     }
@@ -139,7 +156,12 @@ export class AiGuard {
     this.lastPrune = now;
     const idle = Math.max(this.opts.pauseMs, this.opts.strikeTtlMs, this.opts.windowMs) + 60_000;
     for (const [id, s] of this.users) {
-      const last = Math.max(s.stamps[s.stamps.length - 1] ?? 0, s.lastStrikeAt, s.pausedUntil, s.lastNoticeAt);
+      const last = Math.max(
+        s.stamps[s.stamps.length - 1] ?? 0,
+        s.lastStrikeAt,
+        s.pausedUntil,
+        s.lastNoticeAt,
+      );
       if (now - last > idle) this.users.delete(id);
     }
   }

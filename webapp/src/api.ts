@@ -125,7 +125,9 @@ interface ReqOpts {
 
 async function req<T>(path: string, init: RequestInit = {}, opts: ReqOpts = {}): Promise<T> {
   const useAuth = opts.auth !== false;
-  const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
+  const headers: Record<string, string> = {
+    ...(init.headers as Record<string, string> | undefined),
+  };
   if (useAuth) {
     headers.Authorization = `Bearer ${localStorage.getItem("access_token") ?? ""}`;
   }
@@ -176,7 +178,11 @@ export function login(initData: string): Promise<AuthResponse> {
 }
 
 export function getProfile(token: string): Promise<UserDto> {
-  return req<UserDto>("/user/profile", { headers: { Authorization: `Bearer ${token}` } }, { auth: false });
+  return req<UserDto>(
+    "/user/profile",
+    { headers: { Authorization: `Bearer ${token}` } },
+    { auth: false },
+  );
 }
 
 // ─────────────── Testlar (M1) ───────────────
@@ -189,8 +195,15 @@ export function getTestCollections(lang: string): Promise<TestCollectionListItem
 export function getTestCollection(id: string, lang: string): Promise<TestCollectionDetail> {
   return req<TestCollectionDetail>(`/test-collections/${id}?lang=${lang}`);
 }
-export function startAttempt(testId: string, lang: string, mode?: "practice"): Promise<AttemptStart> {
-  return req<AttemptStart>("/attempts/start", jsonPost({ testId, lang, ...(mode ? { mode } : {}) }));
+export function startAttempt(
+  testId: string,
+  lang: string,
+  mode?: "practice",
+): Promise<AttemptStart> {
+  return req<AttemptStart>(
+    "/attempts/start",
+    jsonPost({ testId, lang, ...(mode ? { mode } : {}) }),
+  );
 }
 /** [T2] Yakunlanmagan urinish (resume) — yo'q bo'lsa null */
 export function getActiveAttempt(lang: string): Promise<AttemptStart | null> {
@@ -206,8 +219,13 @@ export function getGroupLeaderboard(): Promise<{ groups: GroupLeaderboardRow[] }
 export function createGroup(name: string): Promise<{ id: string; name: string; code: string }> {
   return req<{ id: string; name: string; code: string }>("/groups", jsonPost({ name }));
 }
-export function joinGroup(code: string): Promise<{ id: string; name: string; code: string; joined?: boolean }> {
-  return req<{ id: string; name: string; code: string; joined?: boolean }>("/groups/join", jsonPost({ code }));
+export function joinGroup(
+  code: string,
+): Promise<{ id: string; name: string; code: string; joined?: boolean }> {
+  return req<{ id: string; name: string; code: string; joined?: boolean }>(
+    "/groups/join",
+    jsonPost({ code }),
+  );
 }
 export function leaveGroup(id: string): Promise<{ left: boolean }> {
   return req<{ left: boolean }>(`/groups/${id}/leave`, { method: "POST" });
@@ -223,7 +241,10 @@ export function getNotifyPref(): Promise<{ notifyOptOut: boolean }> {
   return req<{ notifyOptOut: boolean }>("/user/notify");
 }
 export function setNotifyPref(optOut: boolean): Promise<{ notifyOptOut: boolean }> {
-  return req<{ notifyOptOut: boolean }>("/user/notify", { ...jsonPost({ optOut }), method: "PATCH" });
+  return req<{ notifyOptOut: boolean }>("/user/notify", {
+    ...jsonPost({ optOut }),
+    method: "PATCH",
+  });
 }
 
 // [№15/20/23] Questlar, freeze, kalendar
@@ -231,7 +252,9 @@ export function getQuests(): Promise<QuestsState> {
   return req<QuestsState>("/user/quests");
 }
 export function claimQuests(): Promise<{ claimed: boolean; streak: number; bonusFreeze: boolean }> {
-  return req<{ claimed: boolean; streak: number; bonusFreeze: boolean }>("/user/quests/claim", { method: "POST" });
+  return req<{ claimed: boolean; streak: number; bonusFreeze: boolean }>("/user/quests/claim", {
+    method: "POST",
+  });
 }
 export function getFreezeStatus(): Promise<FreezeStatus> {
   return req<FreezeStatus>("/user/freeze");
@@ -250,7 +273,10 @@ export function adminListModules(): Promise<AdminModuleRow[]> {
 export function adminListTopics(moduleId?: string): Promise<AdminTopicRow[]> {
   return req<AdminTopicRow[]>(`/admin/topics${moduleId ? `?moduleId=${moduleId}` : ""}`);
 }
-export function adminCreateTopic(dto: { moduleId: string; translations: { lang: string; name: string }[] }): Promise<{ id: string }> {
+export function adminCreateTopic(dto: {
+  moduleId: string;
+  translations: { lang: string; name: string }[];
+}): Promise<{ id: string }> {
   return req<{ id: string }>("/admin/topics", jsonPost(dto));
 }
 export function adminDeleteTopic(id: string): Promise<{ id: string; deleted: boolean }> {
@@ -273,9 +299,16 @@ export function adminCreateAnnouncement(dto: {
 }
 export function adminUpdateAnnouncement(
   id: string,
-  dto: { order?: number; isActive?: boolean; translations?: { lang: string; title: string; body?: string | null }[] },
+  dto: {
+    order?: number;
+    isActive?: boolean;
+    translations?: { lang: string; title: string; body?: string | null }[];
+  },
 ): Promise<{ id: string; updated: boolean }> {
-  return req<{ id: string; updated: boolean }>(`/admin/announcements/${id}`, { ...jsonPost(dto), method: "PATCH" });
+  return req<{ id: string; updated: boolean }>(`/admin/announcements/${id}`, {
+    ...jsonPost(dto),
+    method: "PATCH",
+  });
 }
 export function adminDeleteAnnouncement(id: string): Promise<{ id: string; deleted: boolean }> {
   return req<{ id: string; deleted: boolean }>(`/admin/announcements/${id}`, { method: "DELETE" });
@@ -294,15 +327,28 @@ export function startMistakesPractice(lang: string): Promise<AttemptStart> {
 export function startReviewSession(lang: string): Promise<AttemptStart> {
   return req<AttemptStart>(`/practice/review/start?lang=${lang}`, { method: "POST" });
 }
-export function submitAnswer(attemptId: string, questionId: string, optionId: string, lang = "uz"): Promise<AnswerResult> {
-  return req<AnswerResult>(`/attempts/${attemptId}/answer`, jsonPost({ questionId, optionId, lang }));
+export function submitAnswer(
+  attemptId: string,
+  questionId: string,
+  optionId: string,
+  lang = "uz",
+): Promise<AnswerResult> {
+  return req<AnswerResult>(
+    `/attempts/${attemptId}/answer`,
+    jsonPost({ questionId, optionId, lang }),
+  );
 }
 export function finishAttempt(attemptId: string): Promise<FinishResult> {
   return req<FinishResult>(`/attempts/${attemptId}/finish`, { method: "POST" });
 }
 /** [T33] Natijani ulashish uchun server-tayyorlangan xabar ID'si */
-export function shareAttemptResult(attemptId: string, lang: string): Promise<{ preparedMessageId: string }> {
-  return req<{ preparedMessageId: string }>(`/attempts/${attemptId}/share?lang=${lang}`, { method: "POST" });
+export function shareAttemptResult(
+  attemptId: string,
+  lang: string,
+): Promise<{ preparedMessageId: string }> {
+  return req<{ preparedMessageId: string }>(`/attempts/${attemptId}/share?lang=${lang}`, {
+    method: "POST",
+  });
 }
 export function getAttemptReview(attemptId: string, lang: string): Promise<AttemptReviewResult> {
   return req<AttemptReviewResult>(`/attempts/${attemptId}/review?lang=${lang}`);
@@ -321,10 +367,15 @@ export function submitChoice(
   choiceId: string,
   lang: string,
 ): Promise<SimulatorChoiceResult> {
-  return req<SimulatorChoiceResult>(`/simulator-attempts/${attemptId}/choice`, jsonPost({ situationId, choiceId, lang }));
+  return req<SimulatorChoiceResult>(
+    `/simulator-attempts/${attemptId}/choice`,
+    jsonPost({ situationId, choiceId, lang }),
+  );
 }
 export function finishSimulator(attemptId: string, lang = "uz"): Promise<SimulatorFinishResult> {
-  return req<SimulatorFinishResult>(`/simulator-attempts/${attemptId}/finish?lang=${lang}`, { method: "POST" });
+  return req<SimulatorFinishResult>(`/simulator-attempts/${attemptId}/finish?lang=${lang}`, {
+    method: "POST",
+  });
 }
 
 // ─────────────── [psycho] Arxetip profil (mode=psycho) — start/choice bir xil, finish psycho-shakl ───────────────
@@ -332,7 +383,9 @@ export function getPsychoInfo(id: string, lang: string): Promise<PsychoInfo> {
   return req<PsychoInfo>(`/simulators/${id}?lang=${lang}`);
 }
 export function finishPsycho(attemptId: string, lang = "uz"): Promise<PsychoFinishResult> {
-  return req<PsychoFinishResult>(`/simulator-attempts/${attemptId}/finish?lang=${lang}`, { method: "POST" });
+  return req<PsychoFinishResult>(`/simulator-attempts/${attemptId}/finish?lang=${lang}`, {
+    method: "POST",
+  });
 }
 
 // ─────────────── Kurs / Dars (M3) ───────────────
@@ -524,13 +577,22 @@ export function getWeeklyPrize(): Promise<WeeklyPrize> {
 export function adminGetWinners(): Promise<WeeklyWinnerRow[]> {
   return req<WeeklyWinnerRow[]>("/admin/weekly-winners");
 }
-export function adminMarkWinner(id: string, status: "paid" | "rejected", note?: string): Promise<{ id: string; status: string }> {
-  return req<{ id: string; status: string }>(`/admin/weekly-winners/${id}/mark`, jsonPost({ status, note }));
+export function adminMarkWinner(
+  id: string,
+  status: "paid" | "rejected",
+  note?: string,
+): Promise<{ id: string; status: string }> {
+  return req<{ id: string; status: string }>(
+    `/admin/weekly-winners/${id}/mark`,
+    jsonPost({ status, note }),
+  );
 }
 export function adminGetPrizeSettings(): Promise<PrizeSettingsDto> {
   return req<PrizeSettingsDto>("/admin/prize-settings");
 }
-export function adminUpdatePrizeSettings(dto: Partial<PrizeSettingsDto>): Promise<PrizeSettingsDto> {
+export function adminUpdatePrizeSettings(
+  dto: Partial<PrizeSettingsDto>,
+): Promise<PrizeSettingsDto> {
   return req<PrizeSettingsDto>("/admin/prize-settings", jsonPatch(dto));
 }
 export function getUserStats(): Promise<ProfileStats> {
@@ -614,19 +676,31 @@ export function adminUpdateTest(id: string, dto: AdminUpdateTestDto): Promise<Ad
 export function adminDeleteTest(id: string): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/tests/${id}`, del());
 }
-export function adminAddQuestion(testId: string, dto: AdminAddQuestionDto): Promise<AdminMutationResult> {
+export function adminAddQuestion(
+  testId: string,
+  dto: AdminAddQuestionDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/tests/${testId}/questions`, jsonPost(dto));
 }
-export function adminUpdateQuestion(id: string, dto: AdminUpdateQuestionDto): Promise<AdminMutationResult> {
+export function adminUpdateQuestion(
+  id: string,
+  dto: AdminUpdateQuestionDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/questions/${id}`, jsonPatch(dto));
 }
 export function adminDeleteQuestion(id: string): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/questions/${id}`, del());
 }
-export function adminAddOption(questionId: string, dto: AdminAddOptionDto): Promise<AdminMutationResult> {
+export function adminAddOption(
+  questionId: string,
+  dto: AdminAddOptionDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/questions/${questionId}/options`, jsonPost(dto));
 }
-export function adminUpdateOption(id: string, dto: AdminUpdateOptionDto): Promise<AdminMutationResult> {
+export function adminUpdateOption(
+  id: string,
+  dto: AdminUpdateOptionDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/options/${id}`, jsonPatch(dto));
 }
 export function adminDeleteOption(id: string): Promise<AdminMutationResult> {
@@ -640,7 +714,10 @@ export function adminCreateCollection(dto: AdminCreateCollectionDto): Promise<Ad
 export function adminListCollections(): Promise<AdminCollectionRow[]> {
   return req<AdminCollectionRow[]>("/admin/test-collections");
 }
-export function adminUpdateCollection(id: string, dto: AdminUpdateCollectionDto): Promise<AdminMutationResult> {
+export function adminUpdateCollection(
+  id: string,
+  dto: AdminUpdateCollectionDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/test-collections/${id}`, jsonPatch(dto));
 }
 export function adminDeleteCollection(id: string): Promise<AdminMutationResult> {
@@ -648,7 +725,9 @@ export function adminDeleteCollection(id: string): Promise<AdminMutationResult> 
 }
 
 // ─────────────── Admin — Foydalanuvchilar ───────────────
-export function adminListUsers(opts: { search?: string; role?: string; page?: number; pageSize?: number } = {}): Promise<AdminUsersList> {
+export function adminListUsers(
+  opts: { search?: string; role?: string; page?: number; pageSize?: number } = {},
+): Promise<AdminUsersList> {
   const q = new URLSearchParams();
   if (opts.search) q.set("search", opts.search);
   if (opts.role) q.set("role", opts.role);
@@ -664,7 +743,10 @@ export function adminUpdateUser(id: string, dto: AdminUpdateUserDto): Promise<Ad
 export function adminCreateSimulator(dto: AdminCreateSimulatorDto): Promise<AdminMutationResult> {
   return req<AdminMutationResult>("/admin/simulators", jsonPost(dto));
 }
-export function adminUpdateSimulator(id: string, dto: AdminUpdateSimulatorDto): Promise<AdminMutationResult> {
+export function adminUpdateSimulator(
+  id: string,
+  dto: AdminUpdateSimulatorDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/simulators/${id}`, jsonPatch(dto));
 }
 export function adminDeleteSimulator(id: string): Promise<AdminMutationResult> {
@@ -677,18 +759,29 @@ export interface AdminSimSituation {
   content: string;
   choices: { id: string; order: number; text: string }[];
 }
-export function adminGetSimulatorDetail(id: string, lang = "uz"): Promise<{ id: string; situations: AdminSimSituation[] }> {
-  return req<{ id: string; situations: AdminSimSituation[] }>(`/admin/simulators/${id}/detail?lang=${lang}`);
+export function adminGetSimulatorDetail(
+  id: string,
+  lang = "uz",
+): Promise<{ id: string; situations: AdminSimSituation[] }> {
+  return req<{ id: string; situations: AdminSimSituation[] }>(
+    `/admin/simulators/${id}/detail?lang=${lang}`,
+  );
 }
 export function adminCreateSituation(
   simulatorId: string,
   dto: {
     order?: number;
     translations: { lang: string; content: string }[];
-    choices: { statEffects?: Record<string, number>; translations: { lang: string; text: string }[] }[];
+    choices: {
+      statEffects?: Record<string, number>;
+      translations: { lang: string; text: string }[];
+    }[];
   },
 ): Promise<{ id: string; simulatorId: string; choiceCount: number }> {
-  return req<{ id: string; simulatorId: string; choiceCount: number }>(`/admin/simulators/${simulatorId}/situations`, jsonPost(dto));
+  return req<{ id: string; simulatorId: string; choiceCount: number }>(
+    `/admin/simulators/${simulatorId}/situations`,
+    jsonPost(dto),
+  );
 }
 export function adminDeleteSituation(id: string): Promise<{ id: string; deleted: boolean }> {
   return req<{ id: string; deleted: boolean }>(`/admin/situations/${id}`, del());
@@ -696,7 +789,11 @@ export function adminDeleteSituation(id: string): Promise<{ id: string; deleted:
 // [Y2] Kurs DARS muharriri (mavjud kursga)
 export function adminAddLesson(
   courseId: string,
-  dto: { order?: number; tier?: string; translations: { lang: string; title: string; body: string }[] },
+  dto: {
+    order?: number;
+    tier?: string;
+    translations: { lang: string; title: string; body: string }[];
+  },
 ): Promise<{ id: string }> {
   return req<{ id: string }>(`/admin/courses/${courseId}/lessons`, jsonPost(dto));
 }
@@ -707,7 +804,10 @@ export function adminDeleteLesson(id: string): Promise<{ id: string; deleted: bo
 export function adminCreateCourse(dto: AdminCreateCourseDto): Promise<AdminMutationResult> {
   return req<AdminMutationResult>("/admin/courses", jsonPost(dto));
 }
-export function adminUpdateCourse(id: string, dto: AdminUpdateCourseDto): Promise<AdminMutationResult> {
+export function adminUpdateCourse(
+  id: string,
+  dto: AdminUpdateCourseDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/courses/${id}`, jsonPatch(dto));
 }
 export function adminDeleteCourse(id: string): Promise<AdminMutationResult> {
@@ -717,7 +817,10 @@ export function adminDeleteCourse(id: string): Promise<AdminMutationResult> {
 export function adminCreateMaterialModule(dto: AdminCreateModuleDto): Promise<AdminMutationResult> {
   return req<AdminMutationResult>("/admin/material-modules", jsonPost(dto));
 }
-export function adminUpdateMaterialModule(id: string, dto: AdminUpdateModuleDto): Promise<AdminMutationResult> {
+export function adminUpdateMaterialModule(
+  id: string,
+  dto: AdminUpdateModuleDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/material-modules/${id}`, jsonPatch(dto));
 }
 export function adminDeleteMaterialModule(id: string): Promise<AdminMutationResult> {
@@ -730,7 +833,10 @@ export function adminCreateMaterialTopic(
   moduleId: string,
   dto: { order?: number; translations: { lang: string; name: string }[] },
 ): Promise<{ id: string; moduleId: string }> {
-  return req<{ id: string; moduleId: string }>(`/admin/material-modules/${moduleId}/topics`, jsonPost(dto));
+  return req<{ id: string; moduleId: string }>(
+    `/admin/material-modules/${moduleId}/topics`,
+    jsonPost(dto),
+  );
 }
 export function adminDeleteMaterialTopic(id: string): Promise<{ id: string; deleted: boolean }> {
   return req<{ id: string; deleted: boolean }>(`/admin/material-topics/${id}`, del());
@@ -775,7 +881,10 @@ export function adminDeleteMaterialFile(id: string): Promise<{ id: string; delet
 export function adminCreateLiveTest(dto: AdminCreateLiveTestDto): Promise<AdminMutationResult> {
   return req<AdminMutationResult>("/admin/live-tests", jsonPost(dto));
 }
-export function adminUpdateLiveTest(id: string, dto: AdminUpdateLiveTestDto): Promise<AdminMutationResult> {
+export function adminUpdateLiveTest(
+  id: string,
+  dto: AdminUpdateLiveTestDto,
+): Promise<AdminMutationResult> {
   return req<AdminMutationResult>(`/admin/live-tests/${id}`, jsonPatch(dto));
 }
 export function adminDeleteLiveTest(id: string): Promise<AdminMutationResult> {
@@ -814,7 +923,10 @@ export interface ApprovedExamQuestion {
 export function getApprovedExamQuestions(): Promise<ApprovedExamQuestion[]> {
   return req<ApprovedExamQuestion[]>("/exam-reports/approved");
 }
-export function submitExamQuestion(examName: string, text: string): Promise<{ id: string; status: string }> {
+export function submitExamQuestion(
+  examName: string,
+  text: string,
+): Promise<{ id: string; status: string }> {
   return req<{ id: string; status: string }>("/exam-reports", jsonPost({ examName, text }));
 }
 export interface OfficialAsset {
@@ -857,11 +969,18 @@ export interface PlanQuote {
   tier: string;
 }
 export function quotePlan(code: string, promoCode?: string): Promise<PlanQuote> {
-  return req<PlanQuote>(`/pricing/plans/${encodeURIComponent(code)}/quote`, jsonPost({ ...(promoCode ? { promoCode } : {}) }));
+  return req<PlanQuote>(
+    `/pricing/plans/${encodeURIComponent(code)}/quote`,
+    jsonPost({ ...(promoCode ? { promoCode } : {}) }),
+  );
 }
 
 /** Admin asboblari uchun umumiy chaqiruv (server RBAC/whitelist majburlaydi). */
-export function adminCall<T>(method: "GET" | "POST" | "PUT" | "PATCH", path: string, body?: unknown): Promise<T> {
+export function adminCall<T>(
+  method: "GET" | "POST" | "PUT" | "PATCH",
+  path: string,
+  body?: unknown,
+): Promise<T> {
   return req<T>(
     path,
     body === undefined

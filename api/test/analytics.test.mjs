@@ -6,11 +6,7 @@ function sample(overrides = {}) {
   return {
     totalUsers: 10,
     premiumUsers: 3,
-    attempts: [
-      { status: "completed" },
-      { status: "completed" },
-      { status: "in_progress" },
-    ],
+    attempts: [{ status: "completed" }, { status: "completed" }, { status: "in_progress" }],
     simulatorAttempts: [{ status: "completed" }],
     lessonAttempts: [{ status: "completed" }, { status: "in_progress" }],
     paymentRequests: [
@@ -57,9 +53,7 @@ test("buildAnalytics: attempts total = test+sim+dars, completed to'g'ri", () => 
 });
 
 test("buildAnalytics: urinish yo'q → completion 0", () => {
-  const r = buildAnalytics(
-    sample({ attempts: [], simulatorAttempts: [], lessonAttempts: [] }),
-  );
+  const r = buildAnalytics(sample({ attempts: [], simulatorAttempts: [], lessonAttempts: [] }));
   assert.equal(r.attempts.total, 0);
   assert.equal(r.attempts.completionPercent, 0);
 });

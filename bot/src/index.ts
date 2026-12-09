@@ -5,7 +5,10 @@ config({ path: resolve(__dirname, "../../.env") });
 import { closeSync, openSync, utimesSync } from "fs";
 import { Bot } from "grammy";
 import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
-import { TELEGRAM_ALLOWED_UPDATES, publishBotCommands } from "@malakapro/bot-core/dist/telegram-config";
+import {
+  TELEGRAM_ALLOWED_UPDATES,
+  publishBotCommands,
+} from "@malakapro/bot-core/dist/telegram-config";
 
 /**
  * Heartbeat — jarayon PID-namespace tufayli jaildan `ps` bilan ko'rinmaydi.
@@ -67,7 +70,9 @@ async function startWithRetry(): Promise<void> {
     try {
       await bot.start({
         // Same list as the webhook (single constant in bot-core).
-        allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] as unknown as NonNullable<Parameters<typeof bot.start>[0]>["allowed_updates"],
+        allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] as unknown as NonNullable<
+          Parameters<typeof bot.start>[0]
+        >["allowed_updates"],
         onStart: () => {
           // eslint-disable-next-line no-console
           console.log("[malakapro-bot] polling ishga tushdi");
@@ -79,7 +84,9 @@ async function startWithRetry(): Promise<void> {
       const fatal = code != null && code !== 409;
       if (fatal || i === MAX_TRIES) throw e;
       // eslint-disable-next-line no-console
-      console.warn(`[malakapro-bot] ${code ?? "tarmoq"} — 5s dan keyin qayta urinish (${i}/${MAX_TRIES})`);
+      console.warn(
+        `[malakapro-bot] ${code ?? "tarmoq"} — 5s dan keyin qayta urinish (${i}/${MAX_TRIES})`,
+      );
       await sleep(5000);
     }
   }

@@ -76,11 +76,30 @@ export function DuelResult({
       )}
 
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "18px 16px 40px", textAlign: "center" }}>
-          <div style={{ fontSize: 60, animation: "mpPop .5s ease both", lineHeight: 1 }}>{verdict}</div>
-          <div style={{ fontSize: 26, fontWeight: 850, color: titleColor, marginTop: 8 }}>{title}</div>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "18px 16px 40px",
+            textAlign: "center",
+          }}
+        >
+          <div style={{ fontSize: 60, animation: "mpPop .5s ease both", lineHeight: 1 }}>
+            {verdict}
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 850, color: titleColor, marginTop: 8 }}>
+            {title}
+          </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 16, justifyContent: "center", marginTop: 20 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+              justifyContent: "center",
+              marginTop: 20,
+            }}
+          >
             {/* Siz */}
             <div style={{ textAlign: "center" }}>
               <div
@@ -99,8 +118,12 @@ export function DuelResult({
               >
                 {t(lang, "duel_siz")}
               </div>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>{t(lang, "duel_siz")}</div>
-              <div style={{ fontSize: 26, fontWeight: 850, color: "var(--brand)" }}>{result.score1}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>
+                {t(lang, "duel_siz")}
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 850, color: "var(--brand)" }}>
+                {result.score1}
+              </div>
             </div>
 
             <div style={{ fontSize: 16, fontWeight: 800, color: "var(--muted)" }}>—</div>
@@ -169,7 +192,9 @@ export function DuelResult({
               marginTop: onRematch ? 10 : 26,
               border: "none",
               borderRadius: 14,
-              background: onRematch ? "var(--surface-2)" : "linear-gradient(120deg,#ec4899,#8b5cf6)",
+              background: onRematch
+                ? "var(--surface-2)"
+                : "linear-gradient(120deg,#ec4899,#8b5cf6)",
               color: onRematch ? "var(--text)" : "#fff",
               fontWeight: onRematch ? 700 : 800,
               fontSize: onRematch ? 14 : 15,

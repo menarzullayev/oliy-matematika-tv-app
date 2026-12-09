@@ -61,7 +61,17 @@ import type {
   CertificateItem,
 } from "./types";
 import { t, normLang, LANGS, LANG_LABEL, type Lang } from "./i18n";
-import { colors, primary, iconBtn, btn, navCard, iconBadge, pill, sectionTitle, radius } from "./theme";
+import {
+  colors,
+  primary,
+  iconBtn,
+  btn,
+  navCard,
+  iconBadge,
+  pill,
+  sectionTitle,
+  radius,
+} from "./theme";
 import { ProgressRing, Badge, HeroHeader } from "./ui";
 import { Shell, Header, BottomNav } from "./shell/Chrome";
 import type { TabId } from "./shell/Chrome";
@@ -357,7 +367,15 @@ function AppInner() {
   useEffect(() => {
     const sb = getSettingsButton();
     if (!sb) return;
-    const hiddenOn: Screen["name"][] = ["settings", "test", "sim-run", "psycho-run", "live-play", "duel-search", "duel-play"];
+    const hiddenOn: Screen["name"][] = [
+      "settings",
+      "test",
+      "sim-run",
+      "psycho-run",
+      "live-play",
+      "duel-search",
+      "duel-play",
+    ];
     if (phase !== "ready" || !onboarded || hiddenOn.includes(screen.name)) {
       sb.hide();
       return;
@@ -440,7 +458,10 @@ function AppInner() {
     tg?.expand();
     // Sessiya hisoblagichi — addToHomeScreen taklifi 3-sessiyadan boshlab ko'rsatiladi.
     try {
-      localStorage.setItem("mp_sessions", String(Number(localStorage.getItem("mp_sessions") ?? "0") + 1));
+      localStorage.setItem(
+        "mp_sessions",
+        String(Number(localStorage.getItem("mp_sessions") ?? "0") + 1),
+      );
     } catch {
       /* localStorage yo'q */
     }
@@ -462,7 +483,8 @@ function AppInner() {
           ? String((payload as { error?: unknown }).error)
           : "";
       const msg = err === "UNSUPPORTED" ? t(initial, "fs_unsupported") : t(initial, "fs_failed");
-      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mp:api-error", { detail: msg }));
+      if (typeof window !== "undefined")
+        window.dispatchEvent(new CustomEvent("mp:api-error", { detail: msg }));
     };
     tg?.onEvent?.("fullscreenChanged", onFsChange);
     tg?.onEvent?.("fullscreenFailed", onFsFailed);
@@ -502,7 +524,9 @@ function AppInner() {
         // [referral] Do'st taklif havolasi: `?ref=ref_<id>` (bot) yoki start_param.
         // Login'dan keyin AVTO-claim (best-effort, idempotent — server o'zi/allaqachon/yangi-emas gate qiladi).
         const refParam =
-          (tg?.initDataUnsafe?.start_param?.startsWith("ref_") ? tg.initDataUnsafe.start_param : "") ||
+          (tg?.initDataUnsafe?.start_param?.startsWith("ref_")
+            ? tg.initDataUnsafe.start_param
+            : "") ||
           new URLSearchParams(window.location.search).get("ref") ||
           "";
         if (refParam.startsWith("ref_")) {
@@ -595,7 +619,11 @@ function AppInner() {
         setScreen({ name: "list" });
         break;
       case "settings":
-        setScreen(settingsReturnRef.current.name === "settings" ? { name: "list" } : settingsReturnRef.current);
+        setScreen(
+          settingsReturnRef.current.name === "settings"
+            ? { name: "list" }
+            : settingsReturnRef.current,
+        );
         break;
       case "result":
       case "collection-detail":
@@ -711,55 +739,208 @@ function AppInner() {
   } {
     switch (name) {
       case "list":
-        return { immersive: false, brand: true, back: false, tab: "home", title: "Oliy Matematika TV", sub: t(lang, "h_home_sub") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "home",
+          title: "Oliy Matematika TV",
+          sub: t(lang, "h_home_sub"),
+        };
       case "tests":
-        return { immersive: false, brand: true, back: false, tab: "tests", title: t(lang, "tab_tests"), sub: t(lang, "h_home_sub") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "tests",
+          title: t(lang, "tab_tests"),
+          sub: t(lang, "h_home_sub"),
+        };
       case "interaktiv":
-        return { immersive: false, brand: true, back: false, tab: "interaktiv", title: t(lang, "navb_interaktiv"), sub: t(lang, "ia_hub_sub") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "interaktiv",
+          title: t(lang, "navb_interaktiv"),
+          sub: t(lang, "ia_hub_sub"),
+        };
       case "tools":
-        return { immersive: false, brand: false, back: true, tab: "interaktiv", title: t(lang, "tl_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "interaktiv",
+          title: t(lang, "tl_title"),
+        };
       case "sim-list":
-        return { immersive: false, brand: false, back: true, tab: "interaktiv", title: t(lang, "simulators_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "interaktiv",
+          title: t(lang, "simulators_title"),
+        };
       case "course-list":
-        return { immersive: false, brand: false, back: true, tab: "interaktiv", title: t(lang, "courses_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "interaktiv",
+          title: t(lang, "courses_title"),
+        };
       case "material-list":
-        return { immersive: false, brand: true, back: false, tab: "materials", title: t(lang, "materials_title") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "materials",
+          title: t(lang, "materials_title"),
+        };
       case "live-list":
-        return { immersive: false, brand: true, back: false, tab: "live", title: t(lang, "live_title") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "live",
+          title: t(lang, "live_title"),
+        };
       case "mistakes-list":
-        return { immersive: false, brand: false, back: true, tab: "home", title: t(lang, "mist_page_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "home",
+          title: t(lang, "mist_page_title"),
+        };
       case "natijalar":
-        return { immersive: false, brand: true, back: false, tab: "natijalar", title: t(lang, "results_title") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "natijalar",
+          title: t(lang, "results_title"),
+        };
       case "reyting":
-        return { immersive: false, brand: false, back: true, tab: "natijalar", title: t(lang, "nav_leaderboard") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "natijalar",
+          title: t(lang, "nav_leaderboard"),
+        };
       case "certificates":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "certificates_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "certificates_title"),
+        };
       case "certificate-view":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "certificates_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "certificates_title"),
+        };
       case "verify":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "verify_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "verify_title"),
+        };
       case "profile":
-        return { immersive: false, brand: true, back: false, tab: "profile", title: t(lang, "profile_title") };
+        return {
+          immersive: false,
+          brand: true,
+          back: false,
+          tab: "profile",
+          title: t(lang, "profile_title"),
+        };
       case "settings":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "settings_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "settings_title"),
+        };
       case "premium":
-        return { immersive: false, brand: false, back: true, tab: "home", title: t(lang, "premium_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "home",
+          title: t(lang, "premium_title"),
+        };
       case "payment":
-        return { immersive: false, brand: false, back: true, tab: "home", title: t(lang, "pay_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "home",
+          title: t(lang, "pay_title"),
+        };
       case "admin":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_title"),
+        };
       case "admin-list":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_list_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_list_title"),
+        };
       case "admin-form":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_form_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_form_title"),
+        };
       case "admin-questions":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_q_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_q_title"),
+        };
       case "admin-payments":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_payments") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_payments"),
+        };
       case "admin-tools":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "at_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "at_title"),
+        };
       case "admin-prize":
-        return { immersive: false, brand: false, back: true, tab: "profile", title: t(lang, "admin_prize_title") };
+        return {
+          immersive: false,
+          brand: false,
+          back: true,
+          tab: "profile",
+          title: t(lang, "admin_prize_title"),
+        };
       default:
         return { immersive: true, brand: false, back: true, tab: "home", title: "" };
     }
@@ -794,619 +975,689 @@ function AppInner() {
 
   const meta = chromeMeta(screen.name);
   const body: ReactNode = ((): ReactNode => {
-  if (screen.name === "tests") {
-    return (
-      <Tests
-        lang={lang}
-        user={user}
-        tests={tests}
-        onStart={async (id) => {
-          const a = await startAttempt(id, lang);
-          setScreen({ name: "test", attempt: a });
-        }}
-        onPractice={async (id) => {
-          // [T10] mashq rejimi — izohlar bilan, statistikasiz
-          const a = await startAttempt(id, lang, "practice");
-          setScreen({ name: "test", attempt: a });
-        }}
-        moduleFilter={screen.module ?? null}
-        onClearFilter={() => setScreen({ name: "tests" })}
-        onOpenCollection={(collectionId) => setScreen({ name: "collection-detail", collectionId })}
-        onGoPremium={() => setScreen({ name: "premium" })}
-      />
-    );
-  }
-  if (screen.name === "collection-detail") {
-    return (
-      <TestCollectionDetail
-        lang={lang}
-        user={user}
-        collectionId={screen.collectionId}
-        onBack={() => setScreen({ name: "tests" })}
-        onStart={async (id) => {
-          const a = await startAttempt(id, lang);
-          setScreen({ name: "test", attempt: a });
-        }}
-        onGoPremium={() => setScreen({ name: "premium" })}
-      />
-    );
-  }
-  if (screen.name === "test") {
-    return <TestRun lang={lang} attempt={screen.attempt} onDone={(r) => setScreen({ name: "result", result: r })} />;
-  }
-  if (screen.name === "result") {
-    // [T29] Keyingi mavjud (kirish huquqi bor) test — davomlovchi CTA uchun
-    const hasPrem = user?.role === "admin" || user?.role === "superadmin" || user?.isPremium === true;
-    const curIdx = tests.findIndex((t2) => t2.id === screen.result.testId);
-    const nextTest = tests
-      .slice(curIdx >= 0 ? curIdx + 1 : 0)
-      .find((t2) => t2.tier === "free" || t2.isDemo || hasPrem);
-    return (
-      <TestResult
-        lang={lang}
-        result={screen.result}
-        onBack={() => setScreen({ name: "tests" })}
-        onReview={() => setScreen({ name: "attempt", attemptId: screen.result.attemptId, result: screen.result })}
-        onCert={() => setScreen({ name: "certificates" })}
-        onRetry={
-          screen.result.testId
-            ? async () => {
-                const a = await startAttempt(screen.result.testId as string, lang);
-                setScreen({ name: "test", attempt: a });
-              }
-            : undefined
-        }
-        onNext={
-          nextTest
-            ? async () => {
-                const a = await startAttempt(nextTest.id, lang);
-                setScreen({ name: "test", attempt: a });
-              }
-            : undefined
-        }
-        onShare={async () => {
-          // [T33] server kartani tayyorlaydi → native share dialogi
-          const r = await shareAttemptResult(screen.result.attemptId, lang);
-          shareMessage(r.preparedMessageId);
-        }}
-        onPractice={async () => {
-          // [PAST] Yiqilgach xatolar ustida ishlash
-          try {
+    if (screen.name === "tests") {
+      return (
+        <Tests
+          lang={lang}
+          user={user}
+          tests={tests}
+          onStart={async (id) => {
+            const a = await startAttempt(id, lang);
+            setScreen({ name: "test", attempt: a });
+          }}
+          onPractice={async (id) => {
+            // [T10] mashq rejimi — izohlar bilan, statistikasiz
+            const a = await startAttempt(id, lang, "practice");
+            setScreen({ name: "test", attempt: a });
+          }}
+          moduleFilter={screen.module ?? null}
+          onClearFilter={() => setScreen({ name: "tests" })}
+          onOpenCollection={(collectionId) =>
+            setScreen({ name: "collection-detail", collectionId })
+          }
+          onGoPremium={() => setScreen({ name: "premium" })}
+        />
+      );
+    }
+    if (screen.name === "collection-detail") {
+      return (
+        <TestCollectionDetail
+          lang={lang}
+          user={user}
+          collectionId={screen.collectionId}
+          onBack={() => setScreen({ name: "tests" })}
+          onStart={async (id) => {
+            const a = await startAttempt(id, lang);
+            setScreen({ name: "test", attempt: a });
+          }}
+          onGoPremium={() => setScreen({ name: "premium" })}
+        />
+      );
+    }
+    if (screen.name === "test") {
+      return (
+        <TestRun
+          lang={lang}
+          attempt={screen.attempt}
+          onDone={(r) => setScreen({ name: "result", result: r })}
+        />
+      );
+    }
+    if (screen.name === "result") {
+      // [T29] Keyingi mavjud (kirish huquqi bor) test — davomlovchi CTA uchun
+      const hasPrem =
+        user?.role === "admin" || user?.role === "superadmin" || user?.isPremium === true;
+      const curIdx = tests.findIndex((t2) => t2.id === screen.result.testId);
+      const nextTest = tests
+        .slice(curIdx >= 0 ? curIdx + 1 : 0)
+        .find((t2) => t2.tier === "free" || t2.isDemo || hasPrem);
+      return (
+        <TestResult
+          lang={lang}
+          result={screen.result}
+          onBack={() => setScreen({ name: "tests" })}
+          onReview={() =>
+            setScreen({
+              name: "attempt",
+              attemptId: screen.result.attemptId,
+              result: screen.result,
+            })
+          }
+          onCert={() => setScreen({ name: "certificates" })}
+          onRetry={
+            screen.result.testId
+              ? async () => {
+                  const a = await startAttempt(screen.result.testId as string, lang);
+                  setScreen({ name: "test", attempt: a });
+                }
+              : undefined
+          }
+          onNext={
+            nextTest
+              ? async () => {
+                  const a = await startAttempt(nextTest.id, lang);
+                  setScreen({ name: "test", attempt: a });
+                }
+              : undefined
+          }
+          onShare={async () => {
+            // [T33] server kartani tayyorlaydi → native share dialogi
+            const r = await shareAttemptResult(screen.result.attemptId, lang);
+            shareMessage(r.preparedMessageId);
+          }}
+          onPractice={async () => {
+            // [PAST] Yiqilgach xatolar ustida ishlash
+            try {
+              const a = await startMistakesPractice(lang);
+              a.title = t(lang, "mist_run_title");
+              setScreen({ name: "test", attempt: a });
+            } catch {
+              setScreen({ name: "tests" }); // bank bo'sh — halol fallback
+            }
+          }}
+        />
+      );
+    }
+    if (screen.name === "mistakes-list") {
+      return (
+        <MistakesList
+          lang={lang}
+          onBack={() => setScreen({ name: "list" })}
+          onStart={async () => {
             const a = await startMistakesPractice(lang);
             a.title = t(lang, "mist_run_title");
             setScreen({ name: "test", attempt: a });
-          } catch {
-            setScreen({ name: "tests" }); // bank bo'sh — halol fallback
-          }
-        }}
-      />
-    );
-  }
-  if (screen.name === "mistakes-list") {
-    return (
-      <MistakesList
-        lang={lang}
-        onBack={() => setScreen({ name: "list" })}
-        onStart={async () => {
-          const a = await startMistakesPractice(lang);
-          a.title = t(lang, "mist_run_title");
-          setScreen({ name: "test", attempt: a });
-        }}
-      />
-    );
-  }
-  if (screen.name === "attempt") {
-    return (
-      <AttemptReview
-        lang={lang}
-        attemptId={screen.attemptId}
-        onBack={() => {
-          if (screen.result) setScreen({ name: "result", result: screen.result });
-          else if (screen.from === "natijalar") setScreen({ name: "natijalar" });
-          else setScreen({ name: "list" });
-        }}
-        onRetry={async (testId) => {
-          const a = await startAttempt(testId, lang);
-          setScreen({ name: "test", attempt: a });
-        }}
-      />
-    );
-  }
-  if (screen.name === "sim-run") {
-    return (
-      <SimRun
-        start={screen.start}
-        lang={screen.simLang}
-        onDone={(r) => setScreen({ name: "sim-result", result: r })}
-      />
-    );
-  }
-  if (screen.name === "sim-result") {
-    return <SimResult lang={lang} result={screen.result} onBack={() => setScreen({ name: "sim-list" })} />;
-  }
-  if (screen.name === "psycho-intro") {
-    return (
-      <PsychoIntro
-        lang={lang}
-        onBack={() => setScreen({ name: "interaktiv" })}
-        onStart={async (simId) => {
-          const s = await startSimulator(simId, lang);
-          setScreen({ name: "psycho-run", start: s });
-        }}
-      />
-    );
-  }
-  if (screen.name === "psycho-run") {
-    return (
-      <PsychoRun
-        start={screen.start}
-        lang={lang}
-        onDone={(r: PsychoFinishResult) => setScreen({ name: "psycho-result", result: r })}
-      />
-    );
-  }
-  if (screen.name === "psycho-result") {
-    return (
-      <PsychoResult
-        lang={lang}
-        result={screen.result}
-        onReplay={() => setScreen({ name: "psycho-intro" })}
-        onBack={() => setScreen({ name: "interaktiv" })}
-      />
-    );
-  }
-  if (screen.name === "sim-intro") {
-    return (
-      <SimIntro
-        lang={lang}
-        sim={screen.sim}
-        onBack={() => setScreen({ name: "sim-list" })}
-        onStart={async () => {
-          const s = await startSimulator(screen.sim.id, lang);
-          setScreen({ name: "sim-run", start: s, simLang: lang });
-        }}
-      />
-    );
-  }
-  if (screen.name === "sim-list") {
-    return (
-      <SimList
-        lang={lang}
-        user={user}
-        simulators={simulators}
-        onOpen={(sim) => setScreen({ name: "sim-intro", sim })}
-      />
-    );
-  }
-  if (screen.name === "course-list") {
-    return (
-      <CourseList
-        lang={lang}
-        user={user}
-        courses={courses}
-        onOpen={async (id) => {
-          const c = await getCourse(id, lang);
-          setScreen({ name: "course-detail", course: c });
-        }}
-      />
-    );
-  }
-  if (screen.name === "course-detail") {
-    return (
-      <CourseDetailScreen
-        lang={lang}
-        course={screen.course}
-        onBack={async () => {
-          setCourses(await getCourses(lang));
-          setScreen({ name: "course-list" });
-        }}
-        onOpenLesson={async (id) => {
-          const l = await getLesson(id, lang);
-          setScreen({ name: "lesson", lesson: l });
-        }}
-      />
-    );
-  }
-  if (screen.name === "lesson") {
-    return (
-      <Lesson
-        lang={lang}
-        lesson={screen.lesson}
-        onBack={async (courseId) => {
-          const c = await getCourse(courseId, lang);
-          setScreen({ name: "course-detail", course: c });
-        }}
-      />
-    );
-  }
-  if (screen.name === "material-list") {
-    return (
-      <Materials
-        lang={lang}
-        user={user}
-        materials={materials}
-        onOpen={async (id) => {
-          const m = await getMaterialModule(id, lang);
-          setScreen({ name: "material-detail", module: m });
-        }}
-      />
-    );
-  }
-  if (screen.name === "material-detail") {
-    return (
-      <MaterialDetailView
-        lang={lang}
-        module={screen.module}
-        onBack={() => setScreen({ name: "material-list" })}
-        onOpenTopic={async (id) => {
-          const tp = await getMaterialTopic(id, lang);
-          setScreen({ name: "material-topic", topic: tp });
-        }}
-      />
-    );
-  }
-  if (screen.name === "material-topic") {
-    return (
-      <MaterialTopic
-        lang={lang}
-        topic={screen.topic}
-        onBack={async (moduleId) => {
-          const m = await getMaterialModule(moduleId, lang);
-          setScreen({ name: "material-detail", module: m });
-        }}
-        onOpenFile={(file) => setScreen({ name: "file-viewer", file, topic: screen.topic })}
-        onGoTests={() => setScreen({ name: "tests" })}
-        onUpgrade={() => setScreen({ name: "premium" })}
-      />
-    );
-  }
-  if (screen.name === "file-viewer") {
-    return (
-      <FileViewer
-        lang={lang}
-        file={screen.file}
-        onBack={() => setScreen({ name: "material-topic", topic: screen.topic })}
-      />
-    );
-  }
-  if (screen.name === "live-list") {
-    return (
-      <LiveList
-        lang={lang}
-        user={user}
-        liveTests={liveTests}
-        onJoin={async (id) => {
-          // Yangi oqim: straight-join emas — avval live-detail (oraliq qadam).
-          const test = await getLiveTest(id, lang);
-          setScreen({ name: "live-detail", test });
-        }}
-        onDuel={() => setScreen({ name: "duel-intro" })}
-      />
-    );
-  }
-  if (screen.name === "live-detail") {
-    return (
-      <LiveDetail
-        lang={lang}
-        test={screen.test}
-        onBack={() => setScreen({ name: "live-list" })}
-        onJoin={async () => {
-          const join = await joinLiveTest(screen.test.id);
-          setScreen({ name: "live-play", test: screen.test, join });
-        }}
-      />
-    );
-  }
-  if (screen.name === "live-play") {
-    return (
-      <LivePlay
-        lang={lang}
-        test={screen.test}
-        join={screen.join}
-        onBack={() => setScreen({ name: "live-list" })}
-      />
-    );
-  }
-  if (screen.name === "interaktiv") {
-    return (
-      <Interaktiv
-        lang={lang}
-        onGoCourses={() => setScreen({ name: "course-list" })}
-        onGoSim={() => setScreen({ name: "sim-list" })}
-        onGoDuel={() => setScreen({ name: "duel-intro" })}
-        onGoPsycho={() => setScreen({ name: "psycho-intro" })}
-        onGoTools={() => setScreen({ name: "tools" })}
-        coursesCount={courses.length}
-        simsCount={simulators.length}
-      />
-    );
-  }
-  if (screen.name === "tools") {
-    return <ToolsScreen lang={lang} />;
-  }
-  if (screen.name === "duel-intro") {
-    return (
-      <DuelIntro
-        lang={lang}
-        onBack={() => setScreen({ name: "interaktiv" })}
-        onStart={() => setScreen({ name: "duel-search" })}
-      />
-    );
-  }
-  if (screen.name === "duel-search") {
-    return (
-      <DuelSearch
-        lang={lang}
-        onReady={(start) => setScreen({ name: "duel-play", start })}
-        onCancel={() => setScreen({ name: "interaktiv" })}
-      />
-    );
-  }
-  if (screen.name === "duel-play") {
-    return (
-      <DuelPlay
-        lang={lang}
-        start={screen.start}
-        onDone={(r) => setScreen({ name: "duel-result", result: r })}
-      />
-    );
-  }
-  if (screen.name === "duel-result") {
-    return (
-      <DuelResultScreen
-        lang={lang}
-        result={screen.result}
-        onBack={() => setScreen({ name: "interaktiv" })}
-        onRematch={() => setScreen({ name: "duel-intro" })}
-      />
-    );
-  }
-  if (screen.name === "premium") {
-    return (
-      <Premium
-        lang={lang}
-        user={user}
-        onChoose={(tier, planCode) => setScreen({ name: "payment", tier, planCode })}
-        onContact={() => isAdmin(user) && setScreen({ name: "admin" })}
-      />
-    );
-  }
-  if (screen.name === "payment") {
-    return <Payment lang={lang} tier={screen.tier} planCode={screen.planCode} />;
-  }
-  if (screen.name === "natijalar") {
-    return (
-      <Natijalar
-        lang={lang}
-        user={user}
-        onOpenReview={(attemptId) => setScreen({ name: "attempt", attemptId, from: "natijalar" })}
-      />
-    );
-  }
-  if (screen.name === "reyting") {
-    return <Reyting lang={lang} user={user} onGoPrize={() => setScreen({ name: "prize-board" })} />;
-  }
-  if (screen.name === "prize-board") {
-    return (
-      <PrizeBoard
-        lang={lang}
-        userId={user?.id ?? ""}
-        onBack={() => setScreen({ name: "reyting" })}
-        onInvite={() => setScreen({ name: "profile" })}
-      />
-    );
-  }
-  if (screen.name === "certificates") {
-    return (
-      <Certificates
-        lang={lang}
-        onView={(cert) => setScreen({ name: "certificate-view", cert })}
-        onVerify={(code) => setScreen({ name: "verify", code })}
-      />
-    );
-  }
-  if (screen.name === "certificate-view") {
-    return (
-      <CertificateView
-        lang={lang}
-        cert={screen.cert}
-        onVerify={(code) => setScreen({ name: "verify", code })}
-      />
-    );
-  }
-  if (screen.name === "verify") {
-    return <Verify lang={lang} code={screen.code} />;
-  }
-  if (screen.name === "settings") {
-    return (
-      <Settings
-        lang={lang}
-        theme={theme}
-        haptics={haptics}
-        synced={kv.cloudAvailable()}
-        onChangeLang={changeLang}
-        onSetTheme={(th) => th !== theme && applyTheme(th)}
-        onSetHaptics={changeHaptics}
-      />
-    );
-  }
-  if (screen.name === "profile") {
-    return (
-      <Profile
-        lang={lang}
-        user={user}
-        onGoSettings={() => {
-          settingsReturnRef.current = screen;
-          setScreen({ name: "settings" });
-        }}
-        onChangeLang={changeLang}
-        onGoCertificates={() => setScreen({ name: "certificates" })}
-        onGoPremium={() => setScreen({ name: "premium" })}
-        onGoAdmin={() => isAdmin(user) && setScreen({ name: "admin" })}
-        theme={theme}
-        density={density}
-        onToggleTheme={toggleTheme}
-        onToggleDensity={toggleDensity}
-        visualStyle={visualStyle}
-        onChangeStyle={changeStyle}
-      />
-    );
-  }
-  if (screen.name === "admin" && isAdmin(user)) {
-    return (
-      <Admin
-        lang={lang}
-        onOpenList={(entity) => setScreen({ name: "admin-list", entity })}
-        onOpenPayments={() => setScreen({ name: "admin-payments" })}
-        onOpenPrize={() => setScreen({ name: "admin-prize" })}
-        onOpenTools={() => setScreen({ name: "admin-tools" })}
-      />
-    );
-  }
-  if (screen.name === "admin-list" && isAdmin(user)) {
-    return (
-      <AdminList
-        lang={lang}
-        entity={screen.entity}
-        onNew={() => {
-          resetDraftQuestions(); // yangi test uchun savol qoralamasini tozalash
-          setScreen({ name: "admin-form", entity: screen.entity });
-        }}
-        onEdit={(id) => setScreen({ name: "admin-form", entity: screen.entity, id })}
-      />
-    );
-  }
-  if (screen.name === "admin-form" && isAdmin(user)) {
-    return (
-      <AdminForm
-        lang={lang}
-        entity={screen.entity}
-        id={screen.id}
-        currentUserRole={user?.role}
-        onQuestions={() => setScreen({ name: "admin-questions", entity: screen.entity, id: screen.id })}
-        onCancel={() => setScreen({ name: "admin-list", entity: screen.entity })}
-      />
-    );
-  }
-  if (screen.name === "admin-questions" && isAdmin(user)) {
-    return (
-      <AdminQuestions
-        lang={lang}
-        testId={screen.entity === "tests" ? screen.id : undefined}
-        onDone={() => setScreen({ name: "admin-form", entity: screen.entity, id: screen.id })}
-      />
-    );
-  }
-  if (screen.name === "admin-prize" && isAdmin(user)) {
-    return <AdminPrize lang={lang} />;
-  }
-  if (screen.name === "admin-tools" && isAdmin(user)) {
-    return <AdminTools lang={lang} />;
-  }
-  if (screen.name === "admin-payments" && isAdmin(user)) {
-    return <AdminPayments lang={lang} />;
-  }
-  // Bosh ekran — spec Home dashboard (eski tugmalar ro'yxati o'rniga).
-  return (
-    <>
-    {/* [T2] Yakunlanmagan urinish taklifi — faqat bosh ekranda */}
-    {resume && (
-      <div
-        style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(0,0,0,.5)", display: "grid", placeItems: "center", padding: 24 }}
-      >
-        <div
-          style={{
-            width: "100%", maxWidth: 340, background: "var(--surface)", border: "1px solid var(--border)",
-            borderRadius: 22, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,.35)", animation: "mpPop .3s ease both",
-            textAlign: "center", color: "var(--text)",
           }}
-        >
-          <div style={{ fontSize: 34 }}>⏳</div>
-          <div style={{ fontSize: 18, fontWeight: 850, marginTop: 6 }}>{t(lang, "resume_title")}</div>
-          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6, lineHeight: 1.5 }}>
-            {resume.title} — {t(lang, "resume_sub", { answered: String(resume.answers?.length ?? 0), total: String(resume.questions.length) })}
-          </div>
-          <button
-            onClick={() => {
-              const a = resume;
-              setResume(null);
-              setScreen({ name: "test", attempt: a });
+        />
+      );
+    }
+    if (screen.name === "attempt") {
+      return (
+        <AttemptReview
+          lang={lang}
+          attemptId={screen.attemptId}
+          onBack={() => {
+            if (screen.result) setScreen({ name: "result", result: screen.result });
+            else if (screen.from === "natijalar") setScreen({ name: "natijalar" });
+            else setScreen({ name: "list" });
+          }}
+          onRetry={async (testId) => {
+            const a = await startAttempt(testId, lang);
+            setScreen({ name: "test", attempt: a });
+          }}
+        />
+      );
+    }
+    if (screen.name === "sim-run") {
+      return (
+        <SimRun
+          start={screen.start}
+          lang={screen.simLang}
+          onDone={(r) => setScreen({ name: "sim-result", result: r })}
+        />
+      );
+    }
+    if (screen.name === "sim-result") {
+      return (
+        <SimResult
+          lang={lang}
+          result={screen.result}
+          onBack={() => setScreen({ name: "sim-list" })}
+        />
+      );
+    }
+    if (screen.name === "psycho-intro") {
+      return (
+        <PsychoIntro
+          lang={lang}
+          onBack={() => setScreen({ name: "interaktiv" })}
+          onStart={async (simId) => {
+            const s = await startSimulator(simId, lang);
+            setScreen({ name: "psycho-run", start: s });
+          }}
+        />
+      );
+    }
+    if (screen.name === "psycho-run") {
+      return (
+        <PsychoRun
+          start={screen.start}
+          lang={lang}
+          onDone={(r: PsychoFinishResult) => setScreen({ name: "psycho-result", result: r })}
+        />
+      );
+    }
+    if (screen.name === "psycho-result") {
+      return (
+        <PsychoResult
+          lang={lang}
+          result={screen.result}
+          onReplay={() => setScreen({ name: "psycho-intro" })}
+          onBack={() => setScreen({ name: "interaktiv" })}
+        />
+      );
+    }
+    if (screen.name === "sim-intro") {
+      return (
+        <SimIntro
+          lang={lang}
+          sim={screen.sim}
+          onBack={() => setScreen({ name: "sim-list" })}
+          onStart={async () => {
+            const s = await startSimulator(screen.sim.id, lang);
+            setScreen({ name: "sim-run", start: s, simLang: lang });
+          }}
+        />
+      );
+    }
+    if (screen.name === "sim-list") {
+      return (
+        <SimList
+          lang={lang}
+          user={user}
+          simulators={simulators}
+          onOpen={(sim) => setScreen({ name: "sim-intro", sim })}
+        />
+      );
+    }
+    if (screen.name === "course-list") {
+      return (
+        <CourseList
+          lang={lang}
+          user={user}
+          courses={courses}
+          onOpen={async (id) => {
+            const c = await getCourse(id, lang);
+            setScreen({ name: "course-detail", course: c });
+          }}
+        />
+      );
+    }
+    if (screen.name === "course-detail") {
+      return (
+        <CourseDetailScreen
+          lang={lang}
+          course={screen.course}
+          onBack={async () => {
+            setCourses(await getCourses(lang));
+            setScreen({ name: "course-list" });
+          }}
+          onOpenLesson={async (id) => {
+            const l = await getLesson(id, lang);
+            setScreen({ name: "lesson", lesson: l });
+          }}
+        />
+      );
+    }
+    if (screen.name === "lesson") {
+      return (
+        <Lesson
+          lang={lang}
+          lesson={screen.lesson}
+          onBack={async (courseId) => {
+            const c = await getCourse(courseId, lang);
+            setScreen({ name: "course-detail", course: c });
+          }}
+        />
+      );
+    }
+    if (screen.name === "material-list") {
+      return (
+        <Materials
+          lang={lang}
+          user={user}
+          materials={materials}
+          onOpen={async (id) => {
+            const m = await getMaterialModule(id, lang);
+            setScreen({ name: "material-detail", module: m });
+          }}
+        />
+      );
+    }
+    if (screen.name === "material-detail") {
+      return (
+        <MaterialDetailView
+          lang={lang}
+          module={screen.module}
+          onBack={() => setScreen({ name: "material-list" })}
+          onOpenTopic={async (id) => {
+            const tp = await getMaterialTopic(id, lang);
+            setScreen({ name: "material-topic", topic: tp });
+          }}
+        />
+      );
+    }
+    if (screen.name === "material-topic") {
+      return (
+        <MaterialTopic
+          lang={lang}
+          topic={screen.topic}
+          onBack={async (moduleId) => {
+            const m = await getMaterialModule(moduleId, lang);
+            setScreen({ name: "material-detail", module: m });
+          }}
+          onOpenFile={(file) => setScreen({ name: "file-viewer", file, topic: screen.topic })}
+          onGoTests={() => setScreen({ name: "tests" })}
+          onUpgrade={() => setScreen({ name: "premium" })}
+        />
+      );
+    }
+    if (screen.name === "file-viewer") {
+      return (
+        <FileViewer
+          lang={lang}
+          file={screen.file}
+          onBack={() => setScreen({ name: "material-topic", topic: screen.topic })}
+        />
+      );
+    }
+    if (screen.name === "live-list") {
+      return (
+        <LiveList
+          lang={lang}
+          user={user}
+          liveTests={liveTests}
+          onJoin={async (id) => {
+            // Yangi oqim: straight-join emas — avval live-detail (oraliq qadam).
+            const test = await getLiveTest(id, lang);
+            setScreen({ name: "live-detail", test });
+          }}
+          onDuel={() => setScreen({ name: "duel-intro" })}
+        />
+      );
+    }
+    if (screen.name === "live-detail") {
+      return (
+        <LiveDetail
+          lang={lang}
+          test={screen.test}
+          onBack={() => setScreen({ name: "live-list" })}
+          onJoin={async () => {
+            const join = await joinLiveTest(screen.test.id);
+            setScreen({ name: "live-play", test: screen.test, join });
+          }}
+        />
+      );
+    }
+    if (screen.name === "live-play") {
+      return (
+        <LivePlay
+          lang={lang}
+          test={screen.test}
+          join={screen.join}
+          onBack={() => setScreen({ name: "live-list" })}
+        />
+      );
+    }
+    if (screen.name === "interaktiv") {
+      return (
+        <Interaktiv
+          lang={lang}
+          onGoCourses={() => setScreen({ name: "course-list" })}
+          onGoSim={() => setScreen({ name: "sim-list" })}
+          onGoDuel={() => setScreen({ name: "duel-intro" })}
+          onGoPsycho={() => setScreen({ name: "psycho-intro" })}
+          onGoTools={() => setScreen({ name: "tools" })}
+          coursesCount={courses.length}
+          simsCount={simulators.length}
+        />
+      );
+    }
+    if (screen.name === "tools") {
+      return <ToolsScreen lang={lang} />;
+    }
+    if (screen.name === "duel-intro") {
+      return (
+        <DuelIntro
+          lang={lang}
+          onBack={() => setScreen({ name: "interaktiv" })}
+          onStart={() => setScreen({ name: "duel-search" })}
+        />
+      );
+    }
+    if (screen.name === "duel-search") {
+      return (
+        <DuelSearch
+          lang={lang}
+          onReady={(start) => setScreen({ name: "duel-play", start })}
+          onCancel={() => setScreen({ name: "interaktiv" })}
+        />
+      );
+    }
+    if (screen.name === "duel-play") {
+      return (
+        <DuelPlay
+          lang={lang}
+          start={screen.start}
+          onDone={(r) => setScreen({ name: "duel-result", result: r })}
+        />
+      );
+    }
+    if (screen.name === "duel-result") {
+      return (
+        <DuelResultScreen
+          lang={lang}
+          result={screen.result}
+          onBack={() => setScreen({ name: "interaktiv" })}
+          onRematch={() => setScreen({ name: "duel-intro" })}
+        />
+      );
+    }
+    if (screen.name === "premium") {
+      return (
+        <Premium
+          lang={lang}
+          user={user}
+          onChoose={(tier, planCode) => setScreen({ name: "payment", tier, planCode })}
+          onContact={() => isAdmin(user) && setScreen({ name: "admin" })}
+        />
+      );
+    }
+    if (screen.name === "payment") {
+      return <Payment lang={lang} tier={screen.tier} planCode={screen.planCode} />;
+    }
+    if (screen.name === "natijalar") {
+      return (
+        <Natijalar
+          lang={lang}
+          user={user}
+          onOpenReview={(attemptId) => setScreen({ name: "attempt", attemptId, from: "natijalar" })}
+        />
+      );
+    }
+    if (screen.name === "reyting") {
+      return (
+        <Reyting lang={lang} user={user} onGoPrize={() => setScreen({ name: "prize-board" })} />
+      );
+    }
+    if (screen.name === "prize-board") {
+      return (
+        <PrizeBoard
+          lang={lang}
+          userId={user?.id ?? ""}
+          onBack={() => setScreen({ name: "reyting" })}
+          onInvite={() => setScreen({ name: "profile" })}
+        />
+      );
+    }
+    if (screen.name === "certificates") {
+      return (
+        <Certificates
+          lang={lang}
+          onView={(cert) => setScreen({ name: "certificate-view", cert })}
+          onVerify={(code) => setScreen({ name: "verify", code })}
+        />
+      );
+    }
+    if (screen.name === "certificate-view") {
+      return (
+        <CertificateView
+          lang={lang}
+          cert={screen.cert}
+          onVerify={(code) => setScreen({ name: "verify", code })}
+        />
+      );
+    }
+    if (screen.name === "verify") {
+      return <Verify lang={lang} code={screen.code} />;
+    }
+    if (screen.name === "settings") {
+      return (
+        <Settings
+          lang={lang}
+          theme={theme}
+          haptics={haptics}
+          synced={kv.cloudAvailable()}
+          onChangeLang={changeLang}
+          onSetTheme={(th) => th !== theme && applyTheme(th)}
+          onSetHaptics={changeHaptics}
+        />
+      );
+    }
+    if (screen.name === "profile") {
+      return (
+        <Profile
+          lang={lang}
+          user={user}
+          onGoSettings={() => {
+            settingsReturnRef.current = screen;
+            setScreen({ name: "settings" });
+          }}
+          onChangeLang={changeLang}
+          onGoCertificates={() => setScreen({ name: "certificates" })}
+          onGoPremium={() => setScreen({ name: "premium" })}
+          onGoAdmin={() => isAdmin(user) && setScreen({ name: "admin" })}
+          theme={theme}
+          density={density}
+          onToggleTheme={toggleTheme}
+          onToggleDensity={toggleDensity}
+          visualStyle={visualStyle}
+          onChangeStyle={changeStyle}
+        />
+      );
+    }
+    if (screen.name === "admin" && isAdmin(user)) {
+      return (
+        <Admin
+          lang={lang}
+          onOpenList={(entity) => setScreen({ name: "admin-list", entity })}
+          onOpenPayments={() => setScreen({ name: "admin-payments" })}
+          onOpenPrize={() => setScreen({ name: "admin-prize" })}
+          onOpenTools={() => setScreen({ name: "admin-tools" })}
+        />
+      );
+    }
+    if (screen.name === "admin-list" && isAdmin(user)) {
+      return (
+        <AdminList
+          lang={lang}
+          entity={screen.entity}
+          onNew={() => {
+            resetDraftQuestions(); // yangi test uchun savol qoralamasini tozalash
+            setScreen({ name: "admin-form", entity: screen.entity });
+          }}
+          onEdit={(id) => setScreen({ name: "admin-form", entity: screen.entity, id })}
+        />
+      );
+    }
+    if (screen.name === "admin-form" && isAdmin(user)) {
+      return (
+        <AdminForm
+          lang={lang}
+          entity={screen.entity}
+          id={screen.id}
+          currentUserRole={user?.role}
+          onQuestions={() =>
+            setScreen({ name: "admin-questions", entity: screen.entity, id: screen.id })
+          }
+          onCancel={() => setScreen({ name: "admin-list", entity: screen.entity })}
+        />
+      );
+    }
+    if (screen.name === "admin-questions" && isAdmin(user)) {
+      return (
+        <AdminQuestions
+          lang={lang}
+          testId={screen.entity === "tests" ? screen.id : undefined}
+          onDone={() => setScreen({ name: "admin-form", entity: screen.entity, id: screen.id })}
+        />
+      );
+    }
+    if (screen.name === "admin-prize" && isAdmin(user)) {
+      return <AdminPrize lang={lang} />;
+    }
+    if (screen.name === "admin-tools" && isAdmin(user)) {
+      return <AdminTools lang={lang} />;
+    }
+    if (screen.name === "admin-payments" && isAdmin(user)) {
+      return <AdminPayments lang={lang} />;
+    }
+    // Bosh ekran — spec Home dashboard (eski tugmalar ro'yxati o'rniga).
+    return (
+      <>
+        {/* [T2] Yakunlanmagan urinish taklifi — faqat bosh ekranda */}
+        {resume && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 40,
+              background: "rgba(0,0,0,.5)",
+              display: "grid",
+              placeItems: "center",
+              padding: 24,
             }}
-            style={{ width: "100%", marginTop: 16, border: "none", borderRadius: 14, background: "var(--brand)", color: "#fff", fontWeight: 800, fontSize: 15, padding: 14, cursor: "pointer" }}
           >
-            {t(lang, "resume_go")}
-          </button>
-          <button
-            onClick={() => setResume(null)}
-            style={{ width: "100%", marginTop: 9, border: "none", borderRadius: 14, background: "var(--surface-2)", color: "var(--text)", fontWeight: 700, fontSize: 14, padding: 13, cursor: "pointer" }}
-          >
-            {t(lang, "resume_later")}
-          </button>
-        </div>
-      </div>
-    )}
-    <Home
-      lang={lang}
-      user={user}
-      tests={tests}
-      liveTests={liveTests}
-      courses={courses}
-      simulators={simulators}
-      materials={materials}
-      onStartTest={async (id) => {
-        const a = await startAttempt(id, lang);
-        setScreen({ name: "test", attempt: a });
-      }}
-      onOpenReview={(attemptId) => setScreen({ name: "attempt", attemptId, from: "home" })}
-      onPracticeModule={(moduleId, name) => setScreen({ name: "tests", module: { id: moduleId, name } })}
-      onStartMistakes={async () => {
-        const a = await startMistakesPractice(lang);
-        a.title = t(lang, "mist_run_title");
-        setScreen({ name: "test", attempt: a });
-      }}
-      onOpenMistakes={() => setScreen({ name: "mistakes-list" })}
-      onStartReview={async () => {
-        const a = await startReviewSession(lang);
-        a.title = t(lang, "rev_run_title");
-        setScreen({ name: "test", attempt: a });
-      }}
-      onPathNode={async (kind, id) => {
-        // [№17] Yo'l node'i → tegishli ekran (real kontent)
-        if (kind === "test") {
-          const a = await startAttempt(id, lang);
-          setScreen({ name: "test", attempt: a });
-        } else if (kind === "lesson") {
-          const l = await getLesson(id, lang);
-          setScreen({ name: "lesson", lesson: l });
-        } else if (kind === "material") {
-          const m = await getMaterialModule(id, lang);
-          setScreen({ name: "material-detail", module: m });
-        } else if (kind === "simulator") {
-          const sim = simulators.find((x) => x.id === id);
-          if (sim) setScreen({ name: "sim-intro", sim });
-          else setScreen({ name: "sim-list" });
-        }
-      }}
-      onOpenCourse={async (id) => {
-        const c = await getCourse(id, lang);
-        setScreen({ name: "course-detail", course: c });
-      }}
-      onOpenMaterial={async (id) => {
-        const m = await getMaterialModule(id, lang);
-        setScreen({ name: "material-detail", module: m });
-      }}
-      onGoProfile={() => setScreen({ name: "profile" })}
-      onGoTests={() => setScreen({ name: "tests" })}
-      onGoSim={() => setScreen({ name: "sim-list" })}
-      onGoCourses={() => setScreen({ name: "course-list" })}
-      onGoMaterials={() => setScreen({ name: "material-list" })}
-      onGoLive={() => setScreen({ name: "live-list" })}
-      onGoDuel={() => setScreen({ name: "duel-intro" })}
-      onGoReyting={() => setScreen({ name: "reyting" })}
-      onGoPremium={() => setScreen({ name: "premium" })}
-    />
-    </>
-  );
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 340,
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: 22,
+                padding: 22,
+                boxShadow: "0 24px 60px rgba(0,0,0,.35)",
+                animation: "mpPop .3s ease both",
+                textAlign: "center",
+                color: "var(--text)",
+              }}
+            >
+              <div style={{ fontSize: 34 }}>⏳</div>
+              <div style={{ fontSize: 18, fontWeight: 850, marginTop: 6 }}>
+                {t(lang, "resume_title")}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6, lineHeight: 1.5 }}>
+                {resume.title} —{" "}
+                {t(lang, "resume_sub", {
+                  answered: String(resume.answers?.length ?? 0),
+                  total: String(resume.questions.length),
+                })}
+              </div>
+              <button
+                onClick={() => {
+                  const a = resume;
+                  setResume(null);
+                  setScreen({ name: "test", attempt: a });
+                }}
+                style={{
+                  width: "100%",
+                  marginTop: 16,
+                  border: "none",
+                  borderRadius: 14,
+                  background: "var(--brand)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  padding: 14,
+                  cursor: "pointer",
+                }}
+              >
+                {t(lang, "resume_go")}
+              </button>
+              <button
+                onClick={() => setResume(null)}
+                style={{
+                  width: "100%",
+                  marginTop: 9,
+                  border: "none",
+                  borderRadius: 14,
+                  background: "var(--surface-2)",
+                  color: "var(--text)",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  padding: 13,
+                  cursor: "pointer",
+                }}
+              >
+                {t(lang, "resume_later")}
+              </button>
+            </div>
+          </div>
+        )}
+        <Home
+          lang={lang}
+          user={user}
+          tests={tests}
+          liveTests={liveTests}
+          courses={courses}
+          simulators={simulators}
+          materials={materials}
+          onStartTest={async (id) => {
+            const a = await startAttempt(id, lang);
+            setScreen({ name: "test", attempt: a });
+          }}
+          onOpenReview={(attemptId) => setScreen({ name: "attempt", attemptId, from: "home" })}
+          onPracticeModule={(moduleId, name) =>
+            setScreen({ name: "tests", module: { id: moduleId, name } })
+          }
+          onStartMistakes={async () => {
+            const a = await startMistakesPractice(lang);
+            a.title = t(lang, "mist_run_title");
+            setScreen({ name: "test", attempt: a });
+          }}
+          onOpenMistakes={() => setScreen({ name: "mistakes-list" })}
+          onStartReview={async () => {
+            const a = await startReviewSession(lang);
+            a.title = t(lang, "rev_run_title");
+            setScreen({ name: "test", attempt: a });
+          }}
+          onPathNode={async (kind, id) => {
+            // [№17] Yo'l node'i → tegishli ekran (real kontent)
+            if (kind === "test") {
+              const a = await startAttempt(id, lang);
+              setScreen({ name: "test", attempt: a });
+            } else if (kind === "lesson") {
+              const l = await getLesson(id, lang);
+              setScreen({ name: "lesson", lesson: l });
+            } else if (kind === "material") {
+              const m = await getMaterialModule(id, lang);
+              setScreen({ name: "material-detail", module: m });
+            } else if (kind === "simulator") {
+              const sim = simulators.find((x) => x.id === id);
+              if (sim) setScreen({ name: "sim-intro", sim });
+              else setScreen({ name: "sim-list" });
+            }
+          }}
+          onOpenCourse={async (id) => {
+            const c = await getCourse(id, lang);
+            setScreen({ name: "course-detail", course: c });
+          }}
+          onOpenMaterial={async (id) => {
+            const m = await getMaterialModule(id, lang);
+            setScreen({ name: "material-detail", module: m });
+          }}
+          onGoProfile={() => setScreen({ name: "profile" })}
+          onGoTests={() => setScreen({ name: "tests" })}
+          onGoSim={() => setScreen({ name: "sim-list" })}
+          onGoCourses={() => setScreen({ name: "course-list" })}
+          onGoMaterials={() => setScreen({ name: "material-list" })}
+          onGoLive={() => setScreen({ name: "live-list" })}
+          onGoDuel={() => setScreen({ name: "duel-intro" })}
+          onGoReyting={() => setScreen({ name: "reyting" })}
+          onGoPremium={() => setScreen({ name: "premium" })}
+        />
+      </>
+    );
   })();
 
   if (meta.immersive) return body;
@@ -1436,7 +1687,15 @@ function AppInner() {
 }
 
 // ─────────────── Umumiy kichik komponentlar ───────────────
-function BackButton({ lang, onClick, label }: { lang: string; onClick: () => void; label?: string }) {
+function BackButton({
+  lang,
+  onClick,
+  label,
+}: {
+  lang: string;
+  onClick: () => void;
+  label?: string;
+}) {
   return (
     <button onClick={onClick} style={btn(colors.slate, { marginTop: 16 })}>
       ← {label ?? t(lang, "back")}
@@ -1482,7 +1741,6 @@ function LangSwitcher({
   );
 }
 
-
 // ─────────────── Materiallar (M5) ───────────────
 // [Group D] Materiallar ro'yxati (Materials), mavzu (MaterialTopic) va fayl
 // ko'ruvchi (FileViewer) alohida screens/ fayllarga ko'chirildi (spec 1:1).
@@ -1502,19 +1760,27 @@ function MaterialDetailView({
   // vaqtida bir marta hisoblanib, Telegram Desktop dark mode'ni noto'g'ri aniqlab
   // matnni QORA qoldirardi. Boshqa material ekranlari kabi CSS var ishlatamiz.
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto", padding: "12px 16px 28px", color: "var(--text)" }}>
+    <div
+      style={{ maxWidth: 640, margin: "0 auto", padding: "12px 16px 28px", color: "var(--text)" }}
+    >
       <div style={{ fontSize: 18, fontWeight: 850, lineHeight: 1.3 }}>{module.name}</div>
       {module.description && (
-        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 5, lineHeight: 1.4 }}>{module.description}</div>
+        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 5, lineHeight: 1.4 }}>
+          {module.description}
+        </div>
       )}
       {!module.hasAccess && (
-        <div style={{ color: "#b45309", fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>🔒 {t(lang, "premium_locked")}</div>
+        <div style={{ color: "#b45309", fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>
+          🔒 {t(lang, "premium_locked")}
+        </div>
       )}
       <div style={{ fontSize: 13.5, fontWeight: 800, color: "var(--text)", margin: "18px 0 10px" }}>
         {t(lang, "topics_title")}
       </div>
       {module.topics.length === 0 && (
-        <div style={{ opacity: 0.6, fontSize: 13, color: "var(--muted)" }}>{t(lang, "no_topics")}</div>
+        <div style={{ opacity: 0.6, fontSize: 13, color: "var(--muted)" }}>
+          {t(lang, "no_topics")}
+        </div>
       )}
       {module.topics.map((tp) => (
         <button
@@ -1537,11 +1803,34 @@ function MaterialDetailView({
             color: "var(--text)",
           }}
         >
-          <span style={{ width: 34, height: 34, flex: "none", borderRadius: 10, background: "var(--surface-2)", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900, color: "var(--material)" }}>
+          <span
+            style={{
+              width: 34,
+              height: 34,
+              flex: "none",
+              borderRadius: 10,
+              background: "var(--surface-2)",
+              display: "grid",
+              placeItems: "center",
+              fontSize: 13,
+              fontWeight: 900,
+              color: "var(--material)",
+            }}
+          >
             {tp.order}
           </span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 14, fontWeight: 750, color: "var(--text)", lineHeight: 1.3 }}>{tp.name}</span>
+            <span
+              style={{
+                display: "block",
+                fontSize: 14,
+                fontWeight: 750,
+                color: "var(--text)",
+                lineHeight: 1.3,
+              }}
+            >
+              {tp.name}
+            </span>
             <span style={{ display: "block", fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
               {tp.filesCount} {t(lang, "files_count")}
             </span>
@@ -1551,7 +1840,19 @@ function MaterialDetailView({
       ))}
       <button
         onClick={onBack}
-        style={{ width: "100%", marginTop: 12, border: "none", borderRadius: 13, background: "var(--surface-2)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, padding: 12, cursor: "pointer", fontFamily: "inherit" }}
+        style={{
+          width: "100%",
+          marginTop: 12,
+          border: "none",
+          borderRadius: 13,
+          background: "var(--surface-2)",
+          color: "var(--text)",
+          fontWeight: 700,
+          fontSize: 13.5,
+          padding: 12,
+          cursor: "pointer",
+          fontFamily: "inherit",
+        }}
       >
         {t(lang, "back_to_materials")}
       </button>

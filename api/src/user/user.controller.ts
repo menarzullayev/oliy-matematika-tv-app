@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
 import { JwtGuard } from "../auth/jwt.guard";
 import { UserService } from "./user.service";
 import { EngagementService } from "./engagement.service";
@@ -166,10 +177,7 @@ export class UserController {
    * webapp bu endpoint'ni chaqiradi (JWT bilan). Minimal: `{ code }`.
    */
   @Post("referral/claim")
-  claim(
-    @Req() req: { user: { sub: string } },
-    @Body() body: { code?: string },
-  ) {
+  claim(@Req() req: { user: { sub: string } }, @Body() body: { code?: string }) {
     return this.users.claim(req.user.sub, body?.code ?? "");
   }
 

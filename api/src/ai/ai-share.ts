@@ -7,14 +7,17 @@
  *    only has to pass `caption.text` and `caption.widgetLink` through).
  */
 export const DEFAULT_BOT_USERNAME = "OliyMatematikaTVbot";
-export const SHARE_TEXT = "Matematika masalalarini bir zumda yechib beradigan bot: Oliy Matematika TV 🤖";
+export const SHARE_TEXT =
+  "Matematika masalalarini bir zumda yechib beradigan bot: Oliy Matematika TV 🤖";
 export const SHARE_BUTTON_LABEL = "📤 Ulashish";
 /** Telegram story captions are limited to 200 characters (2048 for Premium); we stay on the safe side. */
 export const STORY_CAPTION_MAX = 200;
 
 /** Bot username without "@" (env BOT_USERNAME, else the production bot). */
 export function botHandle(raw?: string | null): string {
-  const u = String(raw ?? "").trim().replace(/^@/, "");
+  const u = String(raw ?? "")
+    .trim()
+    .replace(/^@/, "");
   return /^[A-Za-z0-9_]{3,32}$/.test(u) ? u : DEFAULT_BOT_USERNAME;
 }
 
@@ -34,7 +37,11 @@ export function referralLink(userId: string, handle?: string | null): string {
 }
 
 /** `https://t.me/share/url?url=<encoded referral link>&text=<encoded short text>` */
-export function shareUrl(userId: string, handle?: string | null, text: string = SHARE_TEXT): string {
+export function shareUrl(
+  userId: string,
+  handle?: string | null,
+  text: string = SHARE_TEXT,
+): string {
   return `https://t.me/share/url?url=${encodeURIComponent(referralLink(userId, handle))}&text=${encodeURIComponent(text)}`;
 }
 
@@ -66,7 +73,11 @@ export interface StoryCaption {
 }
 
 /** Caption for sharing a solution to a story: a trimmed first sentence + watermark; the referral link goes to the widget. */
-export function shareToStoryCaption(solutionMd: string, userId: string, handle?: string | null): StoryCaption {
+export function shareToStoryCaption(
+  solutionMd: string,
+  userId: string,
+  handle?: string | null,
+): StoryCaption {
   const mark = watermarkLine(handle);
   const room = STORY_CAPTION_MAX - mark.length - 1;
   let body = plainLine(solutionMd);

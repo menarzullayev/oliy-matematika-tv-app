@@ -6,15 +6,41 @@ import { fileURLToPath } from "node:url";
 // [workstream U] unit tests never create Telegram topics (no getMe / createForumTopic network calls); topic tests turn it on explicitly
 process.env.AI_TOPICS ??= "0";
 
-const mig =(name) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "prisma", "migrations", name, "migration.sql"), "utf8");
+const mig = (name) =>
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "prisma",
+      "migrations",
+      name,
+      "migration.sql",
+    ),
+    "utf8",
+  );
 
 /** `raw` is a node:sqlite DatabaseSync. */
 export function ensureAiSchema(raw) {
-  const tables = new Set(raw.prepare("select name from sqlite_master where type='table'").all().map((r) => r.name));
+  const tables = new Set(
+    raw
+      .prepare("select name from sqlite_master where type='table'")
+      .all()
+      .map((r) => r.name),
+  );
   if (!tables.has("ai_jobs")) raw.exec(mig("20261114150000_ai_quota"));
-  const cols = new Set(raw.prepare("pragma table_info(ai_config)").all().map((c) => c.name));
+  const cols = new Set(
+    raw
+      .prepare("pragma table_info(ai_config)")
+      .all()
+      .map((c) => c.name),
+  );
   if (!cols.has("provider")) raw.exec(mig("20261115100000_ai_provider"));
-  const userCols = new Set(raw.prepare("pragma table_info(users)").all().map((c) => c.name));
+  const userCols = new Set(
+    raw
+      .prepare("pragma table_info(users)")
+      .all()
+      .map((c) => c.name),
+  );
   if (!userCols.has("reply_lang")) raw.exec(mig("20261115120000_user_reply_lang"));
   if (!tables.has("practice_questions")) raw.exec(mig("20261115130000_practice_questions")); // [workstream G]
   if (!tables.has("daily_posts")) raw.exec(mig("20261115140000_daily_posts")); // [workstream K]

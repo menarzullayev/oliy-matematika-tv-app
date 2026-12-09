@@ -10,7 +10,9 @@ export default defineConfig({
   // kodni yuklaydi va shared'ni oldin build qilish shart bo'lmaydi.
   resolve: {
     alias: {
-      "@malakapro/shared": fileURLToPath(new URL("../packages/shared/src/index.ts", import.meta.url)),
+      "@malakapro/shared": fileURLToPath(
+        new URL("../packages/shared/src/index.ts", import.meta.url),
+      ),
     },
   },
   server: { port: 5173, host: true },

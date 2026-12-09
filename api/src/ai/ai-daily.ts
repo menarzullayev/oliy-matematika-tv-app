@@ -24,16 +24,28 @@ export const MAX_GENERATE_ATTEMPTS = 2;
 export const MAX_POST_CHARS = 3900;
 export const PREVIOUS_LIMIT = 60;
 
-export type DailyStatus = "generating" | "ready" | "posting" | "posted" | "revealing" | "revealed" | "failed" | "skipped" | "uncertain";
+export type DailyStatus =
+  | "generating"
+  | "ready"
+  | "posting"
+  | "posted"
+  | "revealing"
+  | "revealed"
+  | "failed"
+  | "skipped"
+  | "uncertain";
 
 export const DAILY_TEXT = {
   button: "Yechimni botda ko'rish",
   deepLinkPrefix: "daily_",
-  alertFailed: (date: string, why: string) => `⚠️ Kun masalasi (${date}) tayyorlanmadi: ${why}. Qo'lda: node scripts/daily-post.mjs --date ${date} --force`,
+  alertFailed: (date: string, why: string) =>
+    `⚠️ Kun masalasi (${date}) tayyorlanmadi: ${why}. Qo'lda: node scripts/daily-post.mjs --date ${date} --force`,
   alertUncertain: (date: string, step: string) =>
     `⚠️ Kun masalasi (${date}): "${step}" yuborilganmi-yo'qmi noma'lum (jarayon yoki tarmoq uzildi). Kanalni tekshiring; kerak bo'lsa: node scripts/daily-post.mjs --date ${date} --force`,
-  alertSend: (date: string, step: string, why: string) => `⚠️ Kun masalasi (${date}): ${step} yuborilmadi (${why}). 15 daqiqadan keyin qayta uriniladi.`,
-  alertSkipped: (date: string) => `⚠️ Kun masalasi (${date}) 19:00 gacha kanalga chiqmadi va o'tkazib yuborildi.`,
+  alertSend: (date: string, step: string, why: string) =>
+    `⚠️ Kun masalasi (${date}): ${step} yuborilmadi (${why}). 15 daqiqadan keyin qayta uriniladi.`,
+  alertSkipped: (date: string) =>
+    `⚠️ Kun masalasi (${date}) 19:00 gacha kanalga chiqmadi va o'tkazib yuborildi.`,
 } as const;
 
 export interface DailyRowLite {
@@ -81,27 +93,49 @@ export function dailyLink(botUsername: string, date: string): string {
 }
 
 /** Inline keyboard of the morning post (a URL button: it works in channels, where callback buttons would need the bot as admin). */
-export function dailyKeyboard(botUsername: string, date: string): { inline_keyboard: { text: string; url: string }[][] } | undefined {
+export function dailyKeyboard(
+  botUsername: string,
+  date: string,
+): { inline_keyboard: { text: string; url: string }[][] } | undefined {
   if (!botUsername || !isDailyDate(date)) return undefined;
   return { inline_keyboard: [[{ text: DAILY_TEXT.button, url: dailyLink(botUsername, date) }]] };
 }
 
 /** Normalised stem for the cheap duplicate guard on the API side (the Python worker does the real comparison). */
 export function normStem(s: string): string {
-  return String(s ?? "").normalize("NFKC").replace(/−/g, "-").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return String(s ?? "")
+    .normalize("NFKC")
+    .replace(/−/g, "-")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 /** What to do for a date right now. Pure: the caller performs the step and re-checks through an atomic claim. */
-export function decideDaily(i: { minutes: number; nowMs: number; row: DailyRowLite | null; force?: boolean; forceReveal?: boolean }): DailyAct {
+export function decideDaily(i: {
+  minutes: number;
+  nowMs: number;
+  row: DailyRowLite | null;
+  force?: boolean;
+  forceReveal?: boolean;
+}): DailyAct {
   const { minutes, nowMs, row } = i;
   const inGenWindow = i.force || (minutes >= GENERATE_FROM_MIN && minutes < POST_UNTIL_MIN);
-  if (!row) return inGenWindow ? { act: "generate" } : { act: "none", why: minutes < GENERATE_FROM_MIN ? "too_early" : "too_late" };
+  if (!row)
+    return inGenWindow
+      ? { act: "generate" }
+      : { act: "none", why: minutes < GENERATE_FROM_MIN ? "too_early" : "too_late" };
   const age = nowMs - row.updatedAt;
   switch (row.status) {
     case "generating":
-      return age > STALE_GENERATING_MS ? { act: "recover", step: "generating" } : { act: "none", why: "generating" };
+      return age > STALE_GENERATING_MS
+        ? { act: "recover", step: "generating" }
+        : { act: "none", why: "generating" };
     case "failed":
-      return i.force || (row.attempts < MAX_GENERATE_ATTEMPTS && age >= RETRY_AFTER_MS && inGenWindow) ? { act: "retry" } : { act: "none", why: "failed" };
+      return i.force ||
+        (row.attempts < MAX_GENERATE_ATTEMPTS && age >= RETRY_AFTER_MS && inGenWindow)
+        ? { act: "retry" }
+        : { act: "none", why: "failed" };
     case "ready": {
       if (!i.force && minutes >= POST_UNTIL_MIN) return { act: "skip" };
       if (!i.force && minutes < POST_FROM_MIN) return { act: "none", why: "wait_post_time" };
@@ -109,15 +143,23 @@ export function decideDaily(i: { minutes: number; nowMs: number; row: DailyRowLi
       return { act: "post" };
     }
     case "posting":
-      return age > STALE_SENDING_MS ? { act: "recover", step: "posting" } : { act: "none", why: "posting" };
+      return age > STALE_SENDING_MS
+        ? { act: "recover", step: "posting" }
+        : { act: "none", why: "posting" };
     case "posted": {
-      const due = i.forceReveal || (minutes >= REVEAL_FROM_MIN && nowMs - (row.postedAt ?? row.updatedAt) >= MIN_REVEAL_GAP_MS);
+      const due =
+        i.forceReveal ||
+        (minutes >= REVEAL_FROM_MIN &&
+          nowMs - (row.postedAt ?? row.updatedAt) >= MIN_REVEAL_GAP_MS);
       if (!due) return { act: "none", why: "wait_reveal_time" };
-      if (row.error && age < SEND_RETRY_MS && !i.forceReveal) return { act: "none", why: "send_backoff" };
+      if (row.error && age < SEND_RETRY_MS && !i.forceReveal)
+        return { act: "none", why: "send_backoff" };
       return { act: "reveal" };
     }
     case "revealing":
-      return age > STALE_SENDING_MS ? { act: "recover", step: "revealing" } : { act: "none", why: "revealing" };
+      return age > STALE_SENDING_MS
+        ? { act: "recover", step: "revealing" }
+        : { act: "none", why: "revealing" };
     default:
       return { act: "none", why: row.status }; // revealed | skipped | uncertain: finished or waiting for a human (--force)
   }

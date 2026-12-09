@@ -12,7 +12,11 @@ import { bindReferral, parseRefPayload } from "../ai/ai-referral"; // [workstrea
 import { PrismaService } from "../prisma/prisma.service";
 
 /** Plain Bot API call (JSON body). Returns Telegram's {ok, description}. */
-async function telegramCall(token: string, method: string, body: Record<string, unknown>): Promise<{ ok: boolean; description?: string }> {
+async function telegramCall(
+  token: string,
+  method: string,
+  body: Record<string, unknown>,
+): Promise<{ ok: boolean; description?: string }> {
   const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -78,9 +82,23 @@ export class BotService implements OnModuleInit {
         await this.capture.recordStart(from, param);
         // [workstream F2] `/start ref_<userId>`: bind the referral (rewards come on the first completed solve)
         const refId = parseRefPayload(String(param ?? ""));
-        if (refId) await bindReferral(this.prisma, from.id, refId).catch((e) => logger.warn("ai_referral_bind_failed", { message: String(e?.message ?? e).slice(0, 120) }));
+        if (refId)
+          await bindReferral(this.prisma, from.id, refId).catch((e) =>
+            logger.warn("ai_referral_bind_failed", {
+              message: String(e?.message ?? e).slice(0, 120),
+            }),
+          );
       },
-      onReaction: (r) => this.ai.handleReaction({ telegramId: String(r.from.id), chatId: r.chatId, messageId: r.messageId, newReaction: r.newReaction, oldReaction: r.oldReaction }).then(() => {}), // [workstream F2]
+      onReaction: (r) =>
+        this.ai
+          .handleReaction({
+            telegramId: String(r.from.id),
+            chatId: r.chatId,
+            messageId: r.messageId,
+            newReaction: r.newReaction,
+            oldReaction: r.oldReaction,
+          })
+          .then(() => {}), // [workstream F2]
       onBotBlocked: (id, blocked) => this.capture.setBlocked(id, blocked),
       // [workstream U] the reply may carry a keyboard ("To'xtatish" / "Pro'ga o'tish")
       onSolve: async (req) => {
@@ -110,7 +128,9 @@ export class BotService implements OnModuleInit {
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));
     // Webhook rejimida handleUpdate'dan oldin init MAJBURIY (bot ma'lumotini oladi).
-    await bot.init().catch((err: Error) => logger.warn("bot_init_failed", { message: err.message }));
+    await bot
+      .init()
+      .catch((err: Error) => logger.warn("bot_init_failed", { message: err.message }));
     this.bot = bot;
     this.initialized = true;
     logger.info("bot_webhook_ready", { mode: this.mode });

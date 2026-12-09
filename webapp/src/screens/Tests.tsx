@@ -110,10 +110,28 @@ export function Tests({
       {/* To'plamlar — faqat REAL ma'lumot bo'lsa (fabrikatsiya yo'q) */}
       {collections.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--muted)", margin: "6px 2px 8px", textTransform: "uppercase", letterSpacing: ".03em" }}>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 800,
+              color: "var(--muted)",
+              margin: "6px 2px 8px",
+              textTransform: "uppercase",
+              letterSpacing: ".03em",
+            }}
+          >
             {t(lang, "collections_title")}
           </div>
-          <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, marginBottom: 16 }} className="noscroll">
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              overflowX: "auto",
+              paddingBottom: 4,
+              marginBottom: 16,
+            }}
+            className="noscroll"
+          >
             {collections.map((c) => (
               <button
                 key={c.id}
@@ -131,7 +149,17 @@ export function Tests({
                 }}
               >
                 <Icon name="layers" color="var(--brand)" size={22} />
-                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)", marginTop: 8, lineHeight: 1.3 }}>{c.title}</div>
+                <div
+                  style={{
+                    fontSize: 13.5,
+                    fontWeight: 750,
+                    color: "var(--text)",
+                    marginTop: 8,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {c.title}
+                </div>
                 <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
                   {c.testCount} {t(lang, "savol_count_tests")}
                 </div>
@@ -162,7 +190,16 @@ export function Tests({
           {onClearFilter && (
             <button
               onClick={onClearFilter}
-              style={{ border: "none", borderRadius: 9, background: "var(--surface)", color: "var(--muted)", fontWeight: 700, fontSize: 11.5, padding: "6px 10px", cursor: "pointer" }}
+              style={{
+                border: "none",
+                borderRadius: 9,
+                background: "var(--surface)",
+                color: "var(--muted)",
+                fontWeight: 700,
+                fontSize: 11.5,
+                padding: "6px 10px",
+                cursor: "pointer",
+              }}
             >
               ✕ {t(lang, "filter_clear")}
             </button>
@@ -185,10 +222,21 @@ export function Tests({
           }}
         >
           <Icon name="xCircle" color="#ef4444" size={18} />
-          <span style={{ flex: 1, fontSize: 12.5, color: "var(--live)", fontWeight: 700 }}>{t(lang, "err_load")}</span>
+          <span style={{ flex: 1, fontSize: 12.5, color: "var(--live)", fontWeight: 700 }}>
+            {t(lang, "err_load")}
+          </span>
           <button
             onClick={() => setColTick((n) => n + 1)}
-            style={{ border: "none", borderRadius: 10, background: "var(--surface)", color: "var(--text)", fontWeight: 800, fontSize: 12, padding: "7px 12px", cursor: "pointer" }}
+            style={{
+              border: "none",
+              borderRadius: 10,
+              background: "var(--surface)",
+              color: "var(--text)",
+              fontWeight: 800,
+              fontSize: 12,
+              padding: "7px 12px",
+              cursor: "pointer",
+            }}
           >
             {t(lang, "err_retry")}
           </button>
@@ -264,10 +312,16 @@ export function Tests({
         >
           i
         </span>
-        <span style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>{t(lang, "tests_banner")}</span>
+        <span style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>
+          {t(lang, "tests_banner")}
+        </span>
       </div>
 
-      {filtered.length === 0 && <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_tests")}</p>}
+      {filtered.length === 0 && (
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+          {t(lang, "no_tests")}
+        </p>
+      )}
 
       {/* Test kartalari */}
       {filtered.map((t2) => {
@@ -304,7 +358,11 @@ export function Tests({
                 placeItems: "center",
               }}
             >
-              <Icon name={locked ? "lock" : "tests"} color={locked ? "var(--faint)" : tc} size={22} />
+              <Icon
+                name={locked ? "lock" : "tests"}
+                color={locked ? "var(--faint)" : tc}
+                size={22}
+              />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
@@ -319,8 +377,20 @@ export function Tests({
               >
                 {t2.title}
               </div>
-              <span style={{ display: "inline-block", marginTop: 6, fontSize: 11, color: "var(--faint)" }}>
-                <Icon name="tests" color="var(--faint)" size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
+              <span
+                style={{
+                  display: "inline-block",
+                  marginTop: 6,
+                  fontSize: 11,
+                  color: "var(--faint)",
+                }}
+              >
+                <Icon
+                  name="tests"
+                  color="var(--faint)"
+                  size={12}
+                  style={{ verticalAlign: -2, marginRight: 4 }}
+                />
                 {t2.questionCount} {t(lang, "savol")}
                 {t2.timeLimit ? ` · ${t2.timeLimit} ${t(lang, "minutes_short")}` : ""}
               </span>
@@ -361,7 +431,11 @@ export function Tests({
                 borderRadius: 999,
                 textTransform: "uppercase",
                 letterSpacing: ".02em",
-                background: locked ? softColor("#8b5cf6", 0.14) : t2.isDemo ? softColor("#22c55e", 0.14) : softColor(tc, 0.14),
+                background: locked
+                  ? softColor("#8b5cf6", 0.14)
+                  : t2.isDemo
+                    ? softColor("#22c55e", 0.14)
+                    : softColor(tc, 0.14),
                 color: locked ? "#8b5cf6" : t2.isDemo ? "#22c55e" : tc,
               }}
             >

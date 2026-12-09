@@ -14,8 +14,10 @@ type ByLang = Record<ReplyLang, string>;
 
 export const OB_TEXT: Record<"greeting" | "button" | "follow", ByLang> = {
   greeting: {
-    uz_latn: "🆕 Birinchi marta? Avval namunani ko'r: masala qanday yechilishini bir bosishda ko'rsataman.",
-    uz_cyrl: "🆕 Биринчи марта? Аввал намунани кўр: масала қандай ечилишини бир босишда кўрсатаман.",
+    uz_latn:
+      "🆕 Birinchi marta? Avval namunani ko'r: masala qanday yechilishini bir bosishda ko'rsataman.",
+    uz_cyrl:
+      "🆕 Биринчи марта? Аввал намунани кўр: масала қандай ечилишини бир босишда кўрсатаман.",
     ru: "🆕 Впервые здесь? Сначала посмотри пример: одним нажатием покажу, как решается задача.",
   },
   button: {
@@ -64,12 +66,26 @@ $$x_2=\\frac{5-1}{2}=2$$
 **Ответ:** $x=2$ и $x=3$.`,
 };
 
-export const onboardingStart = (lang: ReplyLang) => ({ greeting: OB_TEXT.greeting[lang], sampleLabel: OB_TEXT.button[lang] });
-export const onboardingSample = (lang: ReplyLang) => ({ markdown: OB_SAMPLE[lang], follow: OB_TEXT.follow[lang] });
+export const onboardingStart = (lang: ReplyLang) => ({
+  greeting: OB_TEXT.greeting[lang],
+  sampleLabel: OB_TEXT.button[lang],
+});
+export const onboardingSample = (lang: ReplyLang) => ({
+  markdown: OB_SAMPLE[lang],
+  follow: OB_TEXT.follow[lang],
+});
 
 /** Stored reply language, else Telegram's language_code hint (ru), else Uzbek Latin. A missing user row is fine (first /start). */
-export async function onboardingLang(prisma: Pick<PrismaService, "user">, from: TgFrom): Promise<ReplyLang> {
-  const u = await prisma.user.findUnique({ where: { telegramId: String(from.id) }, select: { replyLang: true, tgLanguage: true } }).catch(() => null);
+export async function onboardingLang(
+  prisma: Pick<PrismaService, "user">,
+  from: TgFrom,
+): Promise<ReplyLang> {
+  const u = await prisma.user
+    .findUnique({
+      where: { telegramId: String(from.id) },
+      select: { replyLang: true, tgLanguage: true },
+    })
+    .catch(() => null);
   return resolveReplyLang(u?.replyLang, u?.tgLanguage ?? from.language_code);
 }
 

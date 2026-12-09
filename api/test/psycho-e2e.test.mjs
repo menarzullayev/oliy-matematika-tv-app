@@ -118,7 +118,11 @@ test("psycho: server-adolat, arxetip argmax, statga sizmaslik", async (t) => {
     const d = fin.body.data;
     assert.equal(d.mode, "psycho", "A1: mode=psycho");
     assert.ok(d.archetype, "A1: arxetip bor");
-    assert.equal(d.archetype.key, "strateg", `A1: dominant strateg → arxetip strateg (oldi: ${d.archetype?.key})`);
+    assert.equal(
+      d.archetype.key,
+      "strateg",
+      `A1: dominant strateg → arxetip strateg (oldi: ${d.archetype?.key})`,
+    );
     assert.ok(d.archetype.name && d.archetype.emoji, "A1: arxetip nom+emoji lokalizatsiyalangan");
     assert.ok(d.traits && typeof d.traits.strateg === "number", "A1: traits qaytadi");
     assert.ok(!("passed" in d) && !("score" in d), "A1: pass/score semantikasi YO'Q (ballsiz)");

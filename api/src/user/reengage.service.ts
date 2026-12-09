@@ -28,12 +28,14 @@ interface Candidate {
 
 const TEXTS: Record<string, Record<Reason, (p: Record<string, string>) => string>> = {
   uz: {
-    streak_risk: (p) => `🔥 ${p.streak} kunlik seriyangiz bugun uzilishi mumkin. 1 ta test — va seriya saqlanadi!`,
+    streak_risk: (p) =>
+      `🔥 ${p.streak} kunlik seriyangiz bugun uzilishi mumkin. 1 ta test — va seriya saqlanadi!`,
     live_soon: (p) => `⚡️ "${p.name}" jonli testi 30 daqiqada boshlanadi. Qatnashasizmi?`,
     review_due: (p) => `📚 ${p.n} ta savol takrorlashga tayyor. 5 daqiqa — xotira mustahkamlanadi.`,
   },
   ru: {
-    streak_risk: (p) => `🔥 Ваша серия из ${p.streak} дней может прерваться сегодня. 1 тест — и серия сохранится!`,
+    streak_risk: (p) =>
+      `🔥 Ваша серия из ${p.streak} дней может прерваться сегодня. 1 тест — и серия сохранится!`,
     live_soon: (p) => `⚡️ Живой тест "${p.name}" начнётся через 30 минут. Участвуете?`,
     review_due: (p) => `📚 ${p.n} вопросов готовы к повторению. 5 минут — и память закрепится.`,
   },
@@ -43,7 +45,8 @@ const TEXTS: Record<string, Record<Reason, (p: Record<string, string>) => string
     review_due: (p) => `📚 ${p.n} questions are due for review. Five minutes locks them in.`,
   },
   kk: {
-    streak_risk: (p) => `🔥 ${p.streak} күндік топтамаңыз бүгін үзілуі мүмкін. 1 тест — топтама сақталады!`,
+    streak_risk: (p) =>
+      `🔥 ${p.streak} күндік топтамаңыз бүгін үзілуі мүмкін. 1 тест — топтама сақталады!`,
     live_soon: (p) => `⚡️ "${p.name}" тікелей тесті 30 минуттан кейін басталады. Қатысасыз ба?`,
     review_due: (p) => `📚 ${p.n} сұрақ қайталауға дайын. 5 минут — есте жақсы қалады.`,
   },
@@ -77,7 +80,10 @@ export class ReengageService {
       const okSent = await this.send(c);
       if (okSent) {
         sent++;
-        await this.prisma.user.update({ where: { id: c.userId }, data: { lastReengageAt: new Date() } });
+        await this.prisma.user.update({
+          where: { id: c.userId },
+          data: { lastReengageAt: new Date() },
+        });
       } else skipped++;
     }
     return { sent, skipped };
@@ -111,8 +117,17 @@ export class ReengageService {
     for (const u of users) {
       const lang = u.language || "uz";
       if (soon) {
-        const name = soon.translations.find((t) => t.lang === lang)?.name ?? soon.translations[0]?.name ?? "Live";
-        out.push({ userId: u.id, telegramId: u.telegramId, lang, reason: "live_soon", params: { name } });
+        const name =
+          soon.translations.find((t) => t.lang === lang)?.name ??
+          soon.translations[0]?.name ??
+          "Live";
+        out.push({
+          userId: u.id,
+          telegramId: u.telegramId,
+          lang,
+          reason: "live_soon",
+          params: { name },
+        });
         continue;
       }
       // Streak xavfi: seriya bor, bugun faoliyat yo'q, soat >= 18 UTC+5 ≈ 13 UTC
@@ -126,7 +141,13 @@ export class ReengageService {
         },
       });
       if (streak > 0 && todayCount === 0 && now.getUTCHours() >= 13) {
-        out.push({ userId: u.id, telegramId: u.telegramId, lang, reason: "streak_risk", params: { streak: String(streak) } });
+        out.push({
+          userId: u.id,
+          telegramId: u.telegramId,
+          lang,
+          reason: "streak_risk",
+          params: { streak: String(streak) },
+        });
         continue;
       }
       // Takrorlash navbati (kamida 5 savol)
@@ -134,7 +155,13 @@ export class ReengageService {
         where: { userId: u.id, suspended: false, dueAt: { lte: now } },
       });
       if (due >= 5) {
-        out.push({ userId: u.id, telegramId: u.telegramId, lang, reason: "review_due", params: { n: String(due) } });
+        out.push({
+          userId: u.id,
+          telegramId: u.telegramId,
+          lang,
+          reason: "review_due",
+          params: { n: String(due) },
+        });
       }
     }
     return out;
@@ -148,7 +175,10 @@ export class ReengageService {
       take: 200,
     });
     const days = new Set(rows.map((r) => utcDay(r.finishedAt as Date)));
-    const freezes = await this.prisma.streakFreezeUse.findMany({ where: { userId }, select: { day: true } });
+    const freezes = await this.prisma.streakFreezeUse.findMany({
+      where: { userId },
+      select: { day: true },
+    });
     for (const f of freezes) days.add(f.day);
     const cur = new Date();
     cur.setUTCHours(0, 0, 0, 0);
@@ -217,7 +247,10 @@ export class ReengageService {
   }
 
   async getOptOut(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { notifyOptOut: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { notifyOptOut: true },
+    });
     return { notifyOptOut: u?.notifyOptOut ?? false };
   }
 }

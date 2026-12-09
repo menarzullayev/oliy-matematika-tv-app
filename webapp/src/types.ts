@@ -407,8 +407,7 @@ export interface DuelAnswerResult {
 }
 
 export type DuelQueueResult =
-  | { matched: true; duel: DuelStart }
-  | { matched: false; queued: boolean };
+  { matched: true; duel: DuelStart } | { matched: false; queued: boolean };
 
 export interface DuelResult {
   duelId: string;
@@ -736,7 +735,11 @@ export interface AdminCreateTestDto {
     order?: number;
     topicId?: string | null;
     translations: { lang: string; content: string; explanation?: string | null }[];
-    options: { order?: number; isCorrect: boolean; translations: { lang: string; text: string }[] }[];
+    options: {
+      order?: number;
+      isCorrect: boolean;
+      translations: { lang: string; text: string }[];
+    }[];
   }[];
 }
 export interface AdminCreateSimulatorDto {

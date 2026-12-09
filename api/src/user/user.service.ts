@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { PRACTICE_KINDS } from "../common/kinds";
 import { RedisService } from "../redis/redis.service";
@@ -43,7 +39,8 @@ export class UserService {
     if (hit !== null) {
       if (hit === "0") return null;
       const sep = hit.indexOf("|");
-      if (sep > 0) return { mime: hit.slice(0, sep), data: Buffer.from(hit.slice(sep + 1), "base64") };
+      if (sep > 0)
+        return { mime: hit.slice(0, sep), data: Buffer.from(hit.slice(sep + 1), "base64") };
     }
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -60,7 +57,9 @@ export class UserService {
   }
 
   /** getUserProfilePhotos → getFile → yuklab olish. Har qanday xatoda null (halol fallback). */
-  private async fetchTelegramAvatar(telegramId: string): Promise<{ mime: string; data: Buffer } | null> {
+  private async fetchTelegramAvatar(
+    telegramId: string,
+  ): Promise<{ mime: string; data: Buffer } | null> {
     const token = process.env.BOT_TOKEN;
     if (!token) return null;
     const api = `https://api.telegram.org/bot${token}`;
@@ -203,10 +202,7 @@ export class UserService {
    * Reyting sof funksiya `rankUsers` bilan saralanadi.
    */
   async leaderboard(period: "week" | "all", limit = 50) {
-    const since =
-      period === "week"
-        ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-        : null;
+    const since = period === "week" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : null;
     const attempts = await this.prisma.attempt.findMany({
       where: {
         status: "completed",
@@ -240,8 +236,7 @@ export class UserService {
    * 50+ o'rindagi foydalanuvchi "rank" ko'rmay qolardi).
    */
   async myRank(userId: string, period: "week" | "all"): Promise<number | null> {
-    const since =
-      period === "week" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : null;
+    const since = period === "week" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : null;
     const attempts = await this.prisma.attempt.findMany({
       where: {
         status: "completed",
@@ -277,7 +272,12 @@ export class UserService {
       this.prisma.simulatorAttempt.findMany({
         // [psycho] Arxetip profil (mode=psycho) faoliyat/streakka KIRMAYDI — u "amaliyot"
         // emas, ballsiz insayt; faqat klassik simulyator (mode=sim) kuni sanaladi.
-        where: { userId, status: "completed", finishedAt: { not: null }, simulator: { mode: "sim" } },
+        where: {
+          userId,
+          status: "completed",
+          finishedAt: { not: null },
+          simulator: { mode: "sim" },
+        },
         select: { finishedAt: true },
         orderBy: { finishedAt: "desc" },
         take: 400,
@@ -308,7 +308,10 @@ export class UserService {
       if (row.finishedAt) days.add(row.finishedAt.toISOString().slice(0, 10));
     }
     // [№20] Muzlatilgan kunlar seriyani UZMAYDI (kalendarda ochiq "freeze" deb ko'rsatiladi)
-    const freezes = await this.prisma.streakFreezeUse.findMany({ where: { userId }, select: { day: true } });
+    const freezes = await this.prisma.streakFreezeUse.findMany({
+      where: { userId },
+      select: { day: true },
+    });
     for (const f of freezes) days.add(f.day);
     const cursor = new Date();
     cursor.setUTCHours(0, 0, 0, 0);
@@ -327,7 +330,9 @@ export class UserService {
    * Kunlik vazifa — bugun (UTC kun boshidan) yakunlangan test soni real hisoblanadi.
    * Target qattiq belgilangan (1 test/kun) — soxta progress/mukofot YO'Q, faqat real son.
    */
-  async dailyChallenge(userId: string): Promise<{ completedToday: number; target: number; done: boolean }> {
+  async dailyChallenge(
+    userId: string,
+  ): Promise<{ completedToday: number; target: number; done: boolean }> {
     const target = 1;
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
@@ -426,17 +431,36 @@ export class UserService {
       logs.map((l) => l.attempt.test?.moduleId).filter((x): x is string => Boolean(x)),
     );
     const modulesTotal = await this.prisma.module.count({
-      where: { isDeleted: false, isActive: true, tests: { some: { isDeleted: false, isActive: true } } },
+      where: {
+        isDeleted: false,
+        isActive: true,
+        tests: { some: { isDeleted: false, isActive: true } },
+      },
     });
     const modulesCovered = [...coveredIds].length;
-    const coveragePct = modulesTotal > 0 ? Math.round((Math.min(modulesCovered, modulesTotal) / modulesTotal) * 100) : 0;
+    const coveragePct =
+      modulesTotal > 0
+        ? Math.round((Math.min(modulesCovered, modulesTotal) / modulesTotal) * 100)
+        : 0;
     const score = Math.round(0.6 * accuracy + 0.4 * coveragePct);
-    return { ready: true, score, accuracy, coveragePct, modulesCovered, modulesTotal, minTests: MIN_TESTS, testsCompleted };
+    return {
+      ready: true,
+      score,
+      accuracy,
+      coveragePct,
+      modulesCovered,
+      modulesTotal,
+      minTests: MIN_TESTS,
+      testsCompleted,
+    };
   }
 
   /** Foydalanuvchi O'ZI kiritgan attestatsiya sanasi (countdown uchun) — null bo'lishi mumkin. */
   async examDate(userId: string): Promise<{ date: string | null }> {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { examDate: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { examDate: true },
+    });
     return { date: u?.examDate ? u.examDate.toISOString() : null };
   }
 
@@ -499,7 +523,10 @@ export class UserService {
       take: 5,
     });
     return rows.map((a) => {
-      const tr2 = a.translations.find((x) => x.lang === lang) ?? a.translations.find((x) => x.lang === "uz") ?? a.translations[0];
+      const tr2 =
+        a.translations.find((x) => x.lang === lang) ??
+        a.translations.find((x) => x.lang === "uz") ??
+        a.translations[0];
       return { id: a.id, title: tr2?.title ?? "", body: tr2?.body ?? null };
     });
   }

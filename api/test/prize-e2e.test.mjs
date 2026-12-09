@@ -35,23 +35,47 @@ test("prize: aralash ball, fraud-gate (faol do'st), newness gate", async (t) => 
     const R = await login(BASE, { id: 999001001, first_name: "Referrer", language_code: "uz" });
     const A = await login(BASE, { id: 999001002, first_name: "FriendActive", language_code: "uz" });
     const B = await login(BASE, { id: 999001003, first_name: "FriendIdle", language_code: "uz" });
-    const rUser = await prisma.user.findFirst({ where: { telegramId: "999001001" }, select: { id: true } });
-    const aUser = await prisma.user.findFirst({ where: { telegramId: "999001002" }, select: { id: true } });
+    const rUser = await prisma.user.findFirst({
+      where: { telegramId: "999001001" },
+      select: { id: true },
+    });
+    const aUser = await prisma.user.findFirst({
+      where: { telegramId: "999001002" },
+      select: { id: true },
+    });
 
     // Sozlamalar (default): refWeight=50, testWeight=5, activeTests=2, passPercent=60, caps 20/50.
-    const s = await prisma.prizeSettings.upsert({ where: { id: "singleton" }, update: {}, create: { id: "singleton" } });
+    const s = await prisma.prizeSettings.upsert({
+      where: { id: "singleton" },
+      update: {},
+      create: { id: "singleton" },
+    });
 
     const now = new Date();
     // Do'st A — FAOL (>=2 real test). Do'st B — hech narsa.
     for (let i = 0; i < 2; i++) {
       await prisma.attempt.create({
-        data: { userId: aUser.id, kind: "attestatsiya", status: "completed", finishedAt: now, percentage: 80, score: 16 },
+        data: {
+          userId: aUser.id,
+          kind: "attestatsiya",
+          status: "completed",
+          finishedAt: now,
+          percentage: 80,
+          score: 16,
+        },
       });
     }
     // Referrer R — shu haftada 2 ta o'tgan test (testPoints uchun).
     for (let i = 0; i < 2; i++) {
       await prisma.attempt.create({
-        data: { userId: rUser.id, kind: "attestatsiya", status: "completed", finishedAt: now, percentage: 80, score: 16 },
+        data: {
+          userId: rUser.id,
+          kind: "attestatsiya",
+          status: "completed",
+          finishedAt: now,
+          percentage: 80,
+          score: 16,
+        },
       });
     }
 
@@ -84,7 +108,11 @@ test("prize: aralash ball, fraud-gate (faol do'st), newness gate", async (t) => 
     });
     const claimO = await POST(BASE, O.H)("/referral/claim", { code });
     assert.equal(claimO.body.data?.claimed, false, "N1: eski user claim rad");
-    assert.equal(claimO.body.data?.reason, "not_new", `N1: reason=not_new (oldi: ${claimO.body.data?.reason})`);
+    assert.equal(
+      claimO.body.data?.reason,
+      "not_new",
+      `N1: reason=not_new (oldi: ${claimO.body.data?.reason})`,
+    );
   } finally {
     await api.stop();
   }

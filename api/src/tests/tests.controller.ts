@@ -27,11 +27,7 @@ export class TestsController {
   }
 
   @Get("tests/:id")
-  get(
-    @Req() req: { user: { sub: string } },
-    @Param("id") id: string,
-    @Query("lang") lang = "uz",
-  ) {
+  get(@Req() req: { user: { sub: string } }, @Param("id") id: string, @Query("lang") lang = "uz") {
     return this.tests.getTest(req.user.sub, id, lang);
   }
 
@@ -83,7 +79,11 @@ export class TestsController {
   }
 
   @Get("attempts/:id/review")
-  review(@Req() req: { user: { sub: string } }, @Param("id") id: string, @Query("lang") lang = "uz") {
+  review(
+    @Req() req: { user: { sub: string } },
+    @Param("id") id: string,
+    @Query("lang") lang = "uz",
+  ) {
     return this.tests.reviewAttempt(req.user.sub, id, lang);
   }
 

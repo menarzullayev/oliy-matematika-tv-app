@@ -26,15 +26,33 @@ test("Duel: multi_select aniq moslik, yaroqsiz kirish rad, idempotent", async (t
       const q = await prisma.question.create({ data: { testId: tst.id, type } });
       const opts = [];
       for (let i = 0; i < n; i++)
-        opts.push(await prisma.option.create({ data: { id: `${qtag}-${"abcd"[i]}`, questionId: q.id, isCorrect: correct.includes(i), order: i } }));
+        opts.push(
+          await prisma.option.create({
+            data: {
+              id: `${qtag}-${"abcd"[i]}`,
+              questionId: q.id,
+              isCorrect: correct.includes(i),
+              order: i,
+            },
+          }),
+        );
       return { q, opts };
     };
     const M = await mk("multi_select", 4, [1, 3], tag + "m"); // to'g'ri: b,d; qisman 'b' = to'g'ri to'plam prefiksi
     const M2 = await mk("multi_select", 4, [0, 2], tag + "n");
     const S = await mk("single_choice", 3, [1], tag + "s");
-    const lt = await prisma.liveTest.create({ data: { questionIds: JSON.stringify([M.q.id, M2.q.id, S.q.id]), tier: "free", isActive: true } });
+    const lt = await prisma.liveTest.create({
+      data: {
+        questionIds: JSON.stringify([M.q.id, M2.q.id, S.q.id]),
+        tier: "free",
+        isActive: true,
+      },
+    });
 
-    const U = send(BASE, (await login(BASE, { id: 999000900, first_name: "D", language_code: "uz" })).H);
+    const U = send(
+      BASE,
+      (await login(BASE, { id: 999000900, first_name: "D", language_code: "uz" })).H,
+    );
     const started = await U("POST", "/duels", { liveTestId: lt.id });
     assert.equal(started.status, 201, JSON.stringify(started.body));
     const duelId = data(started).duelId;
@@ -51,10 +69,18 @@ test("Duel: multi_select aniq moslik, yaroqsiz kirish rad, idempotent", async (t
     assert.ok(data(full).score > 0);
     const scoreAfter = data(full).score;
 
-    assert.equal((await ans(S, { optionIds: [S.opts[0].id, S.opts[1].id] })).status, 400, "single'ga 2 variant o'tdi");
+    assert.equal(
+      (await ans(S, { optionIds: [S.opts[0].id, S.opts[1].id] })).status,
+      400,
+      "single'ga 2 variant o'tdi",
+    );
     assert.equal((await ans(S, { optionIds: [] })).status, 400);
     assert.equal((await ans(S, { optionIds: ["yoq"] })).status, 400);
-    assert.equal((await ans(S, { optionId: S.opts[1].id })).status, 201, "eski bitta-variant formati");
+    assert.equal(
+      (await ans(S, { optionId: S.opts[1].id })).status,
+      201,
+      "eski bitta-variant formati",
+    );
 
     const dup = await ans(M2, { optionIds: [M2.opts[1].id] });
     assert.equal(data(dup).duplicate, true);

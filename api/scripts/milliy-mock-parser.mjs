@@ -19,7 +19,11 @@ export function tableToLines(lines) {
       out.push(ln);
       continue;
     }
-    const cells = ln.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const cells = ln
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((c) => c.trim());
     if (cells.every((c) => /^:?-{2,}:?$/.test(c))) {
       header = false; // ajratuvchi qator
       continue;
@@ -39,7 +43,7 @@ function splitBlocks(md) {
     const sec = ln.match(/^##\s+(?:([A-Z])\.\s+)?(.+)$/);
     if (sec && !ln.startsWith("###")) {
       section = sec[1] ?? section;
-      if (cur) blocks.push(cur), (cur = null);
+      if (cur) (blocks.push(cur), (cur = null));
       continue;
     }
     const h = ln.match(Q_HEAD);
@@ -65,7 +69,10 @@ export function parseQuestions(savollarMd) {
       if (m) options.push({ letter: m[1], text: m[2] });
       else if (options.length === 0) textLines.push(l);
     }
-    const text = tableToLines(textLines).join("\n").replace(/^\s+|\s+$/g, "").replace(/\n{3,}/g, "\n\n");
+    const text = tableToLines(textLines)
+      .join("\n")
+      .replace(/^\s+|\s+$/g, "")
+      .replace(/\n{3,}/g, "\n\n");
     const isMcq = options.length > 0;
     items.push({
       n: b.n,
@@ -98,9 +105,14 @@ export function parseSolutions(yechimlarMd) {
   const key = new Map();
   for (const ln of yechimlarMd.split(/\r?\n/)) {
     if (!ln.trim().startsWith("|")) continue;
-    const cells = ln.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const cells = ln
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((c) => c.trim());
     for (let i = 0; i + 1 < cells.length; i += 2) {
-      if (/^\d+$/.test(cells[i]) && /^[A-D]$/.test(cells[i + 1])) key.set(Number(cells[i]), cells[i + 1]);
+      if (/^\d+$/.test(cells[i]) && /^[A-D]$/.test(cells[i + 1]))
+        key.set(Number(cells[i]), cells[i + 1]);
     }
   }
   return { sols, key };
@@ -120,15 +132,26 @@ export function buildImport(savollarMd, yechimlarMd) {
     }
     const sol = sols.get(q.n);
     const k = key.get(q.n);
-    if (q.options.length !== 4) problems.push(`${q.n}: variantlar soni ${q.options.length} (4 kutilgan)`);
+    if (q.options.length !== 4)
+      problems.push(`${q.n}: variantlar soni ${q.options.length} (4 kutilgan)`);
     if (!q.text) problems.push(`${q.n}: savol matni bo'sh`);
     if (!sol || !sol.letter) problems.push(`${q.n}: yechimda javob harfi yo'q`);
     if (!k) problems.push(`${q.n}: javoblar varag'ida yo'q`);
-    if (sol?.letter && k && sol.letter !== k) problems.push(`${q.n}: yechimdagi javob (${sol.letter}) != varaq (${k})`);
+    if (sol?.letter && k && sol.letter !== k)
+      problems.push(`${q.n}: yechimdagi javob (${sol.letter}) != varaq (${k})`);
     const letter = sol?.letter ?? k;
-    if (letter && !q.options.some((o) => o.letter === letter)) problems.push(`${q.n}: javob harfi ${letter} variantlarda yo'q`);
+    if (letter && !q.options.some((o) => o.letter === letter))
+      problems.push(`${q.n}: javob harfi ${letter} variantlarda yo'q`);
     if (sol && !sol.explanation) problems.push(`${q.n}: yechim matni bo'sh`);
-    questions.push({ n: q.n, kind: q.kind, topic: q.topic, text: q.text, options: q.options, correct: letter ?? null, explanation: sol?.explanation ?? null });
+    questions.push({
+      n: q.n,
+      kind: q.kind,
+      topic: q.topic,
+      text: q.text,
+      options: q.options,
+      correct: letter ?? null,
+      explanation: sol?.explanation ?? null,
+    });
   }
   const nums = questions.map((q) => q.n);
   const dup = nums.filter((n, i) => nums.indexOf(n) !== i);

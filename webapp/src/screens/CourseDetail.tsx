@@ -103,7 +103,9 @@ export function CourseDetail({
               </div>
             </div>
             {course.description && (
-              <p style={{ fontSize: 13, color: "var(--muted)", margin: "12px 0 0", lineHeight: 1.5 }}>
+              <p
+                style={{ fontSize: 13, color: "var(--muted)", margin: "12px 0 0", lineHeight: 1.5 }}
+              >
                 {course.description}
               </p>
             )}
@@ -143,7 +145,9 @@ export function CourseDetail({
           </div>
 
           {lessons.length === 0 && (
-            <p style={{ opacity: 0.6, textAlign: "center", padding: "12px 0" }}>{t(lang, "no_lessons")}</p>
+            <p style={{ opacity: 0.6, textAlign: "center", padding: "12px 0" }}>
+              {t(lang, "no_lessons")}
+            </p>
           )}
 
           {lessons.map((l, idx) => {
@@ -178,7 +182,11 @@ export function CourseDetail({
                     placeItems: "center",
                   }}
                 >
-                  <Icon name={l.completed ? "check" : "play"} color={l.completed ? "#16a34a" : accent} size={16} />
+                  <Icon
+                    name={l.completed ? "check" : "play"}
+                    color={l.completed ? "#16a34a" : accent}
+                    size={16}
+                  />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <span
@@ -196,7 +204,15 @@ export function CourseDetail({
                     {course.category || t(lang, "lessons_title")} · {l.order}
                   </span>
                   <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.25 }}>{l.title}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      marginTop: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
                     <span style={{ fontSize: 11, color: "var(--faint)", fontWeight: 600 }}>
                       {l.completed ? t(lang, "completed_state") : t(lang, "not_started_state")}
                     </span>
@@ -230,7 +246,12 @@ export function CourseDetail({
                     )}
                   </div>
                 </div>
-                <Icon name="chevRight" color="var(--faint)" size={17} style={{ flex: "none", alignSelf: "center" }} />
+                <Icon
+                  name="chevRight"
+                  color="var(--faint)"
+                  size={17}
+                  style={{ flex: "none", alignSelf: "center" }}
+                />
               </button>
             );
           })}

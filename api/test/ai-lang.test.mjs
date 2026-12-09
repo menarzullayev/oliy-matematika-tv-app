@@ -14,7 +14,18 @@ test("detectReplyLang: uz-Latin / uz-Cyrillic / ru", () => {
 });
 
 test("detectReplyLang: dalil yo'q -> null (formula, raqam, emoji, bo'sh, teng)", () => {
-  for (const t of ["", "   ", "12345", "x^2=4", "sin(x)+cos(x)=1", "lim x->0 sin x / x", "∫ x dx", "👍", "?!", "ab аб"]) {
+  for (const t of [
+    "",
+    "   ",
+    "12345",
+    "x^2=4",
+    "sin(x)+cos(x)=1",
+    "lim x->0 sin x / x",
+    "∫ x dx",
+    "👍",
+    "?!",
+    "ab аб",
+  ]) {
     assert.equal(detectReplyLang(t), null, JSON.stringify(t));
   }
 });

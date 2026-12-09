@@ -11,7 +11,13 @@ import { splitMath } from "@malakapro/shared";
  */
 export function renderMathHtml(src: string, display: boolean): string | null {
   try {
-    return katex.renderToString(src, { throwOnError: true, displayMode: display, trust: false, strict: "ignore", output: "htmlAndMathml" });
+    return katex.renderToString(src, {
+      throwOnError: true,
+      displayMode: display,
+      trust: false,
+      strict: "ignore",
+      output: "htmlAndMathml",
+    });
   } catch {
     return null;
   }

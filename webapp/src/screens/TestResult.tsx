@@ -71,9 +71,6 @@ export function TestResult({
   }, [pct]);
   const perfect = pct === 100;
 
-
-
-
   // [T12] Mashq (practice/mistakes/review) — verdiktsiz, bosimsiz natija
   const isPractice = isPracticeKind(result.kind);
 
@@ -133,10 +130,20 @@ export function TestResult({
       }}
       className="noscroll"
     >
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 40px", textAlign: "center", position: "relative" }}>
+      <div
+        style={{
+          maxWidth: 560,
+          margin: "0 auto",
+          padding: "16px 16px 40px",
+          textAlign: "center",
+          position: "relative",
+        }}
+      >
         {/* Confetti */}
         {pass && !isPractice && (
-          <div style={{ position: "absolute", inset: "0 0 auto 0", height: 1, pointerEvents: "none" }}>
+          <div
+            style={{ position: "absolute", inset: "0 0 auto 0", height: 1, pointerEvents: "none" }}
+          >
             {confetti.map((c, n) => (
               <span
                 key={n}
@@ -165,7 +172,12 @@ export function TestResult({
             animation: "mpPop .5s ease both",
           }}
         >
-          <svg width="160" height="160" viewBox="0 0 128 128" style={{ transform: "rotate(-90deg)" }}>
+          <svg
+            width="160"
+            height="160"
+            viewBox="0 0 128 128"
+            style={{ transform: "rotate(-90deg)" }}
+          >
             <circle cx="64" cy="64" r="54" fill="none" stroke="var(--surface-2)" strokeWidth="11" />
             <circle
               cx="64"
@@ -244,7 +256,8 @@ export function TestResult({
           }}
         >
           <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Icon name="target" color="var(--muted)" size={15} /> {t(lang, "ball_word")}: {result.score} / {result.total}
+            <Icon name="target" color="var(--muted)" size={15} /> {t(lang, "ball_word")}:{" "}
+            {result.score} / {result.total}
           </span>
         </div>
 
@@ -256,7 +269,11 @@ export function TestResult({
               fontSize: 12.5,
               fontWeight: 800,
               color:
-                pct > result.previousPercentage ? "#16a34a" : pct < result.previousPercentage ? "#ef4444" : "var(--muted)",
+                pct > result.previousPercentage
+                  ? "#16a34a"
+                  : pct < result.previousPercentage
+                    ? "#ef4444"
+                    : "var(--muted)",
             }}
           >
             {pct > result.previousPercentage
@@ -268,7 +285,14 @@ export function TestResult({
         )}
 
         {/* 4 stat plitka */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 8, margin: "18px 0 2px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr 1fr 1fr",
+            gap: 8,
+            margin: "18px 0 2px",
+          }}
+        >
           {stats.map((st) => (
             <div
               key={st.l}
@@ -280,8 +304,14 @@ export function TestResult({
                 boxShadow: "var(--shadow)",
               }}
             >
-              <div style={{ fontSize: 19, fontWeight: 850, color: st.c, lineHeight: 1 }}>{st.n}</div>
-              <div style={{ fontSize: 9, color: "var(--muted)", letterSpacing: ".03em", marginTop: 4 }}>{st.l}</div>
+              <div style={{ fontSize: 19, fontWeight: 850, color: st.c, lineHeight: 1 }}>
+                {st.n}
+              </div>
+              <div
+                style={{ fontSize: 9, color: "var(--muted)", letterSpacing: ".03em", marginTop: 4 }}
+              >
+                {st.l}
+              </div>
             </div>
           ))}
         </div>
@@ -318,18 +348,70 @@ export function TestResult({
 
         {/* [PAST] Mavzular kesimida — faqat real topicId biriktirilgan savollar */}
         {topics.length >= 2 && (
-          <div style={{ marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 14, boxShadow: "var(--shadow)", textAlign: "left" }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".04em", marginBottom: 8 }}>
+          <div
+            style={{
+              marginTop: 16,
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              borderRadius: 16,
+              padding: 14,
+              boxShadow: "var(--shadow)",
+              textAlign: "left",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                letterSpacing: ".04em",
+                marginBottom: 8,
+              }}
+            >
               {t(lang, "res_topics")}
             </div>
             {topics.map((tp) => (
               <div key={tp.topicId} style={{ marginTop: 9 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700 }}>
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8 }}>{tp.name}</span>
-                  <span style={{ color: tp.accuracy >= 60 ? "#16a34a" : "#ef4444", flex: "none" }}>{tp.accuracy}%</span>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  <span
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      marginRight: 8,
+                    }}
+                  >
+                    {tp.name}
+                  </span>
+                  <span style={{ color: tp.accuracy >= 60 ? "#16a34a" : "#ef4444", flex: "none" }}>
+                    {tp.accuracy}%
+                  </span>
                 </div>
-                <div style={{ height: 5, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden", marginTop: 4 }}>
-                  <div style={{ height: "100%", width: `${tp.accuracy}%`, background: tp.accuracy >= 60 ? "#22c55e" : "#ef4444", borderRadius: 999 }} />
+                <div
+                  style={{
+                    height: 5,
+                    borderRadius: 999,
+                    background: "var(--surface-2)",
+                    overflow: "hidden",
+                    marginTop: 4,
+                  }}
+                >
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${tp.accuracy}%`,
+                      background: tp.accuracy >= 60 ? "#22c55e" : "#ef4444",
+                      borderRadius: 999,
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -340,7 +422,19 @@ export function TestResult({
         {!isPractice && !pass && onPractice && (
           <button
             onClick={onPractice}
-            style={{ width: "100%", marginTop: 14, border: "none", borderRadius: 14, background: "linear-gradient(120deg,#8b5cf6,#6366f1)", color: "#fff", fontWeight: 800, fontSize: 14.5, padding: 14, cursor: "pointer", boxShadow: "0 8px 20px rgba(139,92,246,.28)" }}
+            style={{
+              width: "100%",
+              marginTop: 14,
+              border: "none",
+              borderRadius: 14,
+              background: "linear-gradient(120deg,#8b5cf6,#6366f1)",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: 14.5,
+              padding: 14,
+              cursor: "pointer",
+              boxShadow: "0 8px 20px rgba(139,92,246,.28)",
+            }}
           >
             🔁 {t(lang, "res_practice")}
           </button>

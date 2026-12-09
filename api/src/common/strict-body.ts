@@ -5,7 +5,10 @@ import { BadRequestException } from "@nestjs/common";
  * yutilmaydi). Mass-assignment (role/is_admin/...) oldini oladi. Namuna: menejelik/RASH himoyasi.
  * Faqat oddiy (plain) obyektlar qabul qilinadi; massiv/null/primitiv rad etiladi.
  */
-export function strictBody<T extends string>(body: unknown, allowed: readonly T[]): Partial<Record<T, unknown>> {
+export function strictBody<T extends string>(
+  body: unknown,
+  allowed: readonly T[],
+): Partial<Record<T, unknown>> {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     throw new BadRequestException("Tana (body) obyekt bo'lishi kerak");
   }
@@ -16,7 +19,8 @@ export function strictBody<T extends string>(body: unknown, allowed: readonly T[
   }
   const out: Partial<Record<T, unknown>> = {};
   for (const k of allowed) {
-    if (Object.prototype.hasOwnProperty.call(body, k)) out[k] = (body as Record<string, unknown>)[k];
+    if (Object.prototype.hasOwnProperty.call(body, k))
+      out[k] = (body as Record<string, unknown>)[k];
   }
   return out;
 }

@@ -48,16 +48,21 @@ export class SolverService {
   }
 
   async solve(userId: string, body: unknown, now = new Date()) {
-    if (body === null || typeof body !== "object" || Array.isArray(body)) throw new BadRequestException("Tana obyekt bo'lishi kerak");
+    if (body === null || typeof body !== "object" || Array.isArray(body))
+      throw new BadRequestException("Tana obyekt bo'lishi kerak");
     const extra = Object.keys(body).filter((k) => k !== "imageBase64" && k !== "lang");
-    if (extra.length) throw new BadRequestException(`Ruxsat etilmagan maydon(lar): ${extra.join(", ")}`);
+    if (extra.length)
+      throw new BadRequestException(`Ruxsat etilmagan maydon(lar): ${extra.join(", ")}`);
     const b = body as { imageBase64?: unknown; lang?: unknown };
-    if (typeof b.imageBase64 !== "string" || !b.imageBase64) throw new BadRequestException("imageBase64 majburiy");
+    if (typeof b.imageBase64 !== "string" || !b.imageBase64)
+      throw new BadRequestException("imageBase64 majburiy");
     // base64 uzunligidan oldindan hajm cheklovi (dekodlashdan OLDIN)
-    if (b.imageBase64.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 8) throw new BadRequestException("Rasm juda katta");
+    if (b.imageBase64.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 8)
+      throw new BadRequestException("Rasm juda katta");
     const lang = b.lang === "ru" || b.lang === "en" ? b.lang : "uz";
     const image = Buffer.from(b.imageBase64.replace(/^data:[^,]*,/, ""), "base64");
-    if (image.length === 0 || image.length > MAX_IMAGE_BYTES) throw new BadRequestException("Rasm hajmi noto'g'ri");
+    if (image.length === 0 || image.length > MAX_IMAGE_BYTES)
+      throw new BadRequestException("Rasm hajmi noto'g'ri");
     const mime = detectImage(image);
     if (!mime) throw new BadRequestException("Faqat JPEG/PNG/WEBP rasm qabul qilinadi");
 
@@ -66,7 +71,11 @@ export class SolverService {
     // Kvota: hisob + zaxira yozuv bitta tranzaksiyada (parallel so'rovlar limitni aylanib o'tmasin)
     const log = await this.prisma.$transaction(async (tx) => {
       const used = await tx.solveLog.count({
-        where: { userId, status: { in: COUNTED }, createdAt: { gte: new Date(now.getTime() - DAY) } },
+        where: {
+          userId,
+          status: { in: COUNTED },
+          createdAt: { gte: new Date(now.getTime() - DAY) },
+        },
       });
       if (used >= limit) return null;
       return tx.solveLog.create({ data: { userId, status: "pending" } });

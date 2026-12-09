@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import {
-  signPayload,
-  makeToken,
-  verifyToken,
-} from "../dist/storage/signing.js";
+import { signPayload, makeToken, verifyToken } from "../dist/storage/signing.js";
 
 const SECRET = "test-secret-12345";
 const ID = "file-abc-uuid";
@@ -19,11 +15,17 @@ test("signPayload: deterministik (bir xil kirish → bir xil imzo)", () => {
 });
 
 test("signPayload: id o'zgarsa imzo o'zgaradi", () => {
-  assert.notEqual(signPayload(ID, USER, 1000, SECRET), signPayload("boshqa-id", USER, 1000, SECRET));
+  assert.notEqual(
+    signPayload(ID, USER, 1000, SECRET),
+    signPayload("boshqa-id", USER, 1000, SECRET),
+  );
 });
 
 test("signPayload: userId o'zgarsa imzo o'zgaradi", () => {
-  assert.notEqual(signPayload(ID, USER, 1000, SECRET), signPayload(ID, "boshqa-user", 1000, SECRET));
+  assert.notEqual(
+    signPayload(ID, USER, 1000, SECRET),
+    signPayload(ID, "boshqa-user", 1000, SECRET),
+  );
 });
 
 test("signPayload: expiry o'zgarsa imzo o'zgaradi", () => {
@@ -31,7 +33,10 @@ test("signPayload: expiry o'zgarsa imzo o'zgaradi", () => {
 });
 
 test("signPayload: secret o'zgarsa imzo o'zgaradi", () => {
-  assert.notEqual(signPayload(ID, USER, 1000, SECRET), signPayload(ID, USER, 1000, "boshqa-secret"));
+  assert.notEqual(
+    signPayload(ID, USER, 1000, SECRET),
+    signPayload(ID, USER, 1000, "boshqa-secret"),
+  );
 });
 
 // ─────────────── makeToken / verifyToken ───────────────

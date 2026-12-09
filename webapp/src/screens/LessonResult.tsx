@@ -44,7 +44,9 @@ export function LessonResult({
   onRetrySave?: () => void;
 }) {
   const scored = total > 0;
-  const pct = scored ? Math.round((correct / total) * 100) : Math.max(0, Math.min(100, progressPercent || 100));
+  const pct = scored
+    ? Math.round((correct / total) * 100)
+    : Math.max(0, Math.min(100, progressPercent || 100));
   const col = pct >= 70 ? GOOD : pct >= 50 ? AMBER : BAD;
 
   const grades: { min: number; g: string; name: string }[] = [
@@ -56,7 +58,11 @@ export function LessonResult({
   const gr = grades.find((g) => pct >= g.min) ?? grades[grades.length - 1];
 
   const name = scored ? `${gr.g} — ${gr.name}` : t(lang, "lesson_completed_title");
-  const desc = scored ? (pct >= 70 ? t(lang, "lr_desc_good") : t(lang, "lr_desc_bad")) : t(lang, "lesson_completed_desc");
+  const desc = scored
+    ? pct >= 70
+      ? t(lang, "lr_desc_good")
+      : t(lang, "lr_desc_bad")
+    : t(lang, "lesson_completed_desc");
 
   const ring = `radial-gradient(var(--surface) 55%, transparent 56%), conic-gradient(${col} ${pct * 3.6}deg, var(--surface-2) 0)`;
 
@@ -66,14 +72,49 @@ export function LessonResult({
   return (
     <div style={fill}>
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 16px 120px", textAlign: "center" }}>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "10px 16px 120px",
+            textAlign: "center",
+          }}
+        >
           {/* [C4/P1] Tugatish saqlanmadi — halol ogohlantirish + qayta urinish */}
           {saveError && (
-            <div style={{ display: "flex", alignItems: "center", gap: 9, textAlign: "left", background: softColor("#f59e0b", 0.12), border: `1px solid ${softColor("#f59e0b", 0.3)}`, borderRadius: 13, padding: "11px 13px", marginBottom: 14 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 9,
+                textAlign: "left",
+                background: softColor("#f59e0b", 0.12),
+                border: `1px solid ${softColor("#f59e0b", 0.3)}`,
+                borderRadius: 13,
+                padding: "11px 13px",
+                marginBottom: 14,
+              }}
+            >
               <Icon name="alert" color="#f59e0b" size={17} />
-              <span style={{ flex: 1, fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>{t(lang, "lesson_save_failed")}</span>
+              <span style={{ flex: 1, fontSize: 12, color: "var(--text)", lineHeight: 1.4 }}>
+                {t(lang, "lesson_save_failed")}
+              </span>
               {onRetrySave && (
-                <button onClick={onRetrySave} style={{ flex: "none", border: "none", borderRadius: 9, background: "#f59e0b", color: "#fff", fontWeight: 800, fontSize: 12, padding: "7px 12px", cursor: "pointer", fontFamily: "inherit" }}>
+                <button
+                  onClick={onRetrySave}
+                  style={{
+                    flex: "none",
+                    border: "none",
+                    borderRadius: 9,
+                    background: "#f59e0b",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 12,
+                    padding: "7px 12px",
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
                   {t(lang, "err_retry")}
                 </button>
               )}
@@ -94,26 +135,40 @@ export function LessonResult({
           >
             <div>
               <div style={{ fontSize: 29, fontWeight: 800, color: col, lineHeight: 1 }}>{pct}%</div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: col, marginTop: 2 }}>{scored ? gr.g : "✓"}</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: col, marginTop: 2 }}>
+                {scored ? gr.g : "✓"}
+              </div>
             </div>
           </div>
 
           <div style={{ fontSize: 20, fontWeight: 800, marginTop: 16 }}>{name}</div>
-          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4, lineHeight: 1.45 }}>{desc}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4, lineHeight: 1.45 }}>
+            {desc}
+          </div>
 
           {/* Plitkalar */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 9, marginTop: 18 }}>
-            <Tile value={scored ? `${correct}/${total}` : "✓"} label={t(lang, "lr_correct_answer")} color={col} />
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 9, marginTop: 18 }}
+          >
+            <Tile
+              value={scored ? `${correct}/${total}` : "✓"}
+              label={t(lang, "lr_correct_answer")}
+              color={col}
+            />
             <Tile value={learnCount} label={t(lang, "lr_topics")} />
             <Tile value={total} label={t(lang, "lr_practice")} />
           </div>
 
           {/* Qatorlar */}
           <div style={{ textAlign: "left", marginTop: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 750, margin: "0 2px 10px" }}>{t(lang, "lr_question_results")}:</div>
+            <div style={{ fontSize: 13, fontWeight: 750, margin: "0 2px 10px" }}>
+              {t(lang, "lr_question_results")}:
+            </div>
             {displayRows.map((r, idx) => {
               const c = r.ok ? GOOD : BAD;
-              const label = scored ? `${idx + 1}-${t(lang, "lesson_question").toLowerCase()}` : t(lang, "lr_read_row");
+              const label = scored
+                ? `${idx + 1}-${t(lang, "lesson_question").toLowerCase()}`
+                : t(lang, "lr_read_row");
               const state = r.ok ? t(lang, "lr_correct_answer") : t(lang, "lr_wrong_answer");
               return (
                 <div
@@ -196,7 +251,15 @@ export function LessonResult({
 
 function Tile({ value, label, color }: { value: string | number; label: string; color?: string }) {
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "13px 6px", boxShadow: "var(--shadow)" }}>
+    <div
+      style={{
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: 14,
+        padding: "13px 6px",
+        boxShadow: "var(--shadow)",
+      }}
+    >
       <div style={{ fontSize: 19, fontWeight: 800, color: color ?? "var(--text)" }}>{value}</div>
       <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 2 }}>{label}</div>
     </div>

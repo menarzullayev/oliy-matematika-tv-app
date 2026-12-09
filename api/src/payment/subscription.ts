@@ -22,16 +22,12 @@ export function computeExpiry(
   currentExpiry: number | null = null,
 ): number {
   const days = TIER_DAYS[tier] ?? 30;
-  const base =
-    currentExpiry !== null && currentExpiry > now ? currentExpiry : now;
+  const base = currentExpiry !== null && currentExpiry > now ? currentExpiry : now;
   return base + days * DAY_MS;
 }
 
 /** Obuna faolmi? — muddat mavjud va hozirgi vaqtdan keyin. */
-export function isSubscriptionActive(
-  expiresAt: number | null,
-  now: number = Date.now(),
-): boolean {
+export function isSubscriptionActive(expiresAt: number | null, now: number = Date.now()): boolean {
   if (expiresAt === null) return false;
   return expiresAt > now;
 }

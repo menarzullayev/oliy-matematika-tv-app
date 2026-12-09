@@ -84,7 +84,8 @@ export class LiveAdminService {
               : new Date(dto.scheduledTime),
         questionIds: dto.questionIds === undefined ? undefined : JSON.stringify(dto.questionIds),
         timeLimitMinutes: dto.timeLimitMinutes ?? undefined,
-        perQuestionSeconds: dto.perQuestionSeconds === undefined ? undefined : dto.perQuestionSeconds,
+        perQuestionSeconds:
+          dto.perQuestionSeconds === undefined ? undefined : dto.perQuestionSeconds,
         basePoints: dto.basePoints ?? undefined,
         tier: dto.tier ?? undefined,
         isPremium: dto.isPremium ?? undefined,

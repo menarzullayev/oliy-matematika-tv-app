@@ -1,4 +1,13 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, Patch, UseGuards } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Injectable,
+  Patch,
+  UseGuards,
+} from "@nestjs/common";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -7,12 +16,19 @@ import { logger } from "../common/logger";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
-import { isProvider, normalizeProvider, PROVIDER_KEY, PROVIDERS, type AiProvider } from "./ai-provider";
+import {
+  isProvider,
+  normalizeProvider,
+  PROVIDER_KEY,
+  PROVIDERS,
+  type AiProvider,
+} from "./ai-provider";
 import { parseEnvFile } from "./ai-solve.service";
 
 /** Which provider credentials exist in the server-side env file (names only, never values). */
 export function providerKeysPresent(): Record<AiProvider, boolean> {
-  const envFile = process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
+  const envFile =
+    process.env.AI_ENV_FILE || join(homedir(), ".config", "oliymat-ai", "claude-token.env");
   const secrets = existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {};
   return { subscription: !!secrets[PROVIDER_KEY.subscription], api: !!secrets[PROVIDER_KEY.api] };
 }
@@ -23,15 +39,28 @@ export class AiConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
   async get() {
-    const cfg = await this.prisma.aiConfig.upsert({ where: { id: "singleton" }, create: {}, update: {} });
-    return { provider: normalizeProvider(cfg.provider), providers: PROVIDERS, keysPresent: providerKeysPresent() };
+    const cfg = await this.prisma.aiConfig.upsert({
+      where: { id: "singleton" },
+      create: {},
+      update: {},
+    });
+    return {
+      provider: normalizeProvider(cfg.provider),
+      providers: PROVIDERS,
+      keysPresent: providerKeysPresent(),
+    };
   }
 
   /** Explicit admin choice. Invalid value -> 400; chosen provider has no key on the server -> 409 (nothing changes). */
   async setProvider(value: unknown, actor?: string) {
-    if (!isProvider(value)) throw new BadRequestException(`provider must be one of: ${PROVIDERS.join(", ")}`);
+    if (!isProvider(value))
+      throw new BadRequestException(`provider must be one of: ${PROVIDERS.join(", ")}`);
     if (!providerKeysPresent()[value]) throw new ConflictException(`provider_key_missing:${value}`);
-    await this.prisma.aiConfig.upsert({ where: { id: "singleton" }, create: { provider: value }, update: { provider: value } });
+    await this.prisma.aiConfig.upsert({
+      where: { id: "singleton" },
+      create: { provider: value },
+      update: { provider: value },
+    });
     logger.info("ai_provider_changed", { provider: value, by: actor ?? "unknown" });
     return this.get();
   }

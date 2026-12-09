@@ -13,7 +13,14 @@ export function Screen({ children, center }: { children: ReactNode; center?: boo
     boxSizing: "border-box",
   };
   const centered: CSSProperties = center
-    ? { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: space.sm }
+    ? {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        textAlign: "center",
+        gap: space.sm,
+      }
     : {};
   return <div style={{ ...base, ...centered }}>{children}</div>;
 }
@@ -121,9 +128,17 @@ export function OptionButton({
 }) {
   const map: Record<OptionState, CSSProperties> = {
     default: { border: `1px solid ${colors.border}`, background: colors.surface },
-    correct: { border: `1px solid ${colors.green}`, background: "#f0fdf4", color: colors.greenDark },
+    correct: {
+      border: `1px solid ${colors.green}`,
+      background: "#f0fdf4",
+      color: colors.greenDark,
+    },
     wrong: { border: `1px solid ${colors.live}`, background: "#fef2f2", color: colors.live },
-    disabled: { border: `1px solid ${colors.border}`, background: colors.surfaceSoft, opacity: 0.6 },
+    disabled: {
+      border: `1px solid ${colors.border}`,
+      background: colors.surfaceSoft,
+      opacity: 0.6,
+    },
   };
   return (
     <button
@@ -173,7 +188,15 @@ export function Badge({ label, tone = "muted" }: { label: string; tone?: BadgeTo
 }
 
 /** Katta raqam + izoh (natija ekrani). */
-export function Stat({ value, label, color = colors.primary }: { value: string | number; label: string; color?: string }) {
+export function Stat({
+  value,
+  label,
+  color = colors.primary,
+}: {
+  value: string | number;
+  label: string;
+  color?: string;
+}) {
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{ fontSize: 48, fontWeight: 700, color }}>{value}</div>

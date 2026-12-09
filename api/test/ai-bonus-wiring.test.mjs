@@ -26,7 +26,11 @@ before(async () => {
   prisma = new PrismaClient(prismaOptions("file:" + db.split("\\").join("/")));
   queue = new AiQueueService(prisma);
   new AiSolveService(prisma, queue); // constructor wires queue.bonus
-  await prisma.aiConfig.upsert({ where: { id: "singleton" }, create: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 }, update: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 } });
+  await prisma.aiConfig.upsert({
+    where: { id: "singleton" },
+    create: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 },
+    update: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 },
+  });
   uid = (await prisma.user.create({ data: { telegramId: "930001", fullName: "B" } })).id;
 });
 after(async () => {
@@ -34,7 +38,17 @@ after(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-const grant = (n, expiresAt) => prisma.aiBonusAttempt.create({ data: { userId: uid, source: "referral_referrer", referralId: "r-" + Math.random(), amount: n, remaining: n, expiresAt } });
+const grant = (n, expiresAt) =>
+  prisma.aiBonusAttempt.create({
+    data: {
+      userId: uid,
+      source: "referral_referrer",
+      referralId: "r-" + Math.random(),
+      amount: n,
+      remaining: n,
+      expiresAt,
+    },
+  });
 
 test("bonus kunlik limit tugagach sarflanadi; bonus tugagach daily_limit", { skip }, async () => {
   const future = new Date(Date.now() + 86400_000);

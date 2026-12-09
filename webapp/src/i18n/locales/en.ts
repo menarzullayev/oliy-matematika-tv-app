@@ -25,8 +25,10 @@ export const messages: Translations = {
   collection_detail_title: "Collection",
   admin_q_saved_real: "Questions are saved to the real test (server CRUD).",
   admin_q_save_error: "Some changes couldn't be saved",
-  admin_users_no_create: "Users are created automatically on Telegram login — they cannot be added manually.",
-  admin_test_title_locked: "Editing the test title isn't supported yet — only time/tier/status can be changed.",
+  admin_users_no_create:
+    "Users are created automatically on Telegram login — they cannot be added manually.",
+  admin_test_title_locked:
+    "Editing the test title isn't supported yet — only time/tier/status can be changed.",
   admin_role_superadmin_only: "superadmin only",
   admin_u_premium: "Premium",
   admin_u_premium_sub: "Grant the user premium access",
@@ -273,7 +275,8 @@ export const messages: Translations = {
   sim_tile_indicators: "Indicators",
   sim_tile_levels: "Levels",
   sim_indicators_hdr: "Indicators",
-  sim_intro_tip: "Every decision changes your indicators. The goal is to keep balance and apply the right management principle.",
+  sim_intro_tip:
+    "Every decision changes your indicators. The goal is to keep balance and apply the right management principle.",
   sim_start_cta: "Start simulator",
   sim_situation: "Situation",
   sim_good_verdict: "Good decision!",
@@ -416,7 +419,8 @@ export const messages: Translations = {
   psycho_empty: "The profile game isn't available yet.",
   psycho_start: "Start",
   psycho_possible: "Possible archetypes",
-  psycho_disclaimer: "This is not a scientific psychological diagnosis — just a prompt to understand yourself better.",
+  psycho_disclaimer:
+    "This is not a scientific psychological diagnosis — just a prompt to understand yourself better.",
   psycho_your_archetype: "Your archetype",
   psycho_strengths: "Your strengths",
   psycho_growth: "Area to grow",
@@ -548,7 +552,8 @@ export const messages: Translations = {
   settings_haptics_hint: "Light vibration on taps and answers",
   settings_on: "On",
   settings_off: "Off",
-  settings_synced: "Settings sync with your Telegram account, so they follow you to another device.",
+  settings_synced:
+    "Settings sync with your Telegram account, so they follow you to another device.",
   settings_local_only: "Settings are stored on this device only.",
   appearance: "Appearance",
   theme_label: "Theme",
@@ -568,7 +573,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Submit answer",
 
-  tl_solver_unreadable: "The problem is incomplete or unreadable — retake the photo with the whole statement, sharper",
+  tl_solver_unreadable:
+    "The problem is incomplete or unreadable — retake the photo with the whole statement, sharper",
 
   style_label: "Visual style",
 
@@ -777,7 +783,8 @@ export const messages: Translations = {
   get_cert: "Get certificate",
   review_answers: "Full review",
   analysis_hdr: "Question review",
-  review_unavailable: "A detailed per-question review isn't available yet. Your overall result is shown above.",
+  review_unavailable:
+    "A detailed per-question review isn't available yet. Your overall result is shown above.",
   back_results: "Back to result",
   all_word: "All",
   // [TF-2] Work protection

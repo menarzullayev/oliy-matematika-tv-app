@@ -41,11 +41,7 @@ export function shouldActivateNow(
  * vaqt chegarasi + kichik bufer) o'tgan bo'lsa yakunlanadi. `durationMs <= 0`
  * (vaqt chegarasi yo'q) bo'lsa avtomatik yakunlanmaydi (qo'lda tugatiladi).
  */
-export function shouldFinishNow(
-  startedAt: Date,
-  now: Date,
-  durationMs: number,
-): boolean {
+export function shouldFinishNow(startedAt: Date, now: Date, durationMs: number): boolean {
   if (durationMs <= 0) return false;
   return now.getTime() - startedAt.getTime() >= durationMs;
 }

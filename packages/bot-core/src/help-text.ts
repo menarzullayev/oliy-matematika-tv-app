@@ -64,7 +64,10 @@ export interface HelpBot {
  * Registers `/help`. `resolveLang` may return the user's saved language (e.g. from /til);
  * if it returns nothing, Telegram's language_code is used.
  */
-export function registerHelp(bot: HelpBot, resolveLang?: (ctx: HelpCtx) => string | undefined): void {
+export function registerHelp(
+  bot: HelpBot,
+  resolveLang?: (ctx: HelpCtx) => string | undefined,
+): void {
   bot.command("help", async (ctx) => {
     await ctx.reply(helpText(resolveLang?.(ctx) ?? ctx.from?.language_code));
   });

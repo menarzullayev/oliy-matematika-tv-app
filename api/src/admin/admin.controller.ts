@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
@@ -42,7 +53,10 @@ export class AdminController {
   }
 
   @Patch("questions/:id")
-  updateQuestion(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateQuestion"]>[1]) {
+  updateQuestion(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminService["updateQuestion"]>[1],
+  ) {
     return this.admin.updateQuestion(id, dto);
   }
 
@@ -97,7 +111,10 @@ export class AdminController {
   }
 
   @Post("simulators/:id/situations")
-  createSituation(@Param("id") id: string, @Body() dto: Parameters<AdminService["createSituation"]>[1]) {
+  createSituation(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminService["createSituation"]>[1],
+  ) {
     return this.admin.createSituation(id, dto);
   }
 
@@ -118,10 +135,7 @@ export class AdminController {
   }
 
   @Patch("courses/:id")
-  updateCourse(
-    @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateCourse"]>[1],
-  ) {
+  updateCourse(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateCourse"]>[1]) {
     return this.admin.updateCourse(id, dto);
   }
 
@@ -158,7 +172,10 @@ export class AdminController {
   }
 
   @Patch("test-collections/:id")
-  updateCollection(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateCollection"]>[1]) {
+  updateCollection(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminService["updateCollection"]>[1],
+  ) {
     return this.admin.updateCollection(id, dto);
   }
 
@@ -205,7 +222,10 @@ export class AdminController {
   }
 
   @Patch("announcements/:id")
-  updateAnnouncement(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateAnnouncement"]>[1]) {
+  updateAnnouncement(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminService["updateAnnouncement"]>[1],
+  ) {
     return this.admin.updateAnnouncement(id, dto);
   }
 

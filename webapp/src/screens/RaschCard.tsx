@@ -14,7 +14,12 @@ interface RaschData {
   grade: string;
   reliable: boolean;
   fallbackPercentage: number;
-  explanation: { summary: string; steps: string[]; pointsToNextGrade: number | null; nextGrade: string | null };
+  explanation: {
+    summary: string;
+    steps: string[];
+    pointsToNextGrade: number | null;
+    nextGrade: string | null;
+  };
 }
 
 export function RaschCard({ lang, attemptId }: { lang: Lang; attemptId: string }) {
@@ -27,11 +32,23 @@ export function RaschCard({ lang, attemptId }: { lang: Lang; attemptId: string }
   }, [attemptId]);
   if (failed || !d) return null; // xato toast orqali (api.ts); kartani jim yashiramiz
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 14, margin: "14px 0", boxShadow: "var(--shadow)" }}>
-      <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>{t(lang, "rc_title")}</div>
+    <div
+      style={{
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: 16,
+        padding: 14,
+        margin: "14px 0",
+        boxShadow: "var(--shadow)",
+      }}
+    >
+      <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>
+        {t(lang, "rc_title")}
+      </div>
       {d.reliable ? (
         <div style={{ fontSize: 26, fontWeight: 850, margin: "2px 0 6px" }}>
-          {d.score} / {d.maxScore} <span style={{ fontSize: 16, color: "var(--live)" }}>{d.grade}</span>
+          {d.score} / {d.maxScore}{" "}
+          <span style={{ fontSize: 16, color: "var(--live)" }}>{d.grade}</span>
         </div>
       ) : (
         <div style={{ fontSize: 13, fontWeight: 700, margin: "4px 0 6px", color: "#f59e0b" }}>
@@ -40,7 +57,9 @@ export function RaschCard({ lang, attemptId }: { lang: Lang; attemptId: string }
       )}
       {d.reliable && (
         <>
-          <div style={{ fontSize: 13.5, lineHeight: 1.45, marginBottom: 6 }}>{d.explanation.summary}</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.45, marginBottom: 6 }}>
+            {d.explanation.summary}
+          </div>
           <ol style={{ paddingLeft: 18, margin: 0, fontSize: 12.5, lineHeight: 1.45 }}>
             {d.explanation.steps.map((s, i) => (
               <li key={i} style={{ marginBottom: 4 }}>
@@ -56,7 +75,9 @@ export function RaschCard({ lang, attemptId }: { lang: Lang; attemptId: string }
           {t(lang, "rc_next")} {d.explanation.nextGrade}: +{d.explanation.pointsToNextGrade}
         </div>
       )}
-      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>{t(lang, "rc_unofficial")}</div>
+      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
+        {t(lang, "rc_unofficial")}
+      </div>
     </div>
   );
 }

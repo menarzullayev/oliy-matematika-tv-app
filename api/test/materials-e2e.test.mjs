@@ -28,12 +28,17 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
     const H = u.H;
 
     // Bepul (hasAccess) modul → mavzu → fayl
-    const mods = (await jget(await fetch(`${BASE}/material-modules?lang=uz`, { headers: H }))).body.data;
+    const mods = (await jget(await fetch(`${BASE}/material-modules?lang=uz`, { headers: H }))).body
+      .data;
     const freeMod = mods.find((m) => m.hasAccess);
     assert.ok(freeMod, "bepul (hasAccess) material moduli topilmadi");
-    const md = (await jget(await fetch(`${BASE}/material-modules/${freeMod.id}?lang=uz`, { headers: H }))).body.data;
+    const md = (
+      await jget(await fetch(`${BASE}/material-modules/${freeMod.id}?lang=uz`, { headers: H }))
+    ).body.data;
     assert.ok(md.topics.length > 0, "modulda mavzu yo'q");
-    const tp = (await jget(await fetch(`${BASE}/material-topics/${md.topics[0].id}?lang=uz`, { headers: H }))).body.data;
+    const tp = (
+      await jget(await fetch(`${BASE}/material-topics/${md.topics[0].id}?lang=uz`, { headers: H }))
+    ).body.data;
     const file = tp.files.find((f) => f.available);
     assert.ok(file && file.downloadUrl, "ochiladigan fayl (available+downloadUrl) yo'q");
 
@@ -42,16 +47,28 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
 
     // [K1] HEADER-SIZ stream (brauzer iframe/video/anchor taqlidi) → 200 + PDF
     const r1 = await fetch(streamUrl); // Authorization YO'Q
-    assert.equal(r1.status, 200, "K1 REGRESSIYA: signed URL header-siz ochilmadi (guard Bearer talab qilyapti?)");
+    assert.equal(
+      r1.status,
+      200,
+      "K1 REGRESSIYA: signed URL header-siz ochilmadi (guard Bearer talab qilyapti?)",
+    );
     assert.match(r1.headers.get("content-type") || "", /application\/pdf/, "Content-Type PDF emas");
     const bytes = Buffer.from(await r1.arrayBuffer());
     assert.equal(bytes.slice(0, 5).toString(), "%PDF-", "javob real PDF emas");
-    assert.equal(r1.headers.get("accept-ranges"), "bytes", "Accept-Ranges yo'q (Range qo'llab-quvvatlanmaydi)");
+    assert.equal(
+      r1.headers.get("accept-ranges"),
+      "bytes",
+      "Accept-Ranges yo'q (Range qo'llab-quvvatlanmaydi)",
+    );
 
     // [B4] Range → 206
     const r206 = await fetch(streamUrl, { headers: { Range: "bytes=0-49" } });
     assert.equal(r206.status, 206, "Range so'rovi 206 qaytarmadi");
-    assert.match(r206.headers.get("content-range") || "", /^bytes 0-49\//, "Content-Range noto'g'ri");
+    assert.match(
+      r206.headers.get("content-range") || "",
+      /^bytes 0-49\//,
+      "Content-Range noto'g'ri",
+    );
 
     // [K1] Token FOYDALANUVCHIGA bog'langan — begona userId → rad (401/403)
     const badUser = streamUrl.replace(/([?&]u=)[^&]+/, "$1begona-user-id");
@@ -82,10 +99,15 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
         translations: { create: [{ lang: "uz", name: "GHOST" }] },
       },
     });
-    const dl = (await jget(await fetch(`${BASE}/files/${ghost.id}/download`, { headers: H }))).body.data;
+    const dl = (await jget(await fetch(`${BASE}/files/${ghost.id}/download`, { headers: H }))).body
+      .data;
     assert.ok(dl?.url, "getDownloadUrl url bermadi");
     const rGhost = await fetch(origin + dl.url);
-    assert.equal(rGhost.status, 404, `A4 REGRESSIYA: diskda yo'q fayl ${rGhost.status} (404 kutilgan, 500 emas)`);
+    assert.equal(
+      rGhost.status,
+      404,
+      `A4 REGRESSIYA: diskda yo'q fayl ${rGhost.status} (404 kutilgan, 500 emas)`,
+    );
 
     // [A5] storageKey bo'sh fayl — available:false, downloadUrl:null
     const empty = await prisma.materialFile.create({
@@ -98,7 +120,9 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
         translations: { create: [{ lang: "uz", name: "EMPTY" }] },
       },
     });
-    const tp2 = (await jget(await fetch(`${BASE}/material-topics/${md.topics[0].id}?lang=uz`, { headers: H }))).body.data;
+    const tp2 = (
+      await jget(await fetch(`${BASE}/material-topics/${md.topics[0].id}?lang=uz`, { headers: H }))
+    ).body.data;
     const ef = tp2.files.find((f) => f.id === empty.id);
     assert.equal(ef.available, false, "bo'sh-storageKey fayl available:false bo'lishi kerak");
     assert.equal(ef.downloadUrl, null, "bo'sh-storageKey fayl downloadUrl null bo'lishi kerak");
@@ -107,7 +131,9 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
     // [B3] Premium/qulf modul oddiy userga yopiq
     const premMod = mods.find((m) => !m.hasAccess);
     if (premMod) {
-      const pmd = (await jget(await fetch(`${BASE}/material-modules/${premMod.id}?lang=uz`, { headers: H }))).body.data;
+      const pmd = (
+        await jget(await fetch(`${BASE}/material-modules/${premMod.id}?lang=uz`, { headers: H }))
+      ).body.data;
       assert.equal(pmd.hasAccess, false, "premium modul hasAccess true (paywall sizadi)");
     }
 
@@ -116,7 +142,10 @@ test("Materiallar: signed-stream, token-binding, 404, paywall, traversal", async
     await prisma.materialModule.update({ where: { id: freeMod.id }, data: { isActive: false } });
     const hidden = await fetch(`${BASE}/material-modules/${freeMod.id}?lang=uz`, { headers: H });
     assert.equal(hidden.status, 404, "B3 REGRESSIYA: nashrdan olingan modul oddiy userga ochiq");
-    await prisma.materialModule.update({ where: { id: freeMod.id }, data: { isActive: original.isActive } });
+    await prisma.materialModule.update({
+      where: { id: freeMod.id },
+      data: { isActive: original.isActive },
+    });
   } finally {
     await api.stop();
   }

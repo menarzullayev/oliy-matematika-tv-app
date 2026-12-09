@@ -16,7 +16,10 @@ const TEST_TITLE = "Matematika — Milliy sertifikat mock (35 savol)";
 const prisma = new PrismaClient(prismaOptions());
 
 async function main() {
-  const imp = buildImport(readFileSync(`${SRC}/savollar.md`, "utf-8"), readFileSync(`${SRC}/yechimlar.md`, "utf-8"));
+  const imp = buildImport(
+    readFileSync(`${SRC}/savollar.md`, "utf-8"),
+    readFileSync(`${SRC}/yechimlar.md`, "utf-8"),
+  );
   if (imp.problems.length) {
     console.error("MANBA NUQSONLARI — import to'xtatildi:\n" + imp.problems.join("\n"));
     process.exit(2);
@@ -26,16 +29,27 @@ async function main() {
     { code: "uz", name: "O'zbekcha", isActive: true, isDefault: true },
     { code: "ru", name: "Русский", isActive: true, isDefault: false },
     { code: "en", name: "English", isActive: true, isDefault: false },
-  ]) await prisma.language.upsert({ where: { code: l.code }, create: l, update: {} });
+  ])
+    await prisma.language.upsert({ where: { code: l.code }, create: l, update: {} });
 
-  let mod = await prisma.module.findFirst({ where: { isDeleted: false, translations: { some: { lang: "uz", name: "Matematika" } } } });
+  let mod = await prisma.module.findFirst({
+    where: { isDeleted: false, translations: { some: { lang: "uz", name: "Matematika" } } },
+  });
   if (!mod) {
     mod = await prisma.module.create({
-      data: { category: "math", order: 1, color: "#2AABEE", tier: "free", translations: { create: [{ lang: "uz", name: "Matematika" }] } },
+      data: {
+        category: "math",
+        order: 1,
+        color: "#2AABEE",
+        tier: "free",
+        translations: { create: [{ lang: "uz", name: "Matematika" }] },
+      },
     });
   }
 
-  const existing = await prisma.test.findFirst({ where: { isDeleted: false, translations: { some: { lang: "uz", title: TEST_TITLE } } } });
+  const existing = await prisma.test.findFirst({
+    where: { isDeleted: false, translations: { some: { lang: "uz", title: TEST_TITLE } } },
+  });
   if (existing) {
     console.log(JSON.stringify({ status: "already-imported", testId: existing.id }));
     return;
@@ -59,7 +73,16 @@ async function main() {
       tier: "free",
       kind: "sinov",
       passScore: 60,
-      translations: { create: [{ lang: "uz", title: TEST_TITLE, description: "milliy-mock: Y-1 (30) + Y-2 (5). Ochiq (a/b) savollar hozircha qo'llanmaydi." }] },
+      translations: {
+        create: [
+          {
+            lang: "uz",
+            title: TEST_TITLE,
+            description:
+              "milliy-mock: Y-1 (30) + Y-2 (5). Ochiq (a/b) savollar hozircha qo'llanmaydi.",
+          },
+        ],
+      },
     },
   });
   let n = 0;
@@ -73,16 +96,37 @@ async function main() {
         order: ++n,
         translations: { create: [{ lang: "uz", content: q.text, explanation: q.explanation }] },
         options: {
-          create: q.options.map((o, i) => ({ order: i + 1, isCorrect: o.letter === q.correct, translations: { create: [{ lang: "uz", text: o.text }] } })),
+          create: q.options.map((o, i) => ({
+            order: i + 1,
+            isCorrect: o.letter === q.correct,
+            translations: { create: [{ lang: "uz", text: o.text }] },
+          })),
         },
       },
     });
   }
 
   // to'lov sozlamasi: BO'SH (soxta karta/narx yo'q)
-  await prisma.paymentSettings.upsert({ where: { id: "singleton" }, create: { id: "singleton" }, update: {} });
+  await prisma.paymentSettings.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton" },
+    update: {},
+  });
 
-  console.log(JSON.stringify({ status: "imported", testId: test.id, questions: n, topics: topicNames.length, skippedOpen: imp.unsupported.length }));
+  console.log(
+    JSON.stringify({
+      status: "imported",
+      testId: test.id,
+      questions: n,
+      topics: topicNames.length,
+      skippedOpen: imp.unsupported.length,
+    }),
+  );
 }
 
-main().catch((e) => { console.error("SEED XATO:", e); process.exit(1); }).finally(() => prisma.$disconnect());
+main()
+  .catch((e) => {
+    console.error("SEED XATO:", e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

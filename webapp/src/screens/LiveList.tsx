@@ -88,7 +88,9 @@ export function LiveList({
   useEffect(() => {
     let alive = true;
     const done = liveTests.filter(
-      (lt) => liveStatus(lt.scheduledTime, lt.timeLimitMinutes, Date.now(), lt.sessionStatus) === "done" && !boards[lt.id],
+      (lt) =>
+        liveStatus(lt.scheduledTime, lt.timeLimitMinutes, Date.now(), lt.sessionStatus) ===
+          "done" && !boards[lt.id],
     );
     done.forEach((lt) => {
       getLiveLeaderboard(lt.id)
@@ -166,16 +168,24 @@ export function LiveList({
           <Icon name="duel" color="#fff" size={22} />
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>⚔️ {t(lang, "duel_with_bot")}</span>
-          <span style={{ display: "block", fontSize: 11.5, opacity: 0.9, marginTop: 2 }}>{user?.fullName ?? ""}</span>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>
+            ⚔️ {t(lang, "duel_with_bot")}
+          </span>
+          <span style={{ display: "block", fontSize: 11.5, opacity: 0.9, marginTop: 2 }}>
+            {user?.fullName ?? ""}
+          </span>
         </span>
         <Icon name="chevRight" color="rgba(255,255,255,.85)" size={18} />
       </button>
 
-      <div style={{ fontSize: 14, fontWeight: 800, margin: "6px 2px 10px" }}>{t(lang, "live_tests_title")}</div>
+      <div style={{ fontSize: 14, fontWeight: 800, margin: "6px 2px 10px" }}>
+        {t(lang, "live_tests_title")}
+      </div>
 
       {liveTests.length === 0 && (
-        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_live_tests")}</p>
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+          {t(lang, "no_live_tests")}
+        </p>
       )}
 
       {liveTests.map((lt) => {
@@ -187,7 +197,11 @@ export function LiveList({
         const clock = fmtClock(lt.scheduledTime);
         const start = lt.scheduledTime ? new Date(lt.scheduledTime).getTime() : 0;
         const cta =
-          st === "done" ? t(lang, "live_view_ranking") : st === "live" ? t(lang, "live_join_now") : t(lang, "live_detail_btn");
+          st === "done"
+            ? t(lang, "live_view_ranking")
+            : st === "live"
+              ? t(lang, "live_join_now")
+              : t(lang, "live_detail_btn");
 
         const chip = (icon: string, tint: string, text: string) => (
           <span
@@ -256,7 +270,10 @@ export function LiveList({
                   fontWeight: 800,
                   padding: "3px 9px",
                   borderRadius: 999,
-                  background: softColor(st === "live" ? "#ef4444" : st === "soon" ? "#f59e0b" : "#94a3b8", 0.14),
+                  background: softColor(
+                    st === "live" ? "#ef4444" : st === "soon" ? "#f59e0b" : "#94a3b8",
+                    0.14,
+                  ),
                   color: meta.color,
                   whiteSpace: "nowrap",
                   ...(st === "live" ? { animation: "mpPulse 1.6s infinite" } : null),
@@ -300,7 +317,14 @@ export function LiveList({
             )}
 
             {top3.length > 0 && (
-              <div style={{ marginTop: 11, background: "var(--surface-2)", borderRadius: 12, padding: "11px 12px" }}>
+              <div
+                style={{
+                  marginTop: 11,
+                  background: "var(--surface-2)",
+                  borderRadius: 12,
+                  padding: "11px 12px",
+                }}
+              >
                 <div
                   style={{
                     fontSize: 11,
@@ -316,8 +340,19 @@ export function LiveList({
                   {t(lang, "live_final_ranking")}
                 </div>
                 {top3.map((r, idx) => (
-                  <div key={r.userId} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: 999, background: MEDALS[idx], flex: "none" }} />
+                  <div
+                    key={r.userId}
+                    style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}
+                  >
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 999,
+                        background: MEDALS[idx],
+                        flex: "none",
+                      }}
+                    />
                     <span
                       style={{
                         flex: 1,

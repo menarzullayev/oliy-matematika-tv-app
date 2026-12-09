@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { AiGuard, guardOptionsFromEnv, DEFAULT_GUARD, MAX_IMAGE_BYTES } from "../dist/ai/ai-guard.js";
+import {
+  AiGuard,
+  guardOptionsFromEnv,
+  DEFAULT_GUARD,
+  MAX_IMAGE_BYTES,
+} from "../dist/ai/ai-guard.js";
 
 const T0 = 1_000_000;
 const ok = (g, u, now, extra = {}) => g.check(u, { now, activeJobs: 0, ...extra });
@@ -33,7 +38,8 @@ test("guard: bir vaqtda 1 faol ish (busy), keyin ochiladi; busy ogohlantirishi p
   assert.equal(ok(g, "u", T0).allow, true);
   const b = g.check("u", { now: T0 + 1000, activeJobs: 1 });
   assert.deepEqual([b.allow, b.reason, b.notify], [false, "busy", true]);
-  for (let i = 0; i < 4; i++) assert.equal(g.check("u", { now: T0 + 2000 + i * 6000, activeJobs: 2 }).reason, "busy");
+  for (let i = 0; i < 4; i++)
+    assert.equal(g.check("u", { now: T0 + 2000 + i * 6000, activeJobs: 2 }).reason, "busy");
   assert.equal(g.check("u", { now: T0 + 40_000, activeJobs: 0 }).allow, true);
 });
 
@@ -43,7 +49,8 @@ test("guard: rasm > 10 MB rad (limitning o'zi o'tadi); noma'lum/yaroqsiz hajm bl
   const v = ok(g, "u", T0 + 10_000, { imageBytes: MAX_IMAGE_BYTES + 1 });
   assert.deepEqual([v.allow, v.reason, v.notify], [false, "too_big", true]);
   let i = 0;
-  for (const bad of [undefined, NaN, -5, Infinity]) assert.equal(ok(g, "x" + i++, T0, { imageBytes: bad }).allow, true, String(bad));
+  for (const bad of [undefined, NaN, -5, Infinity])
+    assert.equal(ok(g, "x" + i++, T0, { imageBytes: bad }).allow, true, String(bad));
 });
 
 test("guard: foydalanuvchilar mustaqil; manfiy activeJobs 0 deb olinadi", () => {
@@ -55,9 +62,13 @@ test("guard: foydalanuvchilar mustaqil; manfiy activeJobs 0 deb olinadi", () => 
 });
 
 test("guard: sozlamalar tekshiriladi (manfiy testlar); env faqat yaroqli qiymatni oladi", () => {
-  for (const bad of [0, -1, 1.5, NaN, Infinity]) assert.throws(() => new AiGuard({ perMinute: bad }), RangeError, String(bad));
+  for (const bad of [0, -1, 1.5, NaN, Infinity])
+    assert.throws(() => new AiGuard({ perMinute: bad }), RangeError, String(bad));
   assert.throws(() => new AiGuard({ pauseMs: 0 }), RangeError);
-  assert.deepEqual(guardOptionsFromEnv({ AI_RATE_PER_MIN: "abc", AI_PAUSE_MIN: "-3", AI_MAX_IMAGE_MB: "0" }), DEFAULT_GUARD);
+  assert.deepEqual(
+    guardOptionsFromEnv({ AI_RATE_PER_MIN: "abc", AI_PAUSE_MIN: "-3", AI_MAX_IMAGE_MB: "0" }),
+    DEFAULT_GUARD,
+  );
   const o = guardOptionsFromEnv({ AI_RATE_PER_MIN: "3", AI_PAUSE_MIN: "1", AI_MAX_IMAGE_MB: "2" });
   assert.deepEqual([o.perMinute, o.pauseMs, o.maxImageBytes], [3, 60_000, 2 * 1024 * 1024]);
 });

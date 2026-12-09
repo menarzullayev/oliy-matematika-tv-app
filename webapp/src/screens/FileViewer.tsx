@@ -26,7 +26,8 @@ function typeOf(type: string): "pdf" | "video" | "audio" | "image" | "other" {
   if (tp === "pdf") return "pdf";
   if (tp === "video" || tp === "mp4") return "video";
   if (tp === "audio" || tp === "mp3") return "audio";
-  if (tp === "image" || tp === "jpg" || tp === "jpeg" || tp === "png" || tp === "webp") return "image";
+  if (tp === "image" || tp === "jpg" || tp === "jpeg" || tp === "png" || tp === "webp")
+    return "image";
   return "other";
 }
 
@@ -45,7 +46,9 @@ export function FileViewer({
   // [A2/C1] Fayl fizik yuklanmagan bo'lsa (available===false) — URL so'ramaymiz,
   // halol "hali yuklanmagan" holatini ko'rsatamiz (soxta ko'ruvchi emas).
   const notUploaded = file.available === false;
-  const [url, setUrl] = useState<string | null>(file.downloadUrl ? fileStreamUrl(file.downloadUrl) : null);
+  const [url, setUrl] = useState<string | null>(
+    file.downloadUrl ? fileStreamUrl(file.downloadUrl) : null,
+  );
   const [err, setErr] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [delivering, setDelivering] = useState(false);
@@ -147,15 +150,27 @@ export function FileViewer({
           {/* [A2/C1] Fayl hali yuklanmagan — halol bo'sh holat (xato emas) */}
           {notUploaded && (
             <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--muted)" }}>
-              <Icon name="doc" color="var(--faint)" size={30} style={{ display: "block", margin: "0 auto 10px" }} />
+              <Icon
+                name="doc"
+                color="var(--faint)"
+                size={30}
+                style={{ display: "block", margin: "0 auto 10px" }}
+              />
               <div style={{ fontSize: 13, fontWeight: 700 }}>{t(lang, "file_not_ready")}</div>
             </div>
           )}
 
           {!notUploaded && err && (
             <div style={{ textAlign: "center", padding: "36px 20px" }}>
-              <Icon name="xCircle" color="#ef4444" size={28} style={{ display: "block", margin: "0 auto 10px" }} />
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>{t(lang, "file_load_err")}</div>
+              <Icon
+                name="xCircle"
+                color="#ef4444"
+                size={28}
+                style={{ display: "block", margin: "0 auto 10px" }}
+              />
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>
+                {t(lang, "file_load_err")}
+              </div>
             </div>
           )}
 
@@ -175,17 +190,45 @@ export function FileViewer({
                 textAlign: "center",
               }}
             >
-              <div style={{ width: 84, height: 84, borderRadius: 22, background: "linear-gradient(135deg,#2AABEE,#3b82f6)", display: "grid", placeItems: "center" }}>
-                <Icon name={file.type === "audio" ? "headphones" : "video"} color="#fff" size={38} />
+              <div
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: 22,
+                  background: "linear-gradient(135deg,#2AABEE,#3b82f6)",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <Icon
+                  name={file.type === "audio" ? "headphones" : "video"}
+                  color="#fff"
+                  size={38}
+                />
               </div>
               <div style={{ fontSize: 14.5, fontWeight: 750 }}>{file.name}</div>
               {delivered ? (
-                <div style={{ fontSize: 13, color: "var(--green-d, #16a34a)", fontWeight: 700, lineHeight: 1.5 }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: "var(--green-d, #16a34a)",
+                    fontWeight: 700,
+                    lineHeight: 1.5,
+                  }}
+                >
                   ✅ {t(lang, "tg_delivered")}
                 </div>
               ) : (
                 <>
-                  <p style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, maxWidth: 300, margin: 0 }}>
+                  <p
+                    style={{
+                      fontSize: 12.5,
+                      color: "var(--muted)",
+                      lineHeight: 1.5,
+                      maxWidth: 300,
+                      margin: 0,
+                    }}
+                  >
                     {t(lang, "tg_deliver_hint")}
                   </p>
                   <button
@@ -208,7 +251,9 @@ export function FileViewer({
                     {delivering ? t(lang, "loading") : t(lang, "tg_watch")}
                   </button>
                   {deliverErr && (
-                    <div style={{ fontSize: 12, color: "#ef4444", fontWeight: 700, lineHeight: 1.5 }}>
+                    <div
+                      style={{ fontSize: 12, color: "#ef4444", fontWeight: 700, lineHeight: 1.5 }}
+                    >
                       {t(lang, "tg_deliver_locked")}
                     </div>
                   )}
@@ -246,11 +291,19 @@ export function FileViewer({
                   <button onClick={() => zoomBy(-25)} aria-label="−" style={zoomBtn}>
                     −
                   </button>
-                  <span style={{ fontSize: 11.5, fontWeight: 750, minWidth: 44, textAlign: "center" }}>{zoom}%</span>
+                  <span
+                    style={{ fontSize: 11.5, fontWeight: 750, minWidth: 44, textAlign: "center" }}
+                  >
+                    {zoom}%
+                  </span>
                   <button onClick={() => zoomBy(25)} aria-label="+" style={zoomBtn}>
                     +
                   </button>
-                  <button onClick={() => setZoom(100)} aria-label={t(lang, "zoom_reset")} style={zoomBtn}>
+                  <button
+                    onClick={() => setZoom(100)}
+                    aria-label={t(lang, "zoom_reset")}
+                    style={zoomBtn}
+                  >
                     <Icon name="refresh" color="var(--text)" size={15} />
                   </button>
                 </div>
@@ -270,7 +323,14 @@ export function FileViewer({
                 {url ? (
                   <Suspense
                     fallback={
-                      <div style={{ display: "grid", placeItems: "center", minHeight: 440, color: "var(--faint)" }}>
+                      <div
+                        style={{
+                          display: "grid",
+                          placeItems: "center",
+                          minHeight: 440,
+                          color: "var(--faint)",
+                        }}
+                      >
                         {t(lang, "loading")}
                       </div>
                     }
@@ -278,7 +338,14 @@ export function FileViewer({
                     <PdfView url={url} zoom={zoom} lang={lang} onError={() => setErr(true)} />
                   </Suspense>
                 ) : (
-                  <div style={{ display: "grid", placeItems: "center", minHeight: 440, color: "var(--faint)" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      placeItems: "center",
+                      minHeight: 440,
+                      color: "var(--faint)",
+                    }}
+                  >
                     {t(lang, "loading")}
                   </div>
                 )}
@@ -319,7 +386,10 @@ export function FileViewer({
           )}
 
           {/* ── Video ── */}
-          {!notUploaded && !err && !isTelegram && kind === "video" &&
+          {!notUploaded &&
+            !err &&
+            !isTelegram &&
+            kind === "video" &&
             (url ? (
               <video
                 controls
@@ -377,9 +447,17 @@ export function FileViewer({
               >
                 <Icon name="headphones" color="#fff" size={42} />
               </div>
-              <div style={{ width: "100%", textAlign: "center", fontSize: 13.5, fontWeight: 700 }}>{file.name}</div>
+              <div style={{ width: "100%", textAlign: "center", fontSize: 13.5, fontWeight: 700 }}>
+                {file.name}
+              </div>
               {url ? (
-                <audio controls preload="metadata" src={url} onError={() => setErr(true)} style={{ width: "100%" }} />
+                <audio
+                  controls
+                  preload="metadata"
+                  src={url}
+                  onError={() => setErr(true)}
+                  style={{ width: "100%" }}
+                />
               ) : (
                 <div style={{ color: "var(--faint)", fontSize: 12 }}>{t(lang, "loading")}</div>
               )}
@@ -403,10 +481,18 @@ export function FileViewer({
                   src={url}
                   alt={file.name}
                   onError={() => setErr(true)}
-                  style={{ maxWidth: "100%", height: "auto", borderRadius: 10, display: "block", margin: "0 auto" }}
+                  style={{
+                    maxWidth: "100%",
+                    height: "auto",
+                    borderRadius: 10,
+                    display: "block",
+                    margin: "0 auto",
+                  }}
                 />
               ) : (
-                <div style={{ color: "var(--faint)", fontSize: 12, padding: 24 }}>{t(lang, "loading")}</div>
+                <div style={{ color: "var(--faint)", fontSize: 12, padding: 24 }}>
+                  {t(lang, "loading")}
+                </div>
               )}
               <div style={{ fontSize: 13, fontWeight: 700, marginTop: 10 }}>{file.name}</div>
             </div>
@@ -439,7 +525,9 @@ export function FileViewer({
               >
                 <Icon name="doc" color="var(--muted)" size={32} />
               </div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, textAlign: "center" }}>{file.name}</div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, textAlign: "center" }}>
+                {file.name}
+              </div>
             </div>
           )}
 

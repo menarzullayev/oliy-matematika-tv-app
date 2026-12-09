@@ -35,7 +35,10 @@ export function realOpponent(name: string): DuelOpponent {
 }
 
 /** `DuelStart`dan to'g'ri raqib (real ismi bilan yoki halol bot) — bir joyda, ikkala ekran ishlatadi. */
-export function opponentFromDuel(start: { vsBot: boolean; opponentName?: string | null }, lang: Lang): DuelOpponent {
+export function opponentFromDuel(
+  start: { vsBot: boolean; opponentName?: string | null },
+  lang: Lang,
+): DuelOpponent {
   return !start.vsBot && start.opponentName ? realOpponent(start.opponentName) : botOpponent(lang);
 }
 
@@ -137,7 +140,14 @@ export function DuelSearch({
   return (
     <div style={fill}>
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "58px 16px 40px", textAlign: "center" }}>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "58px 16px 40px",
+            textAlign: "center",
+          }}
+        >
           {!matched ? (
             <>
               {/* Qidiruv pulsatsiyasi */}
@@ -166,8 +176,12 @@ export function DuelSearch({
                   <Icon name="duel" color="#fff" size={40} />
                 </div>
               </div>
-              <div style={{ fontSize: 20, fontWeight: 800, marginTop: 26 }}>{t(lang, "duel_searching")}</div>
-              <div style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 6 }}>{t(lang, "duel_search_sub")}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, marginTop: 26 }}>
+                {t(lang, "duel_searching")}
+              </div>
+              <div style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 6 }}>
+                {t(lang, "duel_search_sub")}
+              </div>
             </>
           ) : (
             <>
@@ -183,7 +197,15 @@ export function DuelSearch({
               >
                 ✨ {t(lang, "duel_matched")}
               </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, marginTop: 22 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 18,
+                  marginTop: 22,
+                }}
+              >
                 <div style={{ textAlign: "center", animation: "mpRise .4s ease both" }}>
                   <div
                     style={{
@@ -202,9 +224,13 @@ export function DuelSearch({
                   >
                     {t(lang, "duel_siz")}
                   </div>
-                  <div style={{ fontSize: 12, fontWeight: 700, marginTop: 8 }}>{t(lang, "duel_siz")}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, marginTop: 8 }}>
+                    {t(lang, "duel_siz")}
+                  </div>
                 </div>
-                <div style={{ fontSize: 21, fontWeight: 850, color: "var(--muted)" }}>{t(lang, "duel_vs")}</div>
+                <div style={{ fontSize: 21, fontWeight: 850, color: "var(--muted)" }}>
+                  {t(lang, "duel_vs")}
+                </div>
                 <div style={{ textAlign: "center", animation: "mpRise .55s ease both" }}>
                   <div
                     style={{

@@ -12,10 +12,7 @@ import { join } from "path";
 import { PAID_TIERS } from "@malakapro/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
-import {
-  PAYMENT_PROVIDER,
-  PaymentProvider,
-} from "./payment.provider";
+import { PAYMENT_PROVIDER, PaymentProvider } from "./payment.provider";
 import { tierCatalog } from "./tiers";
 import { PricingService } from "../pricing/pricing.service";
 
@@ -28,9 +25,7 @@ interface CreateRequestDto {
   promoCode?: string;
 }
 
-const MAX_RECEIPT_BYTES = Number(
-  process.env.RECEIPT_MAX_BYTES ?? 5 * 1024 * 1024,
-); // 5MB
+const MAX_RECEIPT_BYTES = Number(process.env.RECEIPT_MAX_BYTES ?? 5 * 1024 * 1024); // 5MB
 
 @Injectable()
 export class PaymentService implements OnModuleInit {
@@ -86,7 +81,9 @@ export class PaymentService implements OnModuleInit {
       }
     }
     if (clearedUsers > 0 || expiring.length > 0) {
-      this.logger.log(`premium reconcile: ${expiring.length} obuna expired, ${clearedUsers} user isPremium=false`);
+      this.logger.log(
+        `premium reconcile: ${expiring.length} obuna expired, ${clearedUsers} user isPremium=false`,
+      );
     }
     return { expiredSubs: expiring.length, clearedUsers };
   }
@@ -101,10 +98,7 @@ export class PaymentService implements OnModuleInit {
   }
 
   /** Tarif narxi (so'm) — PaymentSettings'дан. */
-  private priceFor(
-    tier: string,
-    s: { priceStandart: number; pricePro: number },
-  ): number {
+  private priceFor(tier: string, s: { priceStandart: number; pricePro: number }): number {
     if (tier === "standart") return s.priceStandart;
     if (tier === "pro") return s.pricePro;
     return 0;
@@ -153,21 +147,38 @@ export class PaymentService implements OnModuleInit {
     }
     let tier = dto.tier;
     let amount = 0;
-    let snapshot: { planCode: string; promoCode: string | null; listPrice: number; durationDays: number | null } | null = null;
+    let snapshot: {
+      planCode: string;
+      promoCode: string | null;
+      listPrice: number;
+      durationDays: number | null;
+    } | null = null;
     if (dto.planCode) {
       // Narx dvigateli: summa va muddat SERVER quote'dan (client summasi hech qachon qabul qilinmaydi).
-      const q = await this.pricing.quoteFor(userId, String(dto.planCode), dto.promoCode, new Date(), true);
+      const q = await this.pricing.quoteFor(
+        userId,
+        String(dto.planCode),
+        dto.promoCode,
+        new Date(),
+        true,
+      );
       if (!(PAID_TIERS as readonly string[]).includes(q.tier)) {
         throw new BadRequestException("Bu tarif pullik tarif emas (standart | pro)");
       }
-      if (q.finalPrice <= 0) throw new BadRequestException("To'lov summasi 0 bo'lgan tarif so'rovi qabul qilinmaydi");
+      if (q.finalPrice <= 0)
+        throw new BadRequestException("To'lov summasi 0 bo'lgan tarif so'rovi qabul qilinmaydi");
       tier = q.tier;
       amount = q.finalPrice;
       const promo = q.appliedPromo;
       if (promo && !(await this.pricing.reservePromo(promo))) {
         throw new BadRequestException("Promo kod limiti tugagan");
       }
-      snapshot = { planCode: q.plan, promoCode: promo, listPrice: q.listPrice, durationDays: q.durationDays };
+      snapshot = {
+        planCode: q.plan,
+        promoCode: promo,
+        listPrice: q.listPrice,
+        durationDays: q.durationDays,
+      };
     } else {
       if (!(PAID_TIERS as readonly string[]).includes(dto.tier)) {
         throw new BadRequestException("tier: standart | pro bo'lishi kerak");

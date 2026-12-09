@@ -22,8 +22,10 @@ const CHAT: Record<ChatKind, ByLang> = {
     ru: "Пожалуйста! 😊 Будет ещё задача, пришли фото или текстом.",
   },
   other: {
-    uz_latn: "Men matematika masalalarini bosqichma-bosqich yechaman. 🙂 Masalani rasm yoki matn qilib yubor.",
-    uz_cyrl: "Мен математика масалаларини босқичма-босқич ечаман. 🙂 Масалани расм ёки матн қилиб юбор.",
+    uz_latn:
+      "Men matematika masalalarini bosqichma-bosqich yechaman. 🙂 Masalani rasm yoki matn qilib yubor.",
+    uz_cyrl:
+      "Мен математика масалаларини босқичма-босқич ечаман. 🙂 Масалани расм ёки матн қилиб юбор.",
     ru: "Я пошагово решаю задачи по математике. 🙂 Пришли задачу фото или текстом.",
   },
 };
@@ -40,14 +42,22 @@ const OFF_TOPIC: ByLang = {
   ru: "Я занимаюсь только математикой. 🙂 Пришли задачу фото или текстом.",
 };
 
-export function nonTaskReply(intent: NonTaskIntent, lang: ReplyLang, chatKind: ChatKind = "other"): string {
+export function nonTaskReply(
+  intent: NonTaskIntent,
+  lang: ReplyLang,
+  chatKind: ChatKind = "other",
+): string {
   if (intent === "chat") return CHAT[chatKind][lang];
   return (intent === "unclear" ? UNCLEAR : OFF_TOPIC)[lang];
 }
 
 export type GuardReplyReason = "rate" | "busy" | "too_big" | "paused";
 
-export function guardReply(reason: GuardReplyReason, lang: ReplyLang, opts: { retryAfterSec?: number; maxImageMb?: number } = {}): string {
+export function guardReply(
+  reason: GuardReplyReason,
+  lang: ReplyLang,
+  opts: { retryAfterSec?: number; maxImageMb?: number } = {},
+): string {
   const min = Math.max(1, Math.ceil((opts.retryAfterSec ?? 60) / 60));
   const mb = opts.maxImageMb ?? 10;
   switch (reason) {

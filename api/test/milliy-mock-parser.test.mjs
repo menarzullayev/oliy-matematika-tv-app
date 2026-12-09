@@ -91,15 +91,24 @@ test("parser: Y-1 / Y-2 / O ajratiladi, jadval qatorlarga aylanadi, LaTeX o'zgar
 
 test("validatsiya: yechim != varaq, variant yo'q, harf yo'q — nuqson sifatida qaytadi (jim o'tmaydi)", () => {
   const badS = S.replace("| 1 | C |", "| 1 | B |");
-  assert.ok(buildImport(Q, badS).problems.some((p) => p.includes("yechimdagi javob (C) != varaq (B)")));
+  assert.ok(
+    buildImport(Q, badS).problems.some((p) => p.includes("yechimdagi javob (C) != varaq (B)")),
+  );
   const noAns = S.replace("**Javob: C**\n\n### 2-savol", "\n\n### 2-savol");
-  assert.ok(buildImport(Q, noAns).problems.some((p) => p.startsWith("1:") && p.includes("javob harfi yo'q")));
+  assert.ok(
+    buildImport(Q, noAns).problems.some(
+      (p) => p.startsWith("1:") && p.includes("javob harfi yo'q"),
+    ),
+  );
   const threeOpts = Q.replace("- D) 5\n", "");
   assert.ok(buildImport(threeOpts, S).problems.some((p) => p.includes("variantlar soni 3")));
 });
 
 test("tableToLines: sarlavha va ajratuvchi tashlanadi", () => {
-  assert.deepEqual(tableToLines(["| A | B |", "|---|---|", "| 1 | x |", "oddiy"]), ["1   ·   x", "oddiy"]);
+  assert.deepEqual(tableToLines(["| A | B |", "|---|---|", "| 1 | x |", "oddiy"]), [
+    "1   ·   x",
+    "oddiy",
+  ]);
 });
 
 test("parseQuestions: bo'sh kirish xato bermaydi", () => {
@@ -108,11 +117,18 @@ test("parseQuestions: bo'sh kirish xato bermaydi", () => {
 
 // Haqiqiy manba (mavjud bo'lsa): butun matematika to'plami — kutilgan hajm va 0 nuqson
 const SRC = "C:/Users/nsn/milliy-mock/fanlar/01-matematika";
-test("HAQIQIY manba: 35 MCQ + 10 ochiq, 0 nuqson (manba mavjud bo'lsa)", { skip: !existsSync(SRC + "/savollar.md") }, () => {
-  const r = buildImport(readFileSync(SRC + "/savollar.md", "utf-8"), readFileSync(SRC + "/yechimlar.md", "utf-8"));
-  assert.deepEqual(r.problems, []);
-  assert.equal(r.questions.length, 35);
-  assert.equal(r.unsupported.length, 10);
-  assert.equal(r.questions.filter((q) => q.kind === "Y1").length, 30);
-  assert.equal(r.questions.filter((q) => q.kind === "Y2").length, 5);
-});
+test(
+  "HAQIQIY manba: 35 MCQ + 10 ochiq, 0 nuqson (manba mavjud bo'lsa)",
+  { skip: !existsSync(SRC + "/savollar.md") },
+  () => {
+    const r = buildImport(
+      readFileSync(SRC + "/savollar.md", "utf-8"),
+      readFileSync(SRC + "/yechimlar.md", "utf-8"),
+    );
+    assert.deepEqual(r.problems, []);
+    assert.equal(r.questions.length, 35);
+    assert.equal(r.unsupported.length, 10);
+    assert.equal(r.questions.filter((q) => q.kind === "Y1").length, 30);
+    assert.equal(r.questions.filter((q) => q.kind === "Y2").length, 5);
+  },
+);

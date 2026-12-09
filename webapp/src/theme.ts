@@ -15,8 +15,11 @@ type TgTheme = {
 };
 const _tg =
   typeof window !== "undefined"
-    ? (window as unknown as { Telegram?: { WebApp?: { colorScheme?: string; themeParams?: TgTheme } } })
-        .Telegram?.WebApp
+    ? (
+        window as unknown as {
+          Telegram?: { WebApp?: { colorScheme?: string; themeParams?: TgTheme } };
+        }
+      ).Telegram?.WebApp
     : undefined;
 const _dark = _tg?.colorScheme === "dark";
 const _tp: TgTheme = _tg?.themeParams ?? {};
@@ -164,7 +167,10 @@ export function btn(background: string, extra: CSSProperties = {}): CSSPropertie
 }
 
 /** Gradient tugma — glow soya bilan (yangi premium ko'rinish). */
-export function gradBtn(name: keyof typeof gradients | string, extra: CSSProperties = {}): CSSProperties {
+export function gradBtn(
+  name: keyof typeof gradients | string,
+  extra: CSSProperties = {},
+): CSSProperties {
   const stops = gradients[name as string] ?? [name as string, name as string];
   return {
     ...primary,

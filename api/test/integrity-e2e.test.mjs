@@ -28,7 +28,10 @@ const POST = (BASE, H) => (path, body) =>
 /** Savollari va to'g'ri variantlari bor testni tanlash + to'g'ri variant xaritasi. */
 function pickTest(dbTests, predicate) {
   const t = dbTests.find(
-    (x) => predicate(x) && x.questions.length > 1 && x.questions.every((q) => q.options.some((o) => o.isCorrect)),
+    (x) =>
+      predicate(x) &&
+      x.questions.length > 1 &&
+      x.questions.every((q) => q.options.some((o) => o.isCorrect)),
   );
   if (!t) return null;
   return {
@@ -51,14 +54,22 @@ test("Yaxlitlik: K1 javob qulfi + K2 CBT kalit sizmasligi", async (t) => {
   try {
     const dbTests = await prisma.test.findMany({
       where: { isDeleted: false },
-      include: { questions: { where: { isDeleted: false }, include: { options: { where: { isDeleted: false } } } } },
+      include: {
+        questions: {
+          where: { isDeleted: false },
+          include: { options: { where: { isDeleted: false } } },
+        },
+      },
     });
 
     // ─────────── K1: non-CBT baholanadigan testda javob qulfi ───────────
     const graded = pickTest(dbTests, (x) => x.kind === "test" || x.kind === "sinov");
     assert.ok(graded, "seed'da 2+ savolli non-CBT test topilmadi");
     // Paywall bu testning mavzusi emas — temp DB'da bepul qilamiz.
-    await prisma.test.update({ where: { id: graded.test.id }, data: { tier: "free", isActive: true } });
+    await prisma.test.update({
+      where: { id: graded.test.id },
+      data: { tier: "free", isActive: true },
+    });
 
     const u1 = await login(BASE, { id: 999000201, first_name: "K1", language_code: "uz" });
     const post1 = POST(BASE, u1.H);
@@ -78,12 +89,20 @@ test("Yaxlitlik: K1 javob qulfi + K2 CBT kalit sizmasligi", async (t) => {
 
     // AYNI variantni qayta yuborish — idempotent (tarmoq retry'si buzilmasin) [T5].
     const retry = await post1(`/attempts/${a1}/answer`, { questionId: q1.id, optionId: wrong });
-    assert.equal(retry.status, 201, "bir xil javobni qayta yuborish rad etildi (tarmoq retry buziladi)");
+    assert.equal(
+      retry.status,
+      201,
+      "bir xil javobni qayta yuborish rad etildi (tarmoq retry buziladi)",
+    );
     assert.equal(retry.body.data.isCorrect, false);
 
     // K1 EKSPLUATATSIYASI: boshqa variantga "tuzatish" → RAD ETILADI.
     const cheat = await post1(`/attempts/${a1}/answer`, { questionId: q1.id, optionId: right });
-    assert.equal(cheat.status, 400, "K1 REGRESSIYA: javobni o'zgartirishga ruxsat berildi (kafolatlangan 100%)");
+    assert.equal(
+      cheat.status,
+      400,
+      "K1 REGRESSIYA: javobni o'zgartirishga ruxsat berildi (kafolatlangan 100%)",
+    );
 
     // Bitta savolga bitta log — dedupe DB darajasida (@@unique).
     const logs = await prisma.answerLog.count({ where: { attemptId: a1, questionId: q1.id } });
@@ -97,7 +116,10 @@ test("Yaxlitlik: K1 javob qulfi + K2 CBT kalit sizmasligi", async (t) => {
     // ─────────── K2: CBT javob kaliti imtihon paytida sizmaydi ───────────
     const cbt = pickTest(dbTests, (x) => x.kind === "attestatsiya" || x.kind === "max20");
     assert.ok(cbt, "seed'da 2+ savolli CBT test topilmadi");
-    await prisma.test.update({ where: { id: cbt.test.id }, data: { tier: "free", isActive: true } });
+    await prisma.test.update({
+      where: { id: cbt.test.id },
+      data: { tier: "free", isActive: true },
+    });
 
     // Yangi foydalanuvchi — banki toza bo'lsin.
     const u2 = await login(BASE, { id: 999000202, first_name: "K2", language_code: "uz" });
@@ -110,12 +132,23 @@ test("Yaxlitlik: K1 javob qulfi + K2 CBT kalit sizmasligi", async (t) => {
     const start2 = await post2("/attempts/start", { testId: cbt.test.id, lang: "uz" });
     assert.equal(start2.status, 201, `CBT start: ${JSON.stringify(start2.body)}`);
     const a2 = start2.body.data.attemptId;
-    assert.equal(start2.body.data.revealAnswers, false, "CBT'da revealAnswers=false bo'lishi kerak");
+    assert.equal(
+      start2.body.data.revealAnswers,
+      false,
+      "CBT'da revealAnswers=false bo'lishi kerak",
+    );
 
     const cq = cbt.test.questions[0];
-    const cbtAns = await post2(`/attempts/${a2}/answer`, { questionId: cq.id, optionId: cbt.wrongOf(cq) });
+    const cbtAns = await post2(`/attempts/${a2}/answer`, {
+      questionId: cq.id,
+      optionId: cbt.wrongOf(cq),
+    });
     assert.equal(cbtAns.status, 201);
-    assert.equal(cbtAns.body.data.isCorrect, null, "CBT javobida isCorrect oshkor bo'ldi (yakungacha yashirin bo'lishi kerak)");
+    assert.equal(
+      cbtAns.body.data.isCorrect,
+      null,
+      "CBT javobida isCorrect oshkor bo'ldi (yakungacha yashirin bo'lishi kerak)",
+    );
 
     // K2 EKSPLUATATSIYASI: imtihon HALI davom etyapti — bank bo'sh qolishi shart.
     const midExam = await mistakesOf();

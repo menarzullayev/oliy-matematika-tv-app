@@ -8,9 +8,18 @@ import { AiSolveService } from "./ai-solve.service";
 import { AiDailyService } from "./ai-daily.service"; // [workstream K]
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" })],
+  imports: [
+    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
+  ],
   controllers: [AiConfigController],
-  providers: [AiQueueService, AiSolveService, AiConfigService, JwtGuard, RolesGuard, AiDailyService], // AiDailyService: [workstream K]
+  providers: [
+    AiQueueService,
+    AiSolveService,
+    AiConfigService,
+    JwtGuard,
+    RolesGuard,
+    AiDailyService,
+  ], // AiDailyService: [workstream K]
   exports: [AiQueueService, AiSolveService, AiConfigService, AiDailyService], // AiDailyService: [workstream K]
 })
 export class AiModule {}

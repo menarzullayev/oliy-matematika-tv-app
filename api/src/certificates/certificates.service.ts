@@ -64,9 +64,7 @@ export class CertificatesService {
         throw new BadRequestException("Sertifikat faqat haqiqiy test urinishi uchun beriladi");
       }
       if (attempt.percentage < PASS_PERCENT) {
-        throw new BadRequestException(
-          `Sertifikat uchun kamida ${PASS_PERCENT}% talab qilinadi`,
-        );
+        throw new BadRequestException(`Sertifikat uchun kamida ${PASS_PERCENT}% talab qilinadi`);
       }
       score = attempt.percentage;
       // Bitta urinishga bitta sertifikat.
@@ -148,10 +146,7 @@ export class CertificatesService {
     if (!cert.storageKey) throw new NotFoundException("PDF topilmadi");
     const stream = await this.storage.getStream(cert.storageKey);
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader(
-      "Content-Disposition",
-      `inline; filename="${cert.code}.pdf"`,
-    );
+    res.setHeader("Content-Disposition", `inline; filename="${cert.code}.pdf"`);
     (stream as unknown as { pipe(dest: unknown): void }).pipe(res);
   }
 
@@ -169,7 +164,10 @@ export class CertificatesService {
     });
     if (!cert) return { valid: false, code };
     const attempt = cert.attemptId
-      ? await this.prisma.attempt.findUnique({ where: { id: cert.attemptId }, select: { percentage: true } })
+      ? await this.prisma.attempt.findUnique({
+          where: { id: cert.attemptId },
+          select: { percentage: true },
+        })
       : null;
     return {
       valid: true,
@@ -230,9 +228,7 @@ export class CertificatesService {
       issuedAt: c.issuedAt,
       attemptId: c.attemptId,
       hasPdf: !!c.storageKey,
-      pdfUrl: c.storageKey
-        ? `/api/v1/certificates/${c.id}/pdf`
-        : null,
+      pdfUrl: c.storageKey ? `/api/v1/certificates/${c.id}/pdf` : null,
       verifyPath: `/certificates/${c.code}/verify`,
       qrDataUrl: await this.qrDataUrl(c.code),
     };
@@ -263,49 +259,26 @@ export class CertificatesService {
           .rect(30, 30, w - 60, doc.page.height - 60)
           .stroke();
 
-        doc
-          .fillColor("#0f172a")
-          .fontSize(30)
-          .text("SERTIFIKAT", 0, 90, { align: "center" });
-        doc
-          .fontSize(14)
-          .fillColor("#64748b")
-          .text("Oliy Matematika TV", { align: "center" });
+        doc.fillColor("#0f172a").fontSize(30).text("SERTIFIKAT", 0, 90, { align: "center" });
+        doc.fontSize(14).fillColor("#64748b").text("Oliy Matematika TV", { align: "center" });
 
         doc.moveDown(2);
-        doc
-          .fontSize(16)
-          .fillColor("#334155")
-          .text("Ushbu sertifikat", { align: "center" });
-        doc
-          .moveDown(0.5)
-          .fontSize(26)
-          .fillColor("#0f172a")
-          .text(input.holder, { align: "center" });
+        doc.fontSize(16).fillColor("#334155").text("Ushbu sertifikat", { align: "center" });
+        doc.moveDown(0.5).fontSize(26).fillColor("#0f172a").text(input.holder, { align: "center" });
         doc
           .moveDown(0.5)
           .fontSize(16)
           .fillColor("#334155")
           .text("nomiga berildi", { align: "center" });
 
-        doc
-          .moveDown(1.5)
-          .fontSize(18)
-          .fillColor("#2AABEE")
-          .text(input.title, { align: "center" });
+        doc.moveDown(1.5).fontSize(18).fillColor("#2AABEE").text(input.title, { align: "center" });
 
         doc
           .moveDown(2)
           .fontSize(12)
           .fillColor("#64748b")
-          .text(
-            `Berilgan sana: ${input.issuedAt.toISOString().slice(0, 10)}`,
-            { align: "center" },
-          );
-        doc
-          .fontSize(12)
-          .fillColor("#64748b")
-          .text(`Kod: ${input.code}`, { align: "center" });
+          .text(`Berilgan sana: ${input.issuedAt.toISOString().slice(0, 10)}`, { align: "center" });
+        doc.fontSize(12).fillColor("#64748b").text(`Kod: ${input.code}`, { align: "center" });
 
         // QR kod (verify URL)
         qrToBuffer(url, { margin: 1, width: 120 })

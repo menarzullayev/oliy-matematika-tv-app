@@ -26,7 +26,11 @@ test("E2E: login → tests → attempt → answer → finish → cert + refresh 
 
   try {
     // 2) Login (crafted initData).
-    const { access, refresh: refresh1, H } = await login(BASE, {
+    const {
+      access,
+      refresh: refresh1,
+      H,
+    } = await login(BASE, {
       id: 999000111,
       first_name: "E2E",
       language_code: "uz",
@@ -41,9 +45,16 @@ test("E2E: login → tests → attempt → answer → finish → cert + refresh 
     // To'g'ri variantli, savoli bor testni tanlaymiz.
     const dbTests = await prisma.test.findMany({
       where: { isDeleted: false },
-      include: { questions: { where: { isDeleted: false }, include: { options: { where: { isDeleted: false } } } } },
+      include: {
+        questions: {
+          where: { isDeleted: false },
+          include: { options: { where: { isDeleted: false } } },
+        },
+      },
     });
-    const chosen = dbTests.find((x) => x.questions.length > 0 && x.questions.every((q) => q.options.some((o) => o.isCorrect)));
+    const chosen = dbTests.find(
+      (x) => x.questions.length > 0 && x.questions.every((q) => q.options.some((o) => o.isCorrect)),
+    );
     assert.ok(chosen, "to'g'ri variantli test topilmadi");
     const correctByQ = new Map(
       chosen.questions.map((q) => [q.id, q.options.find((o) => o.isCorrect).id]),
@@ -75,13 +86,23 @@ test("E2E: login → tests → attempt → answer → finish → cert + refresh 
       assert.equal(a.status, 201);
       // K2 (CBT): oddiy test rejimida to'g'rilik javob paytida YASHIRIN (null) — oracle yo'q.
       // To'g'ri baholash quyida finish natijasi (100%) bilan tasdiqlanadi.
-      assert.equal(a.body.data.isCorrect, null, "K2 REGRESSIYA: CBT rejimida to'g'rilik answer() javobida sizdi");
+      assert.equal(
+        a.body.data.isCorrect,
+        null,
+        "K2 REGRESSIYA: CBT rejimida to'g'rilik answer() javobida sizdi",
+      );
     }
 
     // 6) Yakunlash → 100%.
-    const fin = await jget(await fetch(`${BASE}/attempts/${attemptId}/finish`, { method: "POST", headers: H }));
+    const fin = await jget(
+      await fetch(`${BASE}/attempts/${attemptId}/finish`, { method: "POST", headers: H }),
+    );
     assert.equal(fin.status, 201);
-    assert.equal(fin.body.data.percentage, 100, `kutilgan 100%, keldi ${fin.body.data.percentage}%`);
+    assert.equal(
+      fin.body.data.percentage,
+      100,
+      `kutilgan 100%, keldi ${fin.body.data.percentage}%`,
+    );
     assert.equal(fin.body.data.status, "completed");
 
     // 7) Cert-eligible: o'tgan urinishga sertifikat beriladi.
@@ -115,7 +136,11 @@ test("E2E: login → tests → attempt → answer → finish → cert + refresh 
         body: JSON.stringify({ refreshToken: refresh1 }),
       }),
     );
-    assert.equal(reuse.status, 401, `eski refresh qayta ishlatildi (kutilgan 401): ${JSON.stringify(reuse.body)}`);
+    assert.equal(
+      reuse.status,
+      401,
+      `eski refresh qayta ishlatildi (kutilgan 401): ${JSON.stringify(reuse.body)}`,
+    );
   } finally {
     await api.stop();
   }

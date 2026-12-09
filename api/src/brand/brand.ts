@@ -9,7 +9,10 @@ export const ASSET_KINDS: readonly AssetKind[] = ["channel", "group", "bot"];
 export function normalizeHandle(input: unknown): string | null {
   if (typeof input !== "string") return null;
   let s = input.trim().slice(0, 200);
-  s = s.replace(/^https?:\/\//i, "").replace(/^(www\.)?(t|telegram)\.me\//i, "").replace(/^@/, "");
+  s = s
+    .replace(/^https?:\/\//i, "")
+    .replace(/^(www\.)?(t|telegram)\.me\//i, "")
+    .replace(/^@/, "");
   s = s.split(/[/?#]/)[0] ?? "";
   // Telegram usernames: 5-32 chars, letters/digits/underscore, must start with a letter
   if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s)) return null;
@@ -28,5 +31,7 @@ export function verifyHandle(
   const h = normalizeHandle(input);
   if (!h) return { status: "invalid" };
   const a = assets.find((x) => x.active && x.handle === h);
-  return a ? { status: "official", kind: a.kind as AssetKind, title: a.title } : { status: "not_listed" };
+  return a
+    ? { status: "official", kind: a.kind as AssetKind, title: a.title }
+    : { status: "not_listed" };
 }

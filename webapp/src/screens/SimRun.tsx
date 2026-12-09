@@ -28,7 +28,8 @@ const AMBER = "#f59e0b";
 
 function kpiIcon(key: string): string {
   const k = (key || "").toLowerCase();
-  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat")) return "bookOpen";
+  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat"))
+    return "bookOpen";
   if (k.includes("team") || k.includes("jamoa") || k.includes("ruh")) return "users";
   if (k.includes("rep") || k.includes("obro")) return "star";
   if (k.includes("res") || k.includes("resurs")) return "box";
@@ -59,7 +60,9 @@ export function SimRun({
   const [revealed, setRevealed] = useState(false);
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const [good, setGood] = useState(false);
-  const [pending, setPending] = useState<{ situation: Situation | null; done: boolean } | null>(null);
+  const [pending, setPending] = useState<{ situation: Situation | null; done: boolean } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
 
   // Boshlanishda vaziyat bo'lmasa (darhol yakun) — finishlash.
@@ -144,7 +147,15 @@ export function SimRun({
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 16px 120px" }}>
           {/* Progress + hisoblagich */}
-          <div style={{ height: 7, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden", margin: "6px 0 5px" }}>
+          <div
+            style={{
+              height: 7,
+              borderRadius: 999,
+              background: "var(--surface-2)",
+              overflow: "hidden",
+              margin: "6px 0 5px",
+            }}
+          >
             <div
               style={{
                 height: "100%",
@@ -175,7 +186,7 @@ export function SimRun({
           >
             {statDefs.map((def) => {
               const v = stats[def.key] ?? 0;
-              const eff = revealed ? deltas[def.key] ?? 0 : 0;
+              const eff = revealed ? (deltas[def.key] ?? 0) : 0;
               return (
                 <div key={def.key}>
                   <div
@@ -204,14 +215,23 @@ export function SimRun({
                     </span>
                     <span style={{ display: "flex", gap: 5, alignItems: "center", flex: "none" }}>
                       {eff !== 0 && (
-                        <span style={{ fontSize: 10, fontWeight: 800, color: eff > 0 ? GOOD : BAD }}>
+                        <span
+                          style={{ fontSize: 10, fontWeight: 800, color: eff > 0 ? GOOD : BAD }}
+                        >
                           {eff > 0 ? `+${eff}` : eff}
                         </span>
                       )}
                       <b style={{ fontSize: 12.5 }}>{v}</b>
                     </span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      height: 6,
+                      borderRadius: 999,
+                      background: "var(--surface-2)",
+                      overflow: "hidden",
+                    }}
+                  >
                     <div
                       style={{
                         height: "100%",
@@ -230,7 +250,13 @@ export function SimRun({
           {/* Vaziyat matni */}
           <div
             key={situation.id}
-            style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.4, marginBottom: 14, animation: "mpRise .3s ease both" }}
+            style={{
+              fontSize: 17,
+              fontWeight: 750,
+              lineHeight: 1.4,
+              marginBottom: 14,
+              animation: "mpRise .3s ease both",
+            }}
           >
             {situation.content}
           </div>
@@ -270,7 +296,12 @@ export function SimRun({
               transition: "border-color .25s ease, background .25s ease, opacity .25s ease",
             };
             return (
-              <button key={c.id} onClick={() => pick(c.id, i)} disabled={busy || revealed} style={style}>
+              <button
+                key={c.id}
+                onClick={() => pick(c.id, i)}
+                disabled={busy || revealed}
+                style={style}
+              >
                 <span
                   style={{
                     width: 27,
@@ -287,7 +318,9 @@ export function SimRun({
                 >
                   {LETTERS[i]}
                 </span>
-                <span style={{ flex: 1, fontSize: 14, lineHeight: 1.35, color: "var(--text)" }}>{c.text}</span>
+                <span style={{ flex: 1, fontSize: 14, lineHeight: 1.35, color: "var(--text)" }}>
+                  {c.text}
+                </span>
                 {mark && (
                   <span
                     style={{
@@ -323,7 +356,15 @@ export function SimRun({
                   animation: "mpRise .3s ease both",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "12px 14px", background: softColor(good ? GOOD : BAD, 0.12) }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 9,
+                    padding: "12px 14px",
+                    background: softColor(good ? GOOD : BAD, 0.12),
+                  }}
+                >
                   <span
                     style={{
                       width: 26,
@@ -349,16 +390,44 @@ export function SimRun({
                     {statDefs.map((def) => {
                       const v = deltas[def.key] ?? 0;
                       const col = v > 0 ? GOOD : v < 0 ? BAD : "var(--muted)";
-                      const bg = v > 0 ? softColor(GOOD, 0.12) : v < 0 ? softColor(BAD, 0.12) : "var(--surface-2)";
+                      const bg =
+                        v > 0
+                          ? softColor(GOOD, 0.12)
+                          : v < 0
+                            ? softColor(BAD, 0.12)
+                            : "var(--surface-2)";
                       return (
-                        <div key={def.key} style={{ textAlign: "center", background: bg, borderRadius: 10, padding: "8px 3px" }}>
-                          <div style={{ height: 16, display: "flex", justifyContent: "center", marginBottom: 1 }}>
+                        <div
+                          key={def.key}
+                          style={{
+                            textAlign: "center",
+                            background: bg,
+                            borderRadius: 10,
+                            padding: "8px 3px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              height: 16,
+                              display: "flex",
+                              justifyContent: "center",
+                              marginBottom: 1,
+                            }}
+                          >
                             <Icon name={kpiIcon(def.key)} color="var(--faint)" size={13} />
                           </div>
                           <div style={{ fontSize: 13, fontWeight: 800, color: col, marginTop: 2 }}>
                             {v > 0 ? `+${v}` : v < 0 ? String(v) : "0"}
                           </div>
-                          <div style={{ fontSize: 8.5, color: "var(--muted)", fontWeight: 600, lineHeight: 1.1, marginTop: 2 }}>
+                          <div
+                            style={{
+                              fontSize: 8.5,
+                              color: "var(--muted)",
+                              fontWeight: 600,
+                              lineHeight: 1.1,
+                              marginTop: 2,
+                            }}
+                          >
                             {def.label ?? def.key}
                           </div>
                         </div>
@@ -369,26 +438,26 @@ export function SimRun({
               </div>
 
               {!nativePrimary && (
-              <button
-                onClick={next}
-                disabled={busy}
-                style={{
-                  width: "100%",
-                  marginTop: 14,
-                  border: "none",
-                  borderRadius: 15,
-                  background: start.statDefs ? "var(--sim)" : "#8b5cf6",
-                  color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 15,
-                  padding: 15,
-                  cursor: "pointer",
-                  opacity: busy ? 0.7 : 1,
-                  boxShadow: "0 10px 24px rgba(0,0,0,.18)",
-                }}
-              >
-                {isLast ? `${t(lang, "do_finish")} →` : `${t(lang, "sim_next_situation")} →`}
-              </button>
+                <button
+                  onClick={next}
+                  disabled={busy}
+                  style={{
+                    width: "100%",
+                    marginTop: 14,
+                    border: "none",
+                    borderRadius: 15,
+                    background: start.statDefs ? "var(--sim)" : "#8b5cf6",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 15,
+                    padding: 15,
+                    cursor: "pointer",
+                    opacity: busy ? 0.7 : 1,
+                    boxShadow: "0 10px 24px rgba(0,0,0,.18)",
+                  }}
+                >
+                  {isLast ? `${t(lang, "do_finish")} →` : `${t(lang, "sim_next_situation")} →`}
+                </button>
               )}
             </>
           )}

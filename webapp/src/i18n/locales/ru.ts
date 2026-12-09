@@ -25,8 +25,10 @@ export const messages: Translations = {
   collection_detail_title: "Подборка",
   admin_q_saved_real: "Вопросы сохраняются в реальный тест (серверный CRUD).",
   admin_q_save_error: "Не удалось сохранить некоторые изменения",
-  admin_users_no_create: "Пользователи создаются автоматически при входе через Telegram — вручную добавить нельзя.",
-  admin_test_title_locked: "Редактирование названия теста пока не поддерживается — можно изменить только время/тариф/статус.",
+  admin_users_no_create:
+    "Пользователи создаются автоматически при входе через Telegram — вручную добавить нельзя.",
+  admin_test_title_locked:
+    "Редактирование названия теста пока не поддерживается — можно изменить только время/тариф/статус.",
   admin_role_superadmin_only: "изменяет только суперадмин",
   admin_u_premium: "Premium",
   admin_u_premium_sub: "Дать пользователю премиум-доступ",
@@ -273,7 +275,8 @@ export const messages: Translations = {
   sim_tile_indicators: "Показатель",
   sim_tile_levels: "Уровень",
   sim_indicators_hdr: "Показатели",
-  sim_intro_tip: "Каждое решение меняет ваши показатели. Цель — сохранить баланс и применить верный принцип управления.",
+  sim_intro_tip:
+    "Каждое решение меняет ваши показатели. Цель — сохранить баланс и применить верный принцип управления.",
   sim_start_cta: "Начать симулятор",
   sim_situation: "Ситуация",
   sim_good_verdict: "Верное решение!",
@@ -548,7 +551,8 @@ export const messages: Translations = {
   settings_haptics_hint: "Лёгкая вибрация при нажатиях и ответах",
   settings_on: "Включено",
   settings_off: "Выключено",
-  settings_synced: "Настройки синхронизируются с вашим аккаунтом Telegram — они будут такими же на другом устройстве.",
+  settings_synced:
+    "Настройки синхронизируются с вашим аккаунтом Telegram — они будут такими же на другом устройстве.",
   settings_local_only: "Настройки сохраняются только на этом устройстве.",
   appearance: "Внешний вид",
   theme_label: "Тема",
@@ -676,7 +680,8 @@ export const messages: Translations = {
 
   tl_off_official: "В официальном списке",
 
-  tl_off_notlisted: "Нет в официальном списке (это не значит, что это мошенничество — будьте осторожны)",
+  tl_off_notlisted:
+    "Нет в официальном списке (это не значит, что это мошенничество — будьте осторожны)",
 
   tl_off_invalid: "Некорректный username",
 
@@ -734,7 +739,8 @@ export const messages: Translations = {
   share_word: "Поделиться",
   share_story: "В сторис",
   share_cert_msg: "Получен официальный сертификат в Oliy Matematika TV — проверьте подлинность:",
-  ref_invite_msg: "Oliy Matematika TV — платформа подготовки к математике и Национальному сертификату. Присоединяйтесь:",
+  ref_invite_msg:
+    "Oliy Matematika TV — платформа подготовки к математике и Национальному сертификату. Присоединяйтесь:",
   wt_title: "Слабые темы",
   wt_practice: "Практиковаться",
   wt_locked: "Для анализа нужно минимум {n} ответов — решайте больше тестов",
@@ -777,7 +783,8 @@ export const messages: Translations = {
   get_cert: "Получить сертификат",
   review_answers: "Полный разбор",
   analysis_hdr: "Разбор вопросов",
-  review_unavailable: "Подробный разбор по вопросам пока недоступен. Ваш общий результат показан выше.",
+  review_unavailable:
+    "Подробный разбор по вопросам пока недоступен. Ваш общий результат показан выше.",
   back_results: "К результату",
   all_word: "Все",
   // [TF-2] Защита работы
