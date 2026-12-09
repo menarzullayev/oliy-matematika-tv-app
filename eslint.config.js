@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
 
 export default defineConfig(
   globalIgnores([
@@ -119,6 +120,15 @@ export default defineConfig(
     // Operator scripts are CommonJS (run with node directly, no build).
     files: ["scripts/**/*.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
+    // React hooks in the webapp (PR2a): the plugin was missing, so the disable comments for it were removed in PR1.
+    files: ["webapp/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
+    },
   },
   {
     // Plain JavaScript (tests, Prisma helpers, this file): no type information.

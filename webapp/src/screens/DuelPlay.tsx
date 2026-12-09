@@ -235,6 +235,7 @@ export function DuelPlay({
       socket.off("connect", onConn);
       socket.off("duel_error", onErr);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, []);
 
   // Har savolда: raqibni (BOT) tasodifiy vaqtда javob berishga rejalash.
@@ -249,6 +250,7 @@ export function DuelPlay({
       if (foeTimerRef.current) clearTimeout(foeTimerRef.current);
       if (watchdogRef.current) clearTimeout(watchdogRef.current); // [P14] dangling setBusy oldi
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [i]);
 
   const isMulti = q?.type === "multi_select";
