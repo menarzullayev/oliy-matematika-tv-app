@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { Throttle, seconds } from "@nestjs/throttler";
 import { LoginRequest, RefreshRequest } from "@malakapro/shared";
-import { AuthService } from "./auth.service";
-import { JwtGuard } from "./jwt.guard";
+import { AuthService } from "../application/auth.service";
+import { JwtGuard } from "../jwt.guard";
 
 @Controller()
 export class AuthController {

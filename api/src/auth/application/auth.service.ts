@@ -1,23 +1,21 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac } from "crypto";
 import type { AuthResponse, Lang, Role, UserDto } from "@malakapro/shared";
-import { PrismaService } from "../prisma/prisma.service";
-import { cleanStartParam, extrasFields, profileFields, type TgUserLike } from "./telegram-profile";
-import { evaluateRefresh, refreshExpiry } from "./refresh-rotation";
-
-/** Constant-time compare of two hex digests; false on bad length or non-hex input. */
-export function hashMatches(computedHex: string, givenHex: string): boolean {
-  if (!/^[0-9a-f]+$/i.test(givenHex) || givenHex.length !== computedHex.length) return false;
-  const a = Buffer.from(computedHex, "hex");
-  const b = Buffer.from(givenHex, "hex");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
+import { hashMatches } from "../domain/initdata";
+import {
+  cleanStartParam,
+  extrasFields,
+  profileFields,
+  type TgUserLike,
+} from "../domain/telegram-profile";
+import { evaluateRefresh, refreshExpiry } from "../domain/refresh-rotation";
+import { AUTH_REPOSITORY, type AuthRepository } from "./auth.repository";
 
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(AUTH_REPOSITORY) private readonly repo: AuthRepository,
     private readonly jwt: JwtService,
   ) {}
 
@@ -66,7 +64,7 @@ export class AuthService {
     const now = new Date();
     const param = cleanStartParam(verified.startParam);
     const common = { ...profileFields(tg), ...extrasFields(verified), lastSeenAt: now };
-    const user = await this.prisma.user.upsert({
+    const user = await this.repo.upsertUser({
       where: { telegramId },
       create: {
         telegramId,
@@ -101,7 +99,7 @@ export class AuthService {
     if (decoded.typ !== "refresh") throw new UnauthorizedException("refresh: tur noto'g'ri");
     if (!decoded.jti) throw new UnauthorizedException("refresh: jti yo'q");
 
-    const stored = await this.prisma.refreshToken.findUnique({ where: { id: decoded.jti } });
+    const stored = await this.repo.findRefresh(decoded.jti);
     const decision = evaluateRefresh(
       stored ? { revokedAt: stored.revokedAt, expiresAt: stored.expiresAt } : null,
     );
@@ -109,21 +107,18 @@ export class AuthService {
       throw new UnauthorizedException(`refresh: rad etildi (${decision.reason})`);
     }
 
-    const user = await this.prisma.user.findUnique({ where: { id: decoded.sub } });
+    const user = await this.repo.findUser(decoded.sub);
     if (!user) throw new UnauthorizedException("refresh: user topilmadi");
     if (user.isBlocked) throw new UnauthorizedException("Hisob bloklangan");
 
     // Eski tokenni bekor qilamiz (rotatsiya) — endi qayta ishlatilmaydi.
-    await this.prisma.refreshToken.update({
-      where: { id: stored!.id },
-      data: { revokedAt: new Date() },
-    });
+    await this.repo.revokeRefresh(stored!.id);
 
     return this.issue(user);
   }
 
   async profile(userId: string): Promise<UserDto> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.repo.findUser(userId);
     if (!user) throw new UnauthorizedException();
     return this.toDto(user);
   }
@@ -161,9 +156,7 @@ export class AuthService {
 
     // Refresh rotatsiyasi [MP-088]: har token bir DB qatori (jti) bilan bog'lanadi.
     const ttl = Number(process.env.JWT_REFRESH_TTL ?? 2592000);
-    const row = await this.prisma.refreshToken.create({
-      data: { userId: user.id, expiresAt: refreshExpiry(ttl) },
-    });
+    const row = await this.repo.createRefresh(user.id, refreshExpiry(ttl));
     const refreshToken = this.jwt.sign(
       { sub: user.id, typ: "refresh", jti: row.id },
       { expiresIn: ttl },

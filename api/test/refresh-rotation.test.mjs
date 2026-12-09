@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { evaluateRefresh, refreshExpiry } from "../dist/auth/refresh-rotation.js";
+import { evaluateRefresh, refreshExpiry } from "../dist/auth/domain/refresh-rotation.js";
 
 const now = new Date("2026-07-07T10:00:00Z");
 const future = new Date("2026-08-07T10:00:00Z");
