@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { LiveService } from "./live.service";
-import { DuelService } from "./duel.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { LiveService } from "../application/live.service";
+import { DuelService } from "../application/duel.service";
 
 @UseGuards(JwtGuard)
 @Controller()

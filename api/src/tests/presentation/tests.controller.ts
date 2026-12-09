@@ -1,15 +1,11 @@
 import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { TestsService } from "./tests.service";
-import { RaschService } from "../rasch/application/rasch.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { TestsService } from "../application/tests.service";
 
 @UseGuards(JwtGuard)
 @Controller()
 export class TestsController {
-  constructor(
-    private readonly tests: TestsService,
-    private readonly rasch: RaschService,
-  ) {}
+  constructor(private readonly tests: TestsService) {}
 
   @Get("tests")
   list(@Query("lang") lang = "uz") {
@@ -56,12 +52,6 @@ export class TestsController {
   @Post("attempts/:id/finish")
   finish(@Req() req: { user: { sub: string } }, @Param("id") id: string) {
     return this.tests.finish(req.user.sub, id);
-  }
-
-  /** [REQ-002] Rasch ball + oddiy tilda tushuntirish (faqat o'z urinishi). */
-  @Get("attempts/:id/rasch")
-  raschResult(@Req() req: { user: { sub: string } }, @Param("id") id: string) {
-    return this.rasch.forAttempt(req.user.sub, id);
   }
 
   @Get("attempts/:id/result")

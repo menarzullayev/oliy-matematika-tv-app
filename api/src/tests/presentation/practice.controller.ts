@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { PracticeService } from "./practice.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { PracticeService } from "../application/practice.service";
 
 @UseGuards(JwtGuard)
 @Controller("practice")

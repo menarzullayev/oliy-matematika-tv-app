@@ -22,6 +22,7 @@ export const STRICT_FEATURES = [
   "courses",
   "exam-reports",
   "library",
+  "live",
   "materials",
   "payment",
   "pricing",
@@ -29,6 +30,7 @@ export const STRICT_FEATURES = [
   "shared",
   "simulator",
   "solver",
+  "tests",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
@@ -58,13 +60,15 @@ function allowedPackage(layer, source) {
   if (source.startsWith("node:") || BUILTIN.has(source)) return true;
   if (layer === "domain") return source === "@malakapro/shared";
   if (layer === "application") return source === "@nestjs/common" || source === "@malakapro/shared";
-  if (layer === "presentation") return source.startsWith("@nestjs/") || source === "zod";
+  if (layer === "presentation")
+    return source.startsWith("@nestjs/") || source === "zod" || source === "socket.io";
   // pdfkit and qrcode: the certificate PDF and QR adapters (L2-2); no other feature uses them.
   if (layer === "infrastructure")
     return (
       source === "@nestjs/common" ||
       source === "@prisma/client" ||
       source.startsWith("@prisma/") ||
+      source === "@nestjs/jwt" ||
       source === "pdfkit" ||
       source === "qrcode"
     );

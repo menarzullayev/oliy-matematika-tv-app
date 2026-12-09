@@ -1,16 +1,12 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
-import { PrismaService } from "../prisma/prisma.service";
-import { pointsForAnswer, rankLeaderboard, scoreSelection } from "./scoring";
-
-function isUniqueViolation(e: unknown): boolean {
-  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
-}
+import { pointsForAnswer, rankLeaderboard, scoreSelection } from "../domain/scoring";
+import { LIVE_REPOSITORY, type LiveRepository } from "./live.repository";
 
 function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
   return arr.find((x) => x.lang === lang) ?? arr.find((x) => x.lang === "uz") ?? arr[0];
@@ -30,30 +26,21 @@ function parseIds(raw: string | null | undefined): string[] {
 
 @Injectable()
 export class LiveService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(LIVE_REPOSITORY) private readonly repo: LiveRepository) {}
 
   /** Eng dolzarb sessiya (active > scheduled > finished, eng yangisi) + ishtirokchilar soni. */
   private async sessionInfo(
     liveTestId: string,
   ): Promise<{ status: string | null; participantCount: number }> {
-    const session = await this.prisma.liveSession.findFirst({
-      where: { liveTestId, status: { in: ["scheduled", "active", "finished"] } },
-      orderBy: { createdAt: "desc" },
-    });
+    const session = await this.repo.findLatestSession(liveTestId);
     if (!session) return { status: null, participantCount: 0 };
-    const participantCount = await this.prisma.liveParticipant.count({
-      where: { sessionId: session.id },
-    });
+    const participantCount = await this.repo.countParticipants(session.id);
     return { status: session.status, participantCount };
   }
 
   /** Faol/rejalashtirilgan jonli testlar ro'yxati (i18n) — real sessiya holati + ishtirokchi soni. */
   async list(lang: string) {
-    const tests = await this.prisma.liveTest.findMany({
-      where: { isDeleted: false, isActive: true },
-      include: { translations: true },
-      orderBy: [{ scheduledTime: "asc" }, { createdAt: "desc" }],
-    });
+    const tests = await this.repo.listActiveLiveTests();
     return Promise.all(
       tests.map(async (t) => {
         const info = await this.sessionInfo(t.id);
@@ -77,10 +64,7 @@ export class LiveService {
 
   /** Jonli test detali — SAVOL VARIANTLARIDA is_correct YO'Q (server-only). */
   async getLiveTest(id: string, lang: string) {
-    const test = await this.prisma.liveTest.findFirst({
-      where: { id, isDeleted: false },
-      include: { translations: true },
-    });
+    const test = await this.repo.findLiveTestWithTranslations(id);
     if (!test) throw new NotFoundException("Jonli test topilmadi");
     const questionIds = parseIds(test.questionIds);
     const questions = await this.loadQuestions(questionIds, lang);
@@ -104,17 +88,7 @@ export class LiveService {
   /** M1 Question'larni id massivi bo'yicha yuklaydi — is_correct YUBORILMAYDI. */
   private async loadQuestions(questionIds: string[], lang: string) {
     if (questionIds.length === 0) return [];
-    const rows = await this.prisma.question.findMany({
-      where: { id: { in: questionIds }, isDeleted: false },
-      include: {
-        translations: true,
-        options: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: { translations: true },
-        },
-      },
-    });
+    const rows = await this.repo.listQuestionsForPlay(questionIds);
     // questionIds tartibini saqlash.
     const byId = new Map(rows.map((q) => [q.id, q]));
     return questionIds
@@ -125,40 +99,28 @@ export class LiveService {
         content: tr(q.translations, lang)?.content ?? "",
         points: q.points,
         type: q.type, // single_choice | multi_select (is_correct YUBORILMAYDI)
-        options: q.options.map((o) => ({
-          id: o.id,
-          text: tr(o.translations, lang)?.text ?? "",
-          order: o.order,
-        })),
+        options: q.options.map(
+          (o: { id: string; order: number; translations: { lang: string; text: string }[] }) => ({
+            id: o.id,
+            text: tr(o.translations, lang)?.text ?? "",
+            order: o.order,
+          }),
+        ),
       }));
   }
 
   /** Sessiyaga qo'shilish — bugungi active sessiyani oladi/yaratadi + ishtirokchi. */
   async join(userId: string, liveTestId: string) {
-    const test = await this.prisma.liveTest.findFirst({
-      where: { id: liveTestId, isDeleted: false, isActive: true },
-    });
+    const test = await this.repo.findLiveTestForJoin(liveTestId);
     if (!test) throw new NotFoundException("Jonli test topilmadi");
 
     // Ochiq (scheduled|active) sessiyani top yoki yarat.
-    let session = await this.prisma.liveSession.findFirst({
-      where: { liveTestId, status: { in: ["scheduled", "active"] } },
-      orderBy: { createdAt: "desc" },
-    });
+    let session = await this.repo.findOpenSession(liveTestId);
     if (!session) {
-      session = await this.prisma.liveSession.create({
-        data: { liveTestId, status: "active" },
-      });
+      session = await this.repo.createSession(liveTestId);
     }
 
-    const participant = await this.prisma.liveParticipant.upsert({
-      where: { sessionId_userId: { sessionId: session.id, userId } },
-      // [P5] Deadline'ni SERVER arm qiladi (birinchi savol) — client `question_view`
-      // yubormasa ham per-savol muddat ishlaydi. Reconnect (update {}) deadline'ni
-      // saqlaydi.
-      create: { sessionId: session.id, userId, questionStartedAt: new Date() },
-      update: {},
-    });
+    const participant = await this.repo.upsertParticipant(session.id, userId);
 
     return {
       sessionId: session.id,
@@ -176,14 +138,9 @@ export class LiveService {
    * Ixtiyoriy (client chaqirmasa ham eski xatti-harakat saqlanadi).
    */
   async markQuestionView(userId: string, sessionId: string): Promise<void> {
-    const participant = await this.prisma.liveParticipant.findUnique({
-      where: { sessionId_userId: { sessionId, userId } },
-    });
+    const participant = await this.repo.findParticipant(sessionId, userId);
     if (!participant) return;
-    await this.prisma.liveParticipant.update({
-      where: { id: participant.id },
-      data: { questionStartedAt: new Date() },
-    });
+    await this.repo.setQuestionStarted(participant.id, new Date());
   }
 
   /**
@@ -198,26 +155,18 @@ export class LiveService {
     questionId: string,
     optionIds: string | string[],
   ) {
-    const session = await this.prisma.liveSession.findUnique({
-      where: { id: sessionId },
-      include: { liveTest: true },
-    });
+    const session = await this.repo.findSessionWithTest(sessionId);
     if (!session) throw new NotFoundException("Sessiya topilmadi");
     if (session.status === "finished") throw new BadRequestException("Sessiya tugagan");
 
-    const participant = await this.prisma.liveParticipant.findUnique({
-      where: { sessionId_userId: { sessionId, userId } },
-    });
+    const participant = await this.repo.findParticipant(sessionId, userId);
     if (!participant) throw new ForbiddenException("Sessiyaga qo'shilmagansiz");
 
     const questionIds = parseIds(session.liveTest.questionIds);
     if (!questionIds.includes(questionId)) {
       throw new BadRequestException("Savol bu jonli testga tegishli emas");
     }
-    const question = await this.prisma.question.findFirst({
-      where: { id: questionId, isDeleted: false },
-      include: { options: { where: { isDeleted: false }, select: { id: true, isCorrect: true } } },
-    });
+    const question = await this.repo.findQuestionForAnswer(questionId);
     if (!question) throw new BadRequestException("Savol topilmadi");
     // [REQ-004/EVID-038] Butun tanlov to'plami bitta atomik yuboriladi; server to'plamni to'liq solishtiradi.
     const sel = scoreSelection(question.type, optionIds, question.options);
@@ -233,59 +182,38 @@ export class LiveService {
 
     const delta = timedOut ? 0 : pointsForAnswer(option.isCorrect, session.liveTest.basePoints);
 
-    // [O7] Idempotentlik DATA qatlamida: LiveAnswer create (unique) + atomik score
-    // increment. Reconnect/2-tab bir savolni qayta ballab leaderboard'ni shishira
-    // olmaydi. Takroriy → P2002 → oldingi holat qaytariladi.
-    try {
-      const updated = await this.prisma.$transaction(async (tx) => {
-        await tx.liveAnswer.create({
-          data: { sessionId, userId, questionId, optionId, isCorrect: option.isCorrect },
-        });
-        return tx.liveParticipant.update({
-          where: { id: participant.id },
-          // [P5] Keyingi savol deadline'ini SERVER arm qiladi (client question_view'siz).
-          data: { score: { increment: delta }, questionStartedAt: new Date() },
-        });
-      });
-      return { isCorrect: option.isCorrect, score: updated.score, timedOut };
-    } catch (e) {
-      if (isUniqueViolation(e)) {
-        const prev = await this.prisma.liveAnswer.findUnique({
-          where: { sessionId_userId_questionId: { sessionId, userId, questionId } },
-        });
-        const p = await this.prisma.liveParticipant.findUnique({ where: { id: participant.id } });
-        return {
-          isCorrect: prev?.isCorrect ?? option.isCorrect,
-          score: p?.score ?? 0,
-          timedOut,
-          duplicate: true,
-        };
-      }
-      throw e;
-    }
+    // [O7] Idempotentlik DATA qatlamida (adapter): takroriy javob → duplicate → oldingi holat.
+    const out = await this.repo.recordLiveAnswer({
+      sessionId,
+      userId,
+      questionId,
+      optionId,
+      isCorrect: option.isCorrect,
+      participantId: participant.id,
+      delta,
+    });
+    if (out.kind === "ok") return { isCorrect: option.isCorrect, score: out.score, timedOut };
+    return {
+      isCorrect: out.prevIsCorrect ?? option.isCorrect,
+      score: out.score,
+      timedOut,
+      duplicate: true,
+    };
   }
 
   /** Ishtirokchini tugatilgan deb belgilaydi. */
   async complete(userId: string, sessionId: string) {
-    const participant = await this.prisma.liveParticipant.findUnique({
-      where: { sessionId_userId: { sessionId, userId } },
-    });
+    const participant = await this.repo.findParticipant(sessionId, userId);
     if (!participant) throw new ForbiddenException("Sessiyaga qo'shilmagansiz");
-    const updated = await this.prisma.liveParticipant.update({
-      where: { id: participant.id },
-      data: { isCompleted: true },
-    });
+    const updated = await this.repo.markParticipantCompleted(participant.id);
     return { score: updated.score, isCompleted: updated.isCompleted };
   }
 
   /** Sessiya leaderboard'i (ball bo'yicha saralangan, rank bilan). */
   async leaderboard(sessionId: string) {
-    const session = await this.prisma.liveSession.findUnique({ where: { id: sessionId } });
+    const session = await this.repo.findSessionById(sessionId);
     if (!session) throw new NotFoundException("Sessiya topilmadi");
-    const rows = await this.prisma.liveParticipant.findMany({
-      where: { sessionId },
-      include: { user: true },
-    });
+    const rows = await this.repo.listSessionLeaderboardRows(sessionId);
     const ranked = rankLeaderboard(
       rows.map((p) => ({
         userId: p.userId,
@@ -299,10 +227,7 @@ export class LiveService {
 
   /** Leaderboard'ni liveTestId bo'yicha (ochiq sessiya) qaytaradi (REST uchun). */
   async leaderboardByTest(liveTestId: string) {
-    const session = await this.prisma.liveSession.findFirst({
-      where: { liveTestId, status: { in: ["scheduled", "active", "finished"] } },
-      orderBy: { createdAt: "desc" },
-    });
+    const session = await this.repo.findLatestSession(liveTestId);
     if (!session) return { sessionId: null, status: null, leaderboard: [] };
     return this.leaderboard(session.id);
   }
@@ -313,19 +238,13 @@ export class LiveService {
    * muzlatishi mumkin edi (grifing). Odatiy yopilish scheduler orqali (vaqt bo'yicha).
    */
   async endSession(userId: string, sessionId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
+    const user = await this.repo.findUserRole(userId);
     if (user?.role !== "admin" && user?.role !== "superadmin") {
       throw new ForbiddenException("Sessiyani faqat administrator tugatishi mumkin");
     }
-    const session = await this.prisma.liveSession.findUnique({ where: { id: sessionId } });
+    const session = await this.repo.findSessionById(sessionId);
     if (!session) throw new NotFoundException("Sessiya topilmadi");
-    await this.prisma.liveSession.update({
-      where: { id: sessionId },
-      data: { status: "finished", finishedAt: new Date() },
-    });
+    await this.repo.markSessionFinished(sessionId, new Date());
     return this.leaderboard(sessionId);
   }
 }
