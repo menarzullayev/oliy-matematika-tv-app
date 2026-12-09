@@ -1,6 +1,7 @@
 /**
  * Payment HTTP boundary: request bodies are narrowed at runtime. A wrong shape is refused with 400
- * (BadRequest); a valid body passes. Negative cases first: a missing or non-string field, a wrong status.
+ * (BadRequest); a valid body passes. Optional fields accept null (absent), as the clients and services
+ * already expect. Negative cases first; the planCode-only checkout request is a positive case.
  */
 import { test } from "vitest";
 import assert from "node:assert";
@@ -24,20 +25,30 @@ const refused = (schema, body) => {
   }
 };
 
-test("review: status must be approved or rejected", () => {
+test("review: status must be approved or rejected; note may be null", () => {
   assert.equal(refused(reviewDto, { status: "pending" }), true);
   assert.equal(refused(reviewDto, {}), true);
   assert.equal(refused(reviewDto, { status: "approved" }), false);
+  assert.equal(refused(reviewDto, { status: "approved", note: null }), false);
+  assert.equal(parseDto(reviewDto, { status: "rejected", note: null }).note, undefined);
 });
 
-test("createRequest: tier is required; base64 must be a string (not an array)", () => {
+test("createRequest: tier or planCode is required (both absent or null -> 400)", () => {
   assert.equal(refused(createRequestDto, {}), true);
+  assert.equal(refused(createRequestDto, { tier: null, planCode: null }), true);
+  assert.equal(refused(createRequestDto, { tier: "" }), true);
   assert.equal(refused(createRequestDto, { tier: 5 }), true);
   assert.equal(refused(createRequestDto, { tier: "pro", base64: ["x"] }), true);
-  assert.equal(refused(createRequestDto, { tier: "pro", base64: "aGk=" }), false);
 });
 
-test("settings: prices are numbers when given", () => {
+test("createRequest: planCode alone (no tier) is accepted; null optionals are absent", () => {
+  assert.equal(refused(createRequestDto, { planCode: "pro-1m" }), false);
+  assert.equal(refused(createRequestDto, { tier: "pro", base64: "aGk=", promoCode: null }), false);
+  assert.equal(parseDto(createRequestDto, { planCode: "pro-1m", tier: null }).tier, "");
+});
+
+test("settings: prices are numbers when given; null is absent", () => {
   assert.equal(refused(settingsDto, { pricePro: "9000" }), true);
   assert.equal(refused(settingsDto, { pricePro: 9000 }), false);
+  assert.equal(refused(settingsDto, { cardNumber: null, pricePro: null }), false);
 });
