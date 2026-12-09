@@ -8,6 +8,60 @@ export const MATERIALS_REPOSITORY = Symbol("MATERIALS_REPOSITORY");
 export const MATERIALS_FILES = Symbol("MATERIALS_FILES");
 export const MATERIALS_CHANNEL = Symbol("MATERIALS_CHANNEL");
 
+/** Write inputs: the exact shapes the admin and upload services build. The adapter passes them to Prisma unchanged. */
+export interface MaterialTranslationInput {
+  lang: string;
+  name: string;
+  description?: string | null;
+}
+export interface MaterialModuleCreateInput {
+  category: string;
+  order: number;
+  tier: string;
+  isPremium: boolean;
+  isDemo: boolean;
+  translations: { create: MaterialTranslationInput[] };
+  topics: {
+    create: { order: number; translations: { create: { lang: string; name: string }[] } }[];
+  };
+}
+export interface MaterialModuleUpdateInput {
+  category?: string;
+  order?: number;
+  tier?: string;
+  isPremium?: boolean;
+  isDemo?: boolean;
+  isActive?: boolean;
+}
+export interface MaterialModuleTranslationCreateInput {
+  moduleId: string;
+  lang: string;
+  name: string;
+  description: string;
+}
+export interface MaterialModuleTranslationUpdateInput {
+  name: string;
+  description?: string;
+}
+export interface MaterialTopicCreateInput {
+  moduleId: string;
+  order: number;
+  translations: { create: { lang: string; name: string }[] };
+}
+export interface MaterialFileCreateInput {
+  id?: string;
+  topicId: string;
+  type: string;
+  storageKey: string;
+  telegramFileId?: string;
+  deliverVia?: string;
+  gate?: string;
+  sizeBytes: number;
+  mimeType: string | null;
+  order: number;
+  translations: { create: { lang: string; name: string }[] };
+}
+
 export interface MaterialsUserRow {
   isPremium: boolean;
   role: string;
@@ -27,22 +81,22 @@ export interface MaterialsRepository {
   findFileForUser(id: string, seeInactive: boolean): Promise<FileDetailRow | null>;
 
   listModulesAdmin(): Promise<AdminModuleRow[]>;
-  createModule(data: unknown): Promise<{ id: string; _count: { topics: number } }>;
+  createModule(data: MaterialModuleCreateInput): Promise<{ id: string; _count: { topics: number } }>;
   findModule(id: string): Promise<{ id: string } | null>;
   findModuleNotDeleted(id: string): Promise<{ id: string } | null>;
-  updateModule(id: string, data: unknown): Promise<{ id: string }>;
+  updateModule(id: string, data: MaterialModuleUpdateInput): Promise<{ id: string }>;
   upsertModuleTranslation(
     moduleId: string,
     lang: string,
-    create: unknown,
-    update: unknown,
+    create: MaterialModuleTranslationCreateInput,
+    update: MaterialModuleTranslationUpdateInput,
   ): Promise<unknown>;
   /** Soft-deletes the module, its topics and their files in one transaction; returns the files (id, storageKey) read before. */
   softDeleteModuleCascade(
     id: string,
     now: Date,
   ): Promise<{ id: string; storageKey: string | null }[]>;
-  createTopic(data: unknown): Promise<{ id: string }>;
+  createTopic(data: MaterialTopicCreateInput): Promise<{ id: string }>;
   findTopic(id: string): Promise<{ id: string } | null>;
   findTopicNotDeleted(id: string): Promise<{ id: string } | null>;
   /** Soft-deletes the topic and its files in one transaction; returns the files read before. */
@@ -51,7 +105,7 @@ export interface MaterialsRepository {
     now: Date,
   ): Promise<{ id: string; storageKey: string | null }[]>;
   countActiveFiles(topicId: string): Promise<number>;
-  createFile(data: unknown): Promise<{ id: string; type: string; sizeBytes: number; gate: string }>;
+  createFile(data: MaterialFileCreateInput): Promise<{ id: string; type: string; sizeBytes: number; gate: string }>;
   findFile(id: string): Promise<{ id: string; storageKey: string | null } | null>;
   softDeleteFile(id: string, now: Date): Promise<void>;
 }

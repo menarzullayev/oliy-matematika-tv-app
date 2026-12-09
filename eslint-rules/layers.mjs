@@ -17,15 +17,15 @@ import { builtinModules } from "node:module";
 import { dirname, resolve } from "node:path";
 
 export const STRICT_FEATURES = [
-  "library",
-  "shared",
-  "exam-reports",
   "brand",
-  "courses",
-  "rasch",
   "certificates",
-  "simulator",
+  "courses",
+  "exam-reports",
+  "library",
   "materials",
+  "rasch",
+  "shared",
+  "simulator",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];

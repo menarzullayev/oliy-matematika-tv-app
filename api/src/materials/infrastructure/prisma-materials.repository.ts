@@ -1,6 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { MaterialsRepository } from "../application/materials.repository";
+import type {
+  MaterialFileCreateInput,
+  MaterialModuleCreateInput,
+  MaterialModuleTranslationCreateInput,
+  MaterialModuleTranslationUpdateInput,
+  MaterialModuleUpdateInput,
+  MaterialTopicCreateInput,
+  MaterialsRepository,
+} from "../application/materials.repository";
 
 /** Prisma adapter of the materials port. Same where, include, select and order as the service had. */
 @Injectable()
@@ -95,9 +103,9 @@ export class PrismaMaterialsRepository implements MaterialsRepository {
     });
   }
 
-  createModule(data: unknown) {
+  createModule(data: MaterialModuleCreateInput) {
     return this.prisma.materialModule.create({
-      data: data as never,
+      data,
       include: { _count: { select: { topics: true } } },
     });
   }
@@ -110,15 +118,20 @@ export class PrismaMaterialsRepository implements MaterialsRepository {
     return this.prisma.materialModule.findFirst({ where: { id, isDeleted: false } });
   }
 
-  updateModule(id: string, data: unknown) {
-    return this.prisma.materialModule.update({ where: { id }, data: data as never });
+  updateModule(id: string, data: MaterialModuleUpdateInput) {
+    return this.prisma.materialModule.update({ where: { id }, data });
   }
 
-  upsertModuleTranslation(moduleId: string, lang: string, create: unknown, update: unknown) {
+  upsertModuleTranslation(
+    moduleId: string,
+    lang: string,
+    create: MaterialModuleTranslationCreateInput,
+    update: MaterialModuleTranslationUpdateInput,
+  ) {
     return this.prisma.materialModuleTranslation.upsert({
       where: { moduleId_lang: { moduleId, lang } },
-      create: create as never,
-      update: update as never,
+      create,
+      update,
     });
   }
 
@@ -146,8 +159,8 @@ export class PrismaMaterialsRepository implements MaterialsRepository {
     return files;
   }
 
-  createTopic(data: unknown) {
-    return this.prisma.materialTopic.create({ data: data as never });
+  createTopic(data: MaterialTopicCreateInput) {
+    return this.prisma.materialTopic.create({ data });
   }
 
   findTopic(id: string) {
@@ -181,8 +194,8 @@ export class PrismaMaterialsRepository implements MaterialsRepository {
     return this.prisma.materialFile.count({ where: { topicId, isDeleted: false } });
   }
 
-  createFile(data: unknown) {
-    return this.prisma.materialFile.create({ data: data as never });
+  createFile(data: MaterialFileCreateInput) {
+    return this.prisma.materialFile.create({ data });
   }
 
   findFile(id: string) {
