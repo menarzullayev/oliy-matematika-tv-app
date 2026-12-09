@@ -48,7 +48,7 @@ export class AuthService {
     const userJson = params.get("user");
     if (!userJson) throw new UnauthorizedException("initData: user yo'q");
     return {
-      user: JSON.parse(userJson),
+      user: JSON.parse(userJson) as TgUserLike & Record<string, string>,
       chatType: params.get("chat_type") ?? undefined,
       chatInstance: params.get("chat_instance") ?? undefined,
       startParam: params.get("start_param") ?? undefined,

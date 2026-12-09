@@ -52,7 +52,7 @@ export class LiveAdminService {
     return rows.map((t) => {
       let questionCount = 0;
       try {
-        const ids = JSON.parse(t.questionIds);
+        const ids = JSON.parse(t.questionIds) as unknown;
         questionCount = Array.isArray(ids) ? ids.length : 0;
       } catch {
         questionCount = 0;
