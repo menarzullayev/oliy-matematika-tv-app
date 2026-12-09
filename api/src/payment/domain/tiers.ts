@@ -3,7 +3,7 @@
  * Tariflar: free | standart | pro [ADR-0007/0010].
  */
 import type { TierInfo } from "@malakapro/shared";
-import { TIER_RANK } from "../shared/domain/tiers";
+import { TIER_RANK } from "../../shared/domain/tiers";
 
 /** [FIX-7] Tarif matnlari — uz/ru/en lokalizatsiyasi. */
 interface TierText {

@@ -10,7 +10,7 @@ import {
   type SolveInput,
   type SolverProvider,
   type Triage,
-} from "./solver";
+} from "../domain/solver";
 
 /**
  * REAL provider (opt-in: SOLVER_PROVIDER=claude-cli). Forked IDEA from tg-solver `llm.py`:

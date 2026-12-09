@@ -1,8 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { computeExpiry } from "./subscription";
-import { extendExpiry } from "../shared/domain/entitlements";
-import { PRICING_PORT, type PricingPort } from "./application/pricing.port";
+import { computeExpiry } from "../domain/subscription";
+import { extendExpiry } from "../../shared/domain/entitlements";
+import { PRICING_PORT, type PricingPort } from "./pricing.port";
+import { PAYMENT_REPOSITORY, type PaymentRepository } from "./payment.repository";
 
 interface ReviewDto {
   status: "approved" | "rejected";
@@ -20,18 +20,13 @@ interface SettingsDto {
 @Injectable()
 export class PaymentAdminService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(PAYMENT_REPOSITORY) private readonly repo: PaymentRepository,
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
   ) {}
 
   /** Barcha to'lov so'rovlari (filtr: status). */
   async listRequests(status?: string) {
-    const rows = await this.prisma.paymentRequest.findMany({
-      where: status ? { status } : undefined,
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      include: { user: { select: { id: true, fullName: true, username: true } } },
-    });
+    const rows = await this.repo.listRequests(status);
     return rows.map((r) => ({
       id: r.id,
       userId: r.userId,
@@ -58,7 +53,7 @@ export class PaymentAdminService {
       throw new BadRequestException("status: approved | rejected bo'lishi kerak");
     }
     // P1: the status is read here; the atomic flip below is the real guard against a second decision.
-    const request = await this.prisma.paymentRequest.findUnique({ where: { id } });
+    const request = await this.repo.findRequest(id);
     if (!request) throw new NotFoundException("To'lov so'rovi topilmadi");
     if (request.status !== "pending") {
       throw new BadRequestException("So'rov allaqachon ko'rib chiqilgan");
@@ -66,14 +61,11 @@ export class PaymentAdminService {
 
     // Atomik holat o'tishi: ikki admin bir vaqtda tasdiqlasa obuna IKKI marta uzaytirilmasin
     // (oldingi update() holatni qayta tekshirmasdi).
-    const flipped = await this.prisma.paymentRequest.updateMany({
-      where: { id, status: "pending" },
-      data: {
-        status: dto.status,
-        note: dto.note ?? null,
-        reviewedBy: reviewerId,
-        reviewedAt: new Date(),
-      },
+    const flipped = await this.repo.flipPending(id, {
+      status: dto.status,
+      note: dto.note ?? null,
+      reviewedBy: reviewerId,
+      reviewedAt: new Date(),
     });
     if (flipped.count !== 1) throw new BadRequestException("So'rov allaqachon ko'rib chiqilgan");
     const updated = { id, status: dto.status };
@@ -87,14 +79,7 @@ export class PaymentAdminService {
     // Tasdiqlash: mavjud faol obunani uzaytiramiz yoki yangi yaratamiz.
     const now = Date.now();
     // P2: find-then-create is not atomic: two approvals for one user can each create an active subscription.
-    const existing = await this.prisma.subscription.findFirst({
-      where: {
-        userId: request.userId,
-        status: "active",
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { expiresAt: "desc" },
-    });
+    const existing = await this.repo.findActiveSub(request.userId, new Date());
     const currentExpiry = existing?.expiresAt ? existing.expiresAt.getTime() : null;
     // Narx dvigateli so'rovi: muddat so'rov paytidagi SNAPSHOT'dan (tarif keyin o'zgarsa ham).
     const expiresAt =
@@ -108,29 +93,25 @@ export class PaymentAdminService {
 
     let subscriptionId: string;
     if (existing) {
-      const sub = await this.prisma.subscription.update({
-        where: { id: existing.id },
-        data: { tier: request.tier, expiresAt, status: "active" },
+      const sub = await this.repo.updateSub(existing.id, {
+        tier: request.tier,
+        expiresAt,
+        status: "active",
       });
       subscriptionId = sub.id;
     } else {
-      const sub = await this.prisma.subscription.create({
-        data: {
-          userId: request.userId,
-          tier: request.tier,
-          startedAt: new Date(now),
-          expiresAt,
-          status: "active",
-        },
+      const sub = await this.repo.createSub({
+        userId: request.userId,
+        tier: request.tier,
+        startedAt: new Date(now),
+        expiresAt,
+        status: "active",
       });
       subscriptionId = sub.id;
     }
 
     // P3: the subscription write and isPremium are separate statements; a crash between them leaves isPremium stale.
-    await this.prisma.user.update({
-      where: { id: request.userId },
-      data: { isPremium: true },
-    });
+    await this.repo.markPremium(request.userId);
 
     return {
       id: updated.id,
@@ -143,11 +124,7 @@ export class PaymentAdminService {
 
   /** To'lov sozlamalari (karta+summa) — bo'lmasa default qatorni yaratadi. */
   async getSettings() {
-    const s = await this.prisma.paymentSettings.upsert({
-      where: { id: "singleton" },
-      create: { id: "singleton" },
-      update: {},
-    });
+    const s = await this.repo.getSettings();
     return {
       cardNumber: s.cardNumber,
       cardHolder: s.cardHolder,
@@ -160,8 +137,7 @@ export class PaymentAdminService {
 
   /** Sozlamani yangilaydi. */
   async updateSettings(dto: SettingsDto) {
-    const s = await this.prisma.paymentSettings.upsert({
-      where: { id: "singleton" },
+    const s = await this.repo.upsertSettings({
       create: {
         id: "singleton",
         cardNumber: dto.cardNumber ?? "",

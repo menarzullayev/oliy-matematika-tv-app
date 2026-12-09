@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { RolesGuard } from "../../auth/roles.guard";
+import { Roles } from "../../auth/roles.decorator";
 import { reviewDto, settingsDto, parseDto } from "./payment.dto";
-import { PaymentAdminService } from "./payment-admin.service";
+import { PaymentAdminService } from "../application/payment-admin.service";
 
 @UseGuards(JwtGuard, RolesGuard)
 @Roles("admin", "superadmin")

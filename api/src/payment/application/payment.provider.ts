@@ -3,7 +3,6 @@
  * Hozir `ManualProvider` (P2P — karta+chek, admin tasdiqlaydi); keyin
  * `PaymeProvider`/`ClickProvider` shu token ostida almashtiriladi — kod o'zgarmaydi.
  */
-import { Injectable } from "@nestjs/common";
 
 export interface PaymentInstructions {
   method: string; // p2p | payme | click ...
@@ -41,21 +40,3 @@ export const PAYMENT_PROVIDER = Symbol("PAYMENT_PROVIDER");
  * P2P qo'lda provayder: karta raqami + summa ko'rsatiladi, foydalanuvchi chek yuklaydi,
  * admin tasdiqlaydi → obuna faollashadi [ADR-0020].
  */
-@Injectable()
-export class ManualProvider implements PaymentProvider {
-  readonly method = "p2p";
-
-  initiate(input: InitiatePaymentInput, settings: PaymentInstructions): InitiatePaymentResult {
-    return {
-      method: this.method,
-      instructions: {
-        method: this.method,
-        cardNumber: settings.cardNumber,
-        cardHolder: settings.cardHolder,
-        instructions: settings.instructions,
-        amount: input.amount,
-      },
-      awaitingReceipt: true,
-    };
-  }
-}

@@ -23,9 +23,12 @@ export const STRICT_FEATURES = [
   "exam-reports",
   "library",
   "materials",
+  "payment",
+  "pricing",
   "rasch",
   "shared",
   "simulator",
+  "solver",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
@@ -53,8 +56,9 @@ function isFileTarget(abs) {
 
 function allowedPackage(layer, source) {
   if (source.startsWith("node:") || BUILTIN.has(source)) return true;
-  if (layer === "domain") return false;
-  if (layer === "application" || layer === "presentation") return source === "@nestjs/common";
+  if (layer === "domain") return source === "@malakapro/shared";
+  if (layer === "application") return source === "@nestjs/common" || source === "@malakapro/shared";
+  if (layer === "presentation") return source.startsWith("@nestjs/") || source === "zod";
   // pdfkit and qrcode: the certificate PDF and QR adapters (L2-2); no other feature uses them.
   if (layer === "infrastructure")
     return (
@@ -80,8 +84,13 @@ function allowedRelative(here, target, abs) {
   if (CROSS_CUTTING.includes(target.module))
     return here.layer === "presentation" || here.layer === "module";
   if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";
+  if (target.module === "storage")
+    return here.layer === "infrastructure" || here.layer === "module";
   if (target.layer === "unknown" || target.layer === "root") return false;
-  if (target.layer === "module") return here.layer === "module" && target.module === here.module;
+  // a module file is the composition root: it may wire its own layers and other features' application and module files
+  if (here.layer === "module" && (target.layer === "application" || target.layer === "module"))
+    return true;
+  if (target.layer === "module") return false;
   if (target.module === "shared") {
     if (here.layer === "module") return true;
     if (here.layer === "infrastructure")
@@ -98,7 +107,7 @@ function allowedRelative(here, target, abs) {
       return (
         target.layer === "domain" ||
         target.layer === "infrastructure" ||
-        (target.layer === "application" && /\.repository(\.ts)?$/.test(abs))
+        (target.layer === "application" && /\.(repository|port)(\.ts)?$/.test(abs))
       );
     case "presentation":
       return (

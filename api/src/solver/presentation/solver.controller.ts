@@ -1,6 +1,6 @@
 import { Body, Controller, Post, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { SolverService } from "./solver.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { SolverService } from "../application/solver.service";
 
 @UseGuards(JwtGuard)
 @Controller("solver")

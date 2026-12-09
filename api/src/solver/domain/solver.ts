@@ -45,7 +45,6 @@ export interface SolverProvider {
   /** Mustaqil (ko'r) tekshiruv: yechim javobi bilan rozimi. */
   verify(i: SolveInput, s: Solution): Promise<{ agrees: boolean }>;
 }
-export const SOLVER_PROVIDER = Symbol("SOLVER_PROVIDER");
 
 export class SolverUnavailableError extends Error {}
 export class SolverFailedError extends Error {}

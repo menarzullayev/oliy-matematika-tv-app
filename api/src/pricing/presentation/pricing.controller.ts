@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
-import { PricingService } from "./pricing.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { RolesGuard } from "../../auth/roles.guard";
+import { Roles } from "../../auth/roles.decorator";
+import { PricingService } from "../application/pricing.service";
 
 /** Foydalanuvchi: sotuvdagi tariflar va narx taklifi. */
 @UseGuards(JwtGuard)

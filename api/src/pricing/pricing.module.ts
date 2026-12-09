@@ -2,13 +2,20 @@ import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { PricingService } from "./pricing.service";
-import { PricingController, PricingAdminController } from "./pricing.controller";
 import { jwtSecret } from "../common/jwt-secret";
+import { PricingService } from "./application/pricing.service";
+import { PRICING_REPOSITORY } from "./application/pricing.repository";
+import { PrismaPricingRepository } from "./infrastructure/prisma-pricing.repository";
+import { PricingController, PricingAdminController } from "./presentation/pricing.controller";
 
 @Module({
   imports: [JwtModule.register({ secret: jwtSecret() })],
-  providers: [PricingService, JwtGuard, RolesGuard],
+  providers: [
+    PricingService,
+    { provide: PRICING_REPOSITORY, useClass: PrismaPricingRepository },
+    JwtGuard,
+    RolesGuard,
+  ],
   controllers: [PricingController, PricingAdminController],
   exports: [PricingService],
 })

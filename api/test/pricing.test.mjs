@@ -6,7 +6,7 @@ import {
   isPurchasable,
   quote,
   MAX_AMOUNT,
-} from "../dist/pricing/pricing.js";
+} from "../dist/pricing/domain/pricing.js";
 import { composeEntitlements, extendExpiry } from "../dist/shared/domain/entitlements.js";
 
 const ok = {

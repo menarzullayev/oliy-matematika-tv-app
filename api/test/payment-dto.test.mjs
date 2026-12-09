@@ -13,7 +13,7 @@ const {
   reviewDto,
   settingsDto,
   parseDto,
-} = require("../dist/payment/payment.dto.js");
+} = require("../dist/payment/presentation/payment.dto.js");
 const { BadRequestException } = require("@nestjs/common");
 
 const refused = (schema, body) => {

@@ -6,7 +6,7 @@ import {
   type SolverProvider,
   SolverUnavailableError,
   type Triage,
-} from "./solver";
+} from "../domain/solver";
 
 /** Standart: yoqilmagan. Haqiqiy LLM provayder (kalit kerak) ataylab ulanmagan. */
 export class DisabledSolverProvider implements SolverProvider {
