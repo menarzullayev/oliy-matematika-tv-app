@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { RedisService } from "../redis/redis.service";
+import { RedisService } from "../../redis/redis.service";
+import type { MaterialsChannel } from "../application/materials.repository";
 
 /**
  * [gibrid] Kanal-a'zolik gating — video darslik uchun "kanal a'zosi YOKI premium".
@@ -12,16 +13,11 @@ import { RedisService } from "../redis/redis.service";
  *  - BOT_TOKEN — getChatMember chaqirig'i uchun.
  */
 @Injectable()
-export class TelegramGateService {
-  private readonly logger = new Logger(TelegramGateService.name);
+export class TelegramChannelGate implements MaterialsChannel {
+  private readonly logger = new Logger(TelegramChannelGate.name);
   private static readonly CACHE_TTL = 300; // 5 daqiqa
 
   constructor(private readonly redis: RedisService) {}
-
-  /** Kanal gating umuman sozlanganmi (admin UI shu bo'yicha "channel" tanlashi mantiqli). */
-  isConfigured(): boolean {
-    return !!process.env.MATERIALS_CHANNEL_ID && !!process.env.BOT_TOKEN;
-  }
 
   /** Foydalanuvchi materiallar kanaliga a'zomi? (creator/administrator/member). fail-closed. */
   async isChannelMember(telegramId: string | null | undefined): Promise<boolean> {
@@ -60,7 +56,7 @@ export class TelegramGateService {
     }
 
     try {
-      await this.redis.set(cacheKey, member ? "1" : "0", TelegramGateService.CACHE_TTL);
+      await this.redis.set(cacheKey, member ? "1" : "0", TelegramChannelGate.CACHE_TTL);
     } catch {
       /* kesh best-effort */
     }

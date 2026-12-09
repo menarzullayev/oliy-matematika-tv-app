@@ -25,6 +25,7 @@ export const STRICT_FEATURES = [
   "rasch",
   "certificates",
   "simulator",
+  "materials",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
@@ -72,6 +73,8 @@ function allowedRelative(here, target, abs) {
   // common, auth and prisma are not layered: their files are checked by module, not by layer folder.
   if (target.module === "common") return here.layer !== "domain";
   // storage: the file store behind StorageProvider (infrastructure adapters and the module that binds it; L2-2)
+  // redis: the cache client behind infrastructure adapters only (channel-membership cache, L2-4)
+  if (target.module === "redis") return here.layer === "infrastructure";
   if (target.module === "storage")
     return here.layer === "infrastructure" || here.layer === "module";
   if (CROSS_CUTTING.includes(target.module))

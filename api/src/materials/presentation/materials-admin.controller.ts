@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
-import { MaterialsAdminService } from "./materials-admin.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { RolesGuard } from "../../auth/roles.guard";
+import { Roles } from "../../auth/roles.decorator";
+import { MaterialsAdminService } from "../application/materials-admin.service";
 
 @UseGuards(JwtGuard, RolesGuard)
 @Roles("admin", "superadmin")
