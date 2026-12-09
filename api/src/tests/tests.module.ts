@@ -6,11 +6,10 @@ import { PracticeService } from "./practice.service";
 import { PracticeController } from "./practice.controller";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RaschService } from "../rasch/rasch.service";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [TestsService, PracticeService, RaschService, JwtGuard],
   controllers: [TestsController, PracticeController],
 })

@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { JwtService } from "@nestjs/jwt";
 import { verifyToken } from "../storage/signing";
 import type { AuthedRequest } from "../common/http";
+import { jwtSecret } from "../common/jwt-secret";
 
 /**
  * Fayl yuklab olish route'i uchun guard [K1 fix].
@@ -17,9 +18,14 @@ import type { AuthedRequest } from "../common/http";
  * Ikkalasida ham `req.user = { sub }` to'ldiriladi; kirish (tier/demo) servis
  * qatlamida qayta tekshiriladi (defense-in-depth).
  */
+/** A query parameter as a string. Arrays (`?u=a&u=b`) and missing values are undefined (401 downstream). */
+export function queryString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 @Injectable()
 export class FileAccessGuard implements CanActivate {
-  private readonly secret = process.env.JWT_SECRET || "dev-insecure-secret-change-me";
+  private readonly secret = jwtSecret();
 
   constructor(private readonly jwt: JwtService) {}
 
@@ -39,8 +45,8 @@ export class FileAccessGuard implements CanActivate {
 
     // 2) Signed token + userId (header-siz brauzer navigatsiyasi).
     const fileId: string = req.params?.id ?? "";
-    const token = req.query?.token as string | undefined;
-    const userId = req.query?.u as string | undefined;
+    const token = queryString(req.query?.token);
+    const userId = queryString(req.query?.u);
     if (token && userId && verifyToken(fileId, userId, token, this.secret)) {
       req.user = { sub: userId };
       return true;

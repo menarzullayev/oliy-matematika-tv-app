@@ -10,11 +10,10 @@ import { GroupService } from "./group.service";
 import { PrizeService } from "./prize.service";
 import { UserController } from "./user.controller";
 import { PrizeController } from "./prize.controller";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [
     UserService,
     JwtGuard,

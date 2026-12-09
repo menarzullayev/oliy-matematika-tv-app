@@ -10,11 +10,10 @@ import { MaterialsAdminService } from "./materials-admin.service";
 import { TelegramGateService } from "./telegram-gate.service";
 import { MaterialsController } from "./materials.controller";
 import { MaterialsAdminController } from "./materials-admin.controller";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [
     MaterialsService,
     MaterialsAdminService,

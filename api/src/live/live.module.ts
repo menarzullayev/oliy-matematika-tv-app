@@ -10,10 +10,11 @@ import { LiveGateway } from "./live.gateway";
 import { LiveAdminService } from "./live-admin.service";
 import { LiveAdminController } from "./live-admin.controller";
 import { LiveSchedulerService } from "./live-scheduler.service";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
   imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
+    JwtModule.register({ secret: jwtSecret() }),
     // Jadvalli live sessiya cron [MP-056]. Bitta instans uchun yetarli;
     // ko'p-instans deploy'da leader-lock kerak bo'ladi.
     ScheduleModule.forRoot(),

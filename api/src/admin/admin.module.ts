@@ -6,11 +6,10 @@ import { AnalyticsService } from "./analytics.service";
 import { AnalyticsController } from "./analytics.controller";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [AdminService, AnalyticsService, JwtGuard, RolesGuard],
   controllers: [AdminController, AnalyticsController],
 })
