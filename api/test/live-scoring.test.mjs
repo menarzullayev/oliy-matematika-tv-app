@@ -6,7 +6,7 @@ import {
   rankLeaderboard,
   duelWinner,
   botScore,
-} from "../dist/live/scoring.js";
+} from "../dist/live/domain/scoring.js";
 
 // ─────────────── pointsForAnswer ───────────────
 test("pointsForAnswer: to'g'ri → basePoints", () => {
@@ -114,7 +114,7 @@ test("botScore: 0 savol → 0 ball", () => {
 });
 
 // ───── REQ-004 / EVID-038: multi_select ─────
-import { scoreSelection } from "../dist/live/scoring.js";
+import { scoreSelection } from "../dist/live/domain/scoring.js";
 const OPTS = [
   { id: "a", isCorrect: true },
   { id: "b", isCorrect: false },

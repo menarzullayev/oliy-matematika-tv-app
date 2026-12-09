@@ -1,5 +1,4 @@
-import { Logger } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { Inject, Logger } from "@nestjs/common";
 import {
   ConnectedSocket,
   MessageBody,
@@ -9,8 +8,9 @@ import {
   WebSocketServer,
 } from "@nestjs/websockets";
 import type { Server, Socket } from "socket.io";
-import { LiveService } from "./live.service";
-import { DuelService } from "./duel.service";
+import { LiveService } from "../application/live.service";
+import { DuelService } from "../application/duel.service";
+import { LIVE_TOKENS, type LiveTokens } from "../application/live.repository";
 
 interface AnswerResult {
   isCorrect: boolean;
@@ -47,7 +47,7 @@ export class LiveGateway implements OnGatewayConnection {
   server!: Server;
 
   constructor(
-    private readonly jwt: JwtService,
+    @Inject(LIVE_TOKENS) private readonly tokens: LiveTokens,
     private readonly live: LiveService,
     private readonly duel: DuelService,
   ) {}
@@ -62,7 +62,7 @@ export class LiveGateway implements OnGatewayConnection {
       return;
     }
     try {
-      const payload = this.jwt.verify<{ sub: string; role?: string }>(token);
+      const payload = this.tokens.verify(token);
       client.data.userId = payload.sub;
       client.data.role = payload.role;
       // [O6] Har foydalanuvchi o'z shaxsiy xonasiga qo'shiladi — real duelda

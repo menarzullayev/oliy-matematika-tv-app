@@ -3,14 +3,18 @@ import { JwtModule } from "@nestjs/jwt";
 import { ScheduleModule } from "@nestjs/schedule";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { LiveService } from "./live.service";
-import { DuelService } from "./duel.service";
-import { LiveController } from "./live.controller";
-import { LiveGateway } from "./live.gateway";
-import { LiveAdminService } from "./live-admin.service";
-import { LiveAdminController } from "./live-admin.controller";
-import { LiveSchedulerService } from "./live-scheduler.service";
 import { jwtSecret } from "../common/jwt-secret";
+import { LiveService } from "./application/live.service";
+import { DuelService } from "./application/duel.service";
+import { LiveAdminService } from "./application/live-admin.service";
+import { LiveSchedulerService } from "./application/live-scheduler.service";
+import { LIVE_REPOSITORY, LIVE_TOKENS } from "./application/live.repository";
+import { PrismaLiveRepository } from "./infrastructure/prisma-live.repository";
+import { JwtLiveTokens } from "./infrastructure/jwt-live.tokens";
+import { LiveController } from "./presentation/live.controller";
+import { LiveAdminController } from "./presentation/live-admin.controller";
+import { LiveGateway } from "./presentation/live.gateway";
+import { LiveSchedulerJob } from "./presentation/live-scheduler.job";
 
 @Module({
   imports: [
@@ -22,9 +26,12 @@ import { jwtSecret } from "../common/jwt-secret";
   providers: [
     LiveService,
     DuelService,
-    LiveGateway,
     LiveAdminService,
     LiveSchedulerService,
+    { provide: LIVE_REPOSITORY, useClass: PrismaLiveRepository },
+    { provide: LIVE_TOKENS, useClass: JwtLiveTokens },
+    LiveSchedulerJob,
+    LiveGateway,
     JwtGuard,
     RolesGuard,
   ],

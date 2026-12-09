@@ -27,6 +27,7 @@ export const STRICT_FEATURES = [
   "simulator",
   "materials",
   "tests",
+  "live",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
@@ -55,13 +56,22 @@ function isFileTarget(abs) {
 function allowedPackage(layer, source) {
   if (source.startsWith("node:") || BUILTIN.has(source)) return true;
   if (layer === "domain") return false;
-  if (layer === "application" || layer === "presentation") return source === "@nestjs/common";
+  // presentation: the WebSocket gateway and the cron trigger need their transport packages (L2-6); nothing else.
+  if (layer === "presentation")
+    return (
+      source === "@nestjs/common" ||
+      source === "@nestjs/websockets" ||
+      source === "socket.io" ||
+      source === "@nestjs/schedule"
+    );
+  if (layer === "application") return source === "@nestjs/common";
   // pdfkit and qrcode: the certificate PDF and QR adapters (L2-2); no other feature uses them.
   if (layer === "infrastructure")
     return (
       source === "@nestjs/common" ||
       source === "@prisma/client" ||
       source.startsWith("@prisma/") ||
+      source === "@nestjs/jwt" ||
       source === "pdfkit" ||
       source === "qrcode"
     );

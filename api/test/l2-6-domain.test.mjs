@@ -8,8 +8,8 @@ import {
   pointsForAnswer,
   rankLeaderboard,
   scoreSelection,
-} from "../src/live/scoring.ts";
-import { shouldActivateNow, shouldFinishNow } from "../src/live/scheduler.ts";
+} from "../src/live/domain/scoring.ts";
+import { shouldActivateNow, shouldFinishNow } from "../src/live/domain/scheduler.ts";
 
 test("live: pointsForAnswer gives the base points only for a correct answer", () => {
   expect(pointsForAnswer(true, 100)).toBe(100);
