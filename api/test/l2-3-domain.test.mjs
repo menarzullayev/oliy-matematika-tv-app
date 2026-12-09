@@ -10,7 +10,7 @@ import {
   computeScoreFromStats,
   initStats,
   pickI18n,
-} from "../src/simulator/scoring.ts";
+} from "../src/simulator/domain/scoring.ts";
 
 const STATS = [
   { key: "empathy", label: "Empatiya", initial: 50 },

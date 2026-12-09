@@ -1,10 +1,10 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
 import {
   applyEffects,
   computeArchetype,
@@ -17,7 +17,8 @@ import {
   type StatDef,
   type StatEffects,
   type StatMap,
-} from "./scoring";
+} from "../domain/scoring";
+import { SIMULATOR_REPOSITORY, type SimulatorRepository } from "./simulator.repository";
 
 function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
   return arr.find((x) => x.lang === lang) ?? arr.find((x) => x.lang === "uz") ?? arr[0];
@@ -53,15 +54,11 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 
 @Injectable()
 export class SimulatorService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(SIMULATOR_REPOSITORY) private readonly repo: SimulatorRepository) {}
 
   /** mode="sim" (Simulyator) yoki "psycho" (arxetip profil) — hub ularni alohida ro'yxatlaydi. */
   async list(lang: string, mode = "sim") {
-    const sims = await this.prisma.simulator.findMany({
-      where: { isDeleted: false, isActive: true, mode },
-      include: { translations: true, _count: { select: { situations: true } } },
-      orderBy: { order: "asc" },
-    });
+    const sims = await this.repo.listActiveByMode(mode);
     return sims.map((s) => ({
       id: s.id,
       mode: s.mode,
@@ -81,24 +78,7 @@ export class SimulatorService {
 
   /** Simulyator detali — TANLOVLARDA statEffects YO'Q (server-only, adolat). */
   async getSimulator(id: string, lang: string) {
-    const sim = await this.prisma.simulator.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        translations: true,
-        situations: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: {
-            translations: true,
-            choices: {
-              where: { isDeleted: false },
-              orderBy: { order: "asc" },
-              include: { translations: true },
-            },
-          },
-        },
-      },
-    });
+    const sim = await this.repo.findDetail(id);
     if (!sim) throw new NotFoundException("Simulyator topilmadi");
     return {
       id: sim.id,
@@ -127,18 +107,7 @@ export class SimulatorService {
 
   /** Nth stsenariy (0-indeksli tartib bo'yicha) + tanlovlar — statEffects YUBORILMAYDI. */
   private async situationAt(simulatorId: string, index: number, lang: string) {
-    const situations = await this.prisma.situation.findMany({
-      where: { simulatorId, isDeleted: false },
-      orderBy: { order: "asc" },
-      include: {
-        translations: true,
-        choices: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: { translations: true },
-        },
-      },
-    });
+    const situations = await this.repo.listSituationsWithChoices(simulatorId);
     const total = situations.length;
     const situation = situations[index];
     if (!situation) return { situation: null, index, total };
@@ -160,28 +129,20 @@ export class SimulatorService {
   }
 
   async startAttempt(userId: string, simulatorId: string, lang: string) {
-    const sim = await this.prisma.simulator.findFirst({
-      where: { id: simulatorId, isDeleted: false },
-    });
+    const sim = await this.repo.findNotDeleted(simulatorId);
     if (!sim) throw new NotFoundException("Simulyator topilmadi");
     // [FIX-1] Paywall — server fail-closed
     if (sim.tier !== "free" && !sim.isDemo) {
-      const u = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { isPremium: true, role: true },
-      });
+      const u = await this.repo.findUserAccess(userId);
       const allowed = u?.role === "admin" || u?.role === "superadmin" || u?.isPremium === true;
       if (!allowed) throw new ForbiddenException("Bu simulyator premium — tarifni yangilang");
     }
     const statDefs = parseJson<StatDef[]>(sim.stats, []);
     const initial = initStats(statDefs);
-    const attempt = await this.prisma.simulatorAttempt.create({
-      data: {
-        userId,
-        simulatorId,
-        stats: JSON.stringify(initial),
-        status: "in_progress",
-      },
+    const attempt = await this.repo.createAttempt({
+      userId,
+      simulatorId,
+      stats: JSON.stringify(initial),
     });
     const first = await this.situationAt(simulatorId, 0, lang);
     return {
@@ -206,14 +167,11 @@ export class SimulatorService {
     choiceId: string,
     lang: string,
   ) {
-    const attempt = await this.prisma.simulatorAttempt.findUnique({ where: { id: attemptId } });
+    const attempt = await this.repo.findAttempt(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "in_progress") throw new BadRequestException("Urinish tugagan");
 
-    const choice = await this.prisma.choice.findFirst({
-      where: { id: choiceId, situationId, isDeleted: false },
-      include: { situation: true },
-    });
+    const choice = await this.repo.findChoiceInSituation(choiceId, situationId);
     if (!choice) throw new BadRequestException("Tanlov topilmadi");
     if (choice.situation.simulatorId !== attempt.simulatorId) {
       throw new BadRequestException("Tanlov bu simulyatorga tegishli emas");
@@ -221,27 +179,21 @@ export class SimulatorService {
 
     // [P6] Idempotentlik: bir vaziyatni faqat BIR marta baholaymiz. Qayta submit
     // (double-tap/retry) effektni QAYTA qo'llamaydi (stat/rank farming oldi olinadi).
+    // R5: read then write without a transaction; kept as is.
     const answered = parseJson<string[]>(attempt.answeredSituations, []);
     const current = parseJson<StatMap>(attempt.stats, {});
     let nextStats = current;
     if (!answered.includes(situationId)) {
       const effects = parseJson<StatEffects>(choice.statEffects, {});
       nextStats = applyEffects(current, effects);
-      await this.prisma.simulatorAttempt.update({
-        where: { id: attemptId },
-        data: {
-          stats: JSON.stringify(nextStats),
-          answeredSituations: JSON.stringify([...answered, situationId]),
-        },
+      await this.repo.recordAnswer(attemptId, {
+        stats: JSON.stringify(nextStats),
+        answeredSituations: JSON.stringify([...answered, situationId]),
       });
     }
 
     // Keyingi stsenariyni tartib bo'yicha aniqlash.
-    const ordered = await this.prisma.situation.findMany({
-      where: { simulatorId: attempt.simulatorId, isDeleted: false },
-      orderBy: { order: "asc" },
-      select: { id: true },
-    });
+    const ordered = await this.repo.listSituationIds(attempt.simulatorId);
     const currentIdx = ordered.findIndex((s) => s.id === situationId);
     const nextIdx = currentIdx + 1;
     const next = await this.situationAt(attempt.simulatorId, nextIdx, lang);
@@ -256,10 +208,7 @@ export class SimulatorService {
   }
 
   async finish(userId: string, attemptId: string, lang = "uz") {
-    const attempt = await this.prisma.simulatorAttempt.findUnique({
-      where: { id: attemptId },
-      include: { simulator: true },
-    });
+    const attempt = await this.repo.findAttemptWithSimulator(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
 
     const stats = parseJson<StatMap>(attempt.stats, {});
@@ -272,14 +221,10 @@ export class SimulatorService {
       const archetype = computeArchetype(stats, archetypeDefs);
       // DB'ga arxetip KALITI saqlanadi (score psycho'da ma'nosiz → 0).
       if (!isCompleted) {
-        await this.prisma.simulatorAttempt.update({
-          where: { id: attemptId },
-          data: {
-            status: "completed",
-            finishedAt: new Date(),
-            score: 0,
-            rank: archetype?.key ?? null,
-          },
+        await this.repo.markCompleted(attemptId, {
+          finishedAt: new Date(),
+          score: 0,
+          rank: archetype?.key ?? null,
         });
       }
       return {
@@ -301,10 +246,12 @@ export class SimulatorService {
 
     // [O3] Status-guard: allaqachon tugatilgan urinishni QAYTA finish qilmaymiz —
     // aks holda `finishedAt`ni har kuni yangilab streak/faoliyat farming qilinardi.
+    // R6: the guard is only the `if` above, the update has no status condition; kept as is.
     if (!isCompleted) {
-      await this.prisma.simulatorAttempt.update({
-        where: { id: attemptId },
-        data: { status: "completed", finishedAt: new Date(), score, rank: rankNameUz },
+      await this.repo.markCompleted(attemptId, {
+        finishedAt: new Date(),
+        score,
+        rank: rankNameUz,
       });
     }
 
@@ -326,10 +273,7 @@ export class SimulatorService {
   }
 
   async result(userId: string, attemptId: string, lang = "uz") {
-    const attempt = await this.prisma.simulatorAttempt.findUnique({
-      where: { id: attemptId },
-      include: { simulator: true },
-    });
+    const attempt = await this.repo.findAttemptWithSimulator(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     const stats = parseJson<StatMap>(attempt.stats, {});
 
@@ -362,12 +306,7 @@ export class SimulatorService {
   }
 
   async myAttempts(userId: string, lang = "uz") {
-    const attempts = await this.prisma.simulatorAttempt.findMany({
-      where: { userId },
-      orderBy: { startedAt: "desc" },
-      take: 50,
-      include: { simulator: { include: { translations: true } } },
-    });
+    const attempts = await this.repo.listRecentAttempts(userId);
     return attempts.map((a) => {
       const mode = a.simulator?.mode ?? "sim";
       // [psycho] `rank` arxetip kalitini saqlaydi → tarixда lokalizatsiyalangan nom.
