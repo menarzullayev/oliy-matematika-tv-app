@@ -9,6 +9,8 @@ import { PaymentService } from "./payment.service";
 import { PaymentAdminService } from "./payment-admin.service";
 import { PaymentController } from "./payment.controller";
 import { PricingModule } from "../pricing/pricing.module";
+import { PricingService } from "../pricing/pricing.service";
+import { PRICING_PORT } from "./application/pricing.port";
 import { PaymentAdminController } from "./payment-admin.controller";
 import { jwtSecret } from "../common/jwt-secret";
 
@@ -17,6 +19,7 @@ import { jwtSecret } from "../common/jwt-secret";
   providers: [
     PaymentService,
     PaymentAdminService,
+    { provide: PRICING_PORT, useExisting: PricingService },
     // StorageProvider — chek rasmlari (M5 bilan bir xil token) [ADR-0027].
     { provide: STORAGE_PROVIDER, useClass: LocalStorageProvider },
     // PaymentProvider — hozir P2P Manual; gateway keyin shu token ostida almashadi [ADR-0020].
