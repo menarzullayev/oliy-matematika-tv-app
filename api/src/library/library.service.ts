@@ -38,7 +38,7 @@ export function validateProblem(
   if (finalAnswer.length < 1 || finalAnswer.length > 500) return "finalAnswer: 1..500 belgi";
   if (!Array.isArray(b.steps) || !b.steps.every((s) => typeof s === "string"))
     return "steps: matn massivi";
-  const steps = (b.steps as string[]).map((s) => cleanText(s).slice(0, 2000)).filter(Boolean);
+  const steps = b.steps.map((s) => cleanText(s).slice(0, 2000)).filter(Boolean);
   if (steps.length < 2 || steps.length > 40)
     return "steps: 2..40 qadam (faqat javob qabul qilinmaydi)";
   return { topic, statement, steps, finalAnswer };

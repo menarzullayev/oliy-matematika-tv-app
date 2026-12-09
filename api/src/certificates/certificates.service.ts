@@ -303,7 +303,7 @@ export class CertificatesService {
             e;
           });
       } catch (e) {
-        reject(e as Error);
+        reject(e);
       }
     });
   }
