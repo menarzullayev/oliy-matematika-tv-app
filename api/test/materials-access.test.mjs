@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { canAccessMaterial } from "../dist/materials/access.js";
+import { canAccessMaterial } from "../dist/materials/domain/access.js";
 
 const freeItem = { tier: "free", isPremium: false, isDemo: false };
 const demoItem = { tier: "pro", isPremium: true, isDemo: true };
