@@ -44,7 +44,7 @@ test("Library: kunlik limit, takror, parallel bir xil va parallel limit chegaras
     );
 
     // 2) takror: bir xil statement qayta -> 409 (limit hali tugamagan U2 uchun)
-    const dup = problem(1);
+    const dup = problem(50); // a statement U1 has not sent, so U2's first post is new
     assert.equal((await U2("POST", "/library/problems", dup)).status, 201);
     assert.equal((await U2("POST", "/library/problems", dup)).status, 409, "takror 409 emas");
 
