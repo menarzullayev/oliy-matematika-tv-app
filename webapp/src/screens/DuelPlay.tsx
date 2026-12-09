@@ -46,14 +46,25 @@ const fill: CSSProperties = {
 };
 
 type PipState = "win" | "lose" | "neutral" | "empty";
-type RoundResult = { you: boolean; foe: boolean | null }; // foe=null → real duel'да noma'lum (halol)
+interface RoundResult {
+  you: boolean;
+  foe: boolean | null;
+} // foe=null → real duel'да noma'lum (halol)
 
 /**
  * [P15] Raund + taymer alohida memo-komponent — taymer har 100ms yangilanadi,
  * ilgari butun DuelPlay (variantlar, pip, sarlavha) qayta chizilardi. Endi faqat
  * shu blok re-render bo'ladi. `i` o'zgarganda (yangi savol) taymer qayta boshlanadi.
  */
-const TimerBar = memo(function TimerBar({ i, active, lang }: { i: number; active: boolean; lang: Lang }) {
+const TimerBar = memo(function TimerBar({
+  i,
+  active,
+  lang,
+}: {
+  i: number;
+  active: boolean;
+  lang: Lang;
+}) {
   const [elapsed, setElapsed] = useState(0);
   const startRef = useRef(Date.now());
   useEffect(() => {
@@ -67,20 +78,52 @@ const TimerBar = memo(function TimerBar({ i, active, lang }: { i: number; active
   const tcol = frac > 0.5 ? "#22c55e" : frac > 0.25 ? "#f59e0b" : "#ef4444";
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 9 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 9,
+        }}
+      >
         <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700 }}>
           {t(lang, "duel_round")} {i + 1}/{TOTAL}
         </span>
         {active && (
-          <span style={{ fontSize: 12, fontWeight: 800, color: tcol, display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 800,
+              color: tcol,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 3,
+            }}
+          >
             <Icon name="clock" color={tcol} size={12} />
             {(frac * (WINDOW / 1000)).toFixed(1)}s
           </span>
         )}
       </div>
       {active && (
-        <div style={{ height: 5, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden", marginBottom: 14 }}>
-          <div style={{ height: "100%", width: `${Math.round(frac * 100)}%`, background: tcol, borderRadius: 999, transition: "width .12s linear" }} />
+        <div
+          style={{
+            height: 5,
+            borderRadius: 999,
+            background: "var(--surface-2)",
+            overflow: "hidden",
+            marginBottom: 14,
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${Math.round(frac * 100)}%`,
+              background: tcol,
+              borderRadius: 999,
+              transition: "width .12s linear",
+            }}
+          />
         </div>
       )}
     </>
@@ -88,7 +131,13 @@ const TimerBar = memo(function TimerBar({ i, active, lang }: { i: number; active
 });
 
 function pipColor(st: PipState): string {
-  return st === "win" ? "#22c55e" : st === "lose" ? "#ef4444" : st === "neutral" ? "#94a3b8" : "var(--surface-2)";
+  return st === "win"
+    ? "#22c55e"
+    : st === "lose"
+      ? "#ef4444"
+      : st === "neutral"
+        ? "#94a3b8"
+        : "var(--surface-2)";
 }
 
 export function DuelPlay({
@@ -141,7 +190,12 @@ export function DuelPlay({
   // [FIX-6] duel_answer_result — server ballи, busy handler ichida tozalanadi.
   useEffect(() => {
     const socket = socketRef.current;
-    const onResult = (r: { isCorrect: boolean; score: number; questionId?: string; explanation?: string | null }) => {
+    const onResult = (r: {
+      isCorrect: boolean;
+      score: number;
+      questionId?: string;
+      explanation?: string | null;
+    }) => {
       if (r.questionId && qIdRef.current && r.questionId !== qIdRef.current) return; // [FIX-6]
       setBusy(false);
       setFeedback(r.isCorrect);
@@ -181,7 +235,6 @@ export function DuelPlay({
       socket.off("connect", onConn);
       socket.off("duel_error", onErr);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Har savolда: raqibni (BOT) tasodifiy vaqtда javob berishga rejalash.
@@ -196,7 +249,6 @@ export function DuelPlay({
       if (foeTimerRef.current) clearTimeout(foeTimerRef.current);
       if (watchdogRef.current) clearTimeout(watchdogRef.current); // [P14] dangling setBusy oldi
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
   const isMulti = q?.type === "multi_select";
@@ -289,7 +341,9 @@ export function DuelPlay({
   }
 
   const renderPips = (pips: PipState[], align: "flex-start" | "flex-end") => (
-    <div style={{ display: "flex", gap: 4, marginTop: 9, alignItems: "center", justifyContent: align }}>
+    <div
+      style={{ display: "flex", gap: 4, marginTop: 9, alignItems: "center", justifyContent: align }}
+    >
       {pips.map((st, idx) => {
         const cur = idx === i;
         const size = cur ? 11 : 8;
@@ -303,7 +357,10 @@ export function DuelPlay({
               borderRadius: 999,
               background: pipColor(st),
               ...(cur && st === "empty"
-                ? { boxShadow: `0 0 0 2px rgba(139,92,246,.55)`, animation: "mpPulse 1.2s infinite" }
+                ? {
+                    boxShadow: `0 0 0 2px rgba(139,92,246,.55)`,
+                    animation: "mpPulse 1.2s infinite",
+                  }
                 : {}),
             }}
           />
@@ -331,19 +388,50 @@ export function DuelPlay({
       <div
         role="status"
         aria-live="polite"
-        style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" }}
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          overflow: "hidden",
+          clip: "rect(0,0,0,0)",
+          whiteSpace: "nowrap",
+        }}
       >
-        {feedback !== null ? `${feedback ? t(lang, "correct") : t(lang, "wrong")} · ${t(lang, "duel_siz")} ${score}` : ""}
+        {feedback !== null
+          ? `${feedback ? t(lang, "correct") : t(lang, "wrong")} · ${t(lang, "duel_siz")} ${score}`
+          : ""}
       </div>
       {/* [P10] Uzilish banneri — auto-reconnect ishlayotganini halol bildiradi */}
       {disconnected && (
-        <div role="alert" style={{ flex: "none", background: "#f59e0b", color: "#fff", fontSize: 12, fontWeight: 700, textAlign: "center", padding: "7px 12px" }}>
+        <div
+          role="alert"
+          style={{
+            flex: "none",
+            background: "#f59e0b",
+            color: "#fff",
+            fontSize: 12,
+            fontWeight: 700,
+            textAlign: "center",
+            padding: "7px 12px",
+          }}
+        >
           {t(lang, "duel_reconnecting")}
         </div>
       )}
       {/* [P19] Server socket xatosi — generic i18n (uz server-message emas) */}
       {errFlash && !disconnected && (
-        <div role="alert" style={{ flex: "none", background: "#ef4444", color: "#fff", fontSize: 12, fontWeight: 700, textAlign: "center", padding: "7px 12px" }}>
+        <div
+          role="alert"
+          style={{
+            flex: "none",
+            background: "#ef4444",
+            color: "#fff",
+            fontSize: 12,
+            fontWeight: 700,
+            textAlign: "center",
+            padding: "7px 12px",
+          }}
+        >
           {t(lang, "duel_action_err")}
         </div>
       )}
@@ -381,10 +469,21 @@ export function DuelPlay({
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 10.5, color: "var(--muted)" }}>{t(lang, "duel_siz")}</div>
-                  <div style={{ fontSize: 19, fontWeight: 850, color: "var(--brand)", lineHeight: 1 }}>{score}</div>
+                  <div
+                    style={{ fontSize: 19, fontWeight: 850, color: "var(--brand)", lineHeight: 1 }}
+                  >
+                    {score}
+                  </div>
                 </div>
                 {answered && gain > 0 && (
-                  <span style={{ fontSize: 12, fontWeight: 800, color: "#22c55e", animation: "mpPop .4s ease both" }}>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: "#22c55e",
+                      animation: "mpPop .4s ease both",
+                    }}
+                  >
                     +{gain.toFixed(1)}
                   </span>
                 )}
@@ -424,7 +523,9 @@ export function DuelPlay({
                   {/* [O1] Raqib jonli ballи HECH QACHON ko'rsatilmaydi (bot ham, real ham) —
                       ilgari bot uchun Math.random soxta ball edi va yakuniy natija bilan zid
                       kelardi. Yakunда (DuelResult) server real ballни ochadi. */}
-                  <div style={{ fontSize: 19, fontWeight: 850, color: "#8b5cf6", lineHeight: 1 }}>—</div>
+                  <div style={{ fontSize: 19, fontWeight: 850, color: "#8b5cf6", lineHeight: 1 }}>
+                    —
+                  </div>
                 </div>
                 <div
                   style={{
@@ -452,7 +553,9 @@ export function DuelPlay({
           <TimerBar i={i} active={!answered} lang={lang} />
 
           {/* Savol */}
-          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}><MathText text={q.content} /></div>
+          <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.35, marginBottom: 14 }}>
+            <MathText text={q.content} />
+          </div>
 
           {/* Variantlar */}
           {q.options.map((o) => {
@@ -505,7 +608,9 @@ export function DuelPlay({
                   fontSize: 14,
                 }}
               >
-                <span style={{ flex: 1 }}><MathText text={o.text} /></span>
+                <span style={{ flex: 1 }}>
+                  <MathText text={o.text} />
+                </span>
                 <span style={{ fontWeight: 800 }}>{mark}</span>
               </button>
             );
@@ -535,15 +640,33 @@ export function DuelPlay({
 
           {/* Raqib holati */}
           {foeStatusShow && (
-            <div style={{ textAlign: "center", fontSize: 12.5, color: "var(--muted)", marginTop: 6 }}>{foeStatus}</div>
+            <div
+              style={{ textAlign: "center", fontSize: 12.5, color: "var(--muted)", marginTop: 6 }}
+            >
+              {foeStatus}
+            </div>
           )}
 
           {/* Keyingi / Yakunlash */}
           {/* [P8] Javob berilgandan keyin to'g'ri javob izohi (o'rganish qatlami) */}
           {answered && explanation && (
-            <div style={{ marginTop: 12, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 13, padding: "12px 13px", display: "flex", gap: 9, alignItems: "flex-start", boxShadow: "var(--shadow)" }}>
+            <div
+              style={{
+                marginTop: 12,
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: 13,
+                padding: "12px 13px",
+                display: "flex",
+                gap: 9,
+                alignItems: "flex-start",
+                boxShadow: "var(--shadow)",
+              }}
+            >
               <span style={{ fontSize: 15, flex: "none" }}>💡</span>
-              <span style={{ flex: 1, fontSize: 12.5, color: "var(--text)", lineHeight: 1.5 }}><MathText text={explanation} /></span>
+              <span style={{ flex: 1, fontSize: 12.5, color: "var(--text)", lineHeight: 1.5 }}>
+                <MathText text={explanation} />
+              </span>
             </div>
           )}
           {bothDone && (
@@ -563,7 +686,9 @@ export function DuelPlay({
                 boxShadow: "0 8px 20px rgba(139,92,246,.32)",
               }}
             >
-              {i + 1 < TOTAL && i + 1 < start.questions.length ? t(lang, "next") : t(lang, "finish")}
+              {i + 1 < TOTAL && i + 1 < start.questions.length
+                ? t(lang, "next")
+                : t(lang, "finish")}
             </button>
           )}
         </div>

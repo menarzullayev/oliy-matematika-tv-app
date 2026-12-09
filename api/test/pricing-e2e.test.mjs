@@ -3,7 +3,7 @@
  * RBAC (401/403), qat'iy body whitelist (mass-assignment), status hayot sikli,
  * foydalanuvchiga faqat active tarif ko'rinishi, promo yaroqsizligi, stack bo'lmasligi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 
@@ -34,10 +34,25 @@ test("Pricing admin: RBAC, strict body, lifecycle, quote", async (t) => {
     // RBAC
     const noauth = await fetch(`${BASE}/admin/pricing/plans`);
     assert.equal(noauth.status, 401);
-    assert.equal((await U("GET", "/admin/pricing/plans")).status, 403, "oddiy user admin tarif ro'yxatini o'qidi");
-    assert.equal((await U("POST", "/admin/pricing/plans", {})).status, 403, "oddiy user tarif yaratdi");
+    assert.equal(
+      (await U("GET", "/admin/pricing/plans")).status,
+      403,
+      "oddiy user admin tarif ro'yxatini o'qidi",
+    );
+    assert.equal(
+      (await U("POST", "/admin/pricing/plans", {})).status,
+      403,
+      "oddiy user tarif yaratdi",
+    );
 
-    const plan = { code: "pro-monthly", kind: "subscription", name: "Pro oylik", amount: 100000, durationDays: 30, tier: "pro" };
+    const plan = {
+      code: "pro-monthly",
+      kind: "subscription",
+      name: "Pro oylik",
+      amount: 100000,
+      durationDays: 30,
+      tier: "pro",
+    };
 
     // mass-assignment: ruxsat etilmagan maydonlar rad etiladi
     for (const evil of [{ status: "active" }, { id: "x" }, { usedCount: 5 }, { role: "admin" }]) {
@@ -58,23 +73,66 @@ test("Pricing admin: RBAC, strict body, lifecycle, quote", async (t) => {
     assert.equal((await U("POST", "/pricing/plans/pro-monthly/quote", {})).status, 400);
 
     // lifecycle: draft→paused taqiqlangan, draft→active mumkin; code/kind o'zgarmaydi
-    assert.equal((await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "paused" })).status, 400);
-    assert.equal((await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "active", x: 1 })).status, 400);
-    assert.equal((await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "active" })).status, 200);
-    assert.equal((await A("PUT", "/admin/pricing/plans/pro-monthly", { code: "hack" })).status, 400, "code o'zgartirildi");
-    assert.equal((await A("PUT", "/admin/pricing/plans/pro-monthly", { amount: 120000 })).status, 200);
+    assert.equal(
+      (await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "paused" })).status,
+      400,
+    );
+    assert.equal(
+      (await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "active", x: 1 }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await A("PATCH", "/admin/pricing/plans/pro-monthly/status", { status: "active" })).status,
+      200,
+    );
+    assert.equal(
+      (await A("PUT", "/admin/pricing/plans/pro-monthly", { code: "hack" })).status,
+      400,
+      "code o'zgartirildi",
+    );
+    assert.equal(
+      (await A("PUT", "/admin/pricing/plans/pro-monthly", { amount: 120000 })).status,
+      200,
+    );
 
     const l1 = await U("GET", "/pricing/plans");
     const row = JSON.stringify(l1.body);
     assert.ok(row.includes("pro-monthly"));
-    assert.ok(!row.includes("maxPerUser") && !row.includes('"status"'), "ichki maydonlar oshkor bo'ldi");
+    assert.ok(
+      !row.includes("maxPerUser") && !row.includes('"status"'),
+      "ichki maydonlar oshkor bo'ldi",
+    );
 
     // promo
-    assert.equal((await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 10, amountOff: 5 })).status, 400);
-    assert.equal((await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 150 })).status, 400);
-    assert.equal((await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 10, usedCount: 0 })).status, 400);
-    assert.equal((await A("POST", "/admin/pricing/promos", { code: "half", percentOff: 50 })).status, 201);
-    assert.equal((await A("POST", "/admin/pricing/promos", { code: "other", percentOff: 10, planCode: "nope" })).status, 201);
+    assert.equal(
+      (await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 10, amountOff: 5 }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 150 })).status,
+      400,
+    );
+    assert.equal(
+      (await A("POST", "/admin/pricing/promos", { code: "BAD", percentOff: 10, usedCount: 0 }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await A("POST", "/admin/pricing/promos", { code: "half", percentOff: 50 })).status,
+      201,
+    );
+    assert.equal(
+      (
+        await A("POST", "/admin/pricing/promos", {
+          code: "other",
+          percentOff: 10,
+          planCode: "nope",
+        })
+      ).status,
+      201,
+    );
 
     const q1 = await U("POST", "/pricing/plans/pro-monthly/quote", { promoCode: "half" });
     assert.equal(q1.status, 201, JSON.stringify(q1.body));

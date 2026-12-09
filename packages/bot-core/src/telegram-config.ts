@@ -30,7 +30,9 @@ export interface BotCommandDef {
 }
 
 /** Command menu per language (Telegram: description 3-256 chars, command lowercase a-z0-9_). */
-export const BOT_COMMANDS: Readonly<Record<"default" | "uz" | "ru" | "en", readonly BotCommandDef[]>> = Object.freeze({
+export const BOT_COMMANDS: Readonly<
+  Record<"default" | "uz" | "ru" | "en", readonly BotCommandDef[]>
+> = Object.freeze({
   default: [
     { command: "start", description: "Botni ishga tushirish" },
     { command: "solve", description: "Masalani yechish" },

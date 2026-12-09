@@ -16,11 +16,17 @@ export class ExamReportsService {
     if (!v.ok) throw new BadRequestException(v.error);
     const key = dedupeKey(v.text);
     const out = await this.prisma.$transaction(async (tx) => {
-      const used = await tx.examReport.count({ where: { userId, createdAt: { gte: new Date(now.getTime() - DAY) } } });
+      const used = await tx.examReport.count({
+        where: { userId, createdAt: { gte: new Date(now.getTime() - DAY) } },
+      });
       if (used >= DAILY_LIMIT) return "limit" as const;
-      const dup = await tx.examReport.findUnique({ where: { userId_dedupeKey: { userId, dedupeKey: key } } });
+      const dup = await tx.examReport.findUnique({
+        where: { userId_dedupeKey: { userId, dedupeKey: key } },
+      });
       if (dup) return "dup" as const;
-      return tx.examReport.create({ data: { userId, examName: v.examName, text: v.text, dedupeKey: key } });
+      return tx.examReport.create({
+        data: { userId, examName: v.examName, text: v.text, dedupeKey: key },
+      });
     });
     if (out === "limit") throw new HttpException({ message: "Kunlik limit tugadi" }, 429);
     if (out === "dup") throw new HttpException({ message: "Bu savol allaqachon yuborilgan" }, 409);
@@ -64,7 +70,8 @@ export class ExamReportsService {
     const note = typeof b.note === "string" ? cleanText(b.note).slice(0, 500) : null;
     const cur = await this.prisma.examReport.findUnique({ where: { id } });
     if (!cur) throw new NotFoundException("Yozuv topilmadi");
-    if (!canReview(cur.status, to)) throw new BadRequestException(`O'tish mumkin emas: ${cur.status} -> ${to || "?"}`);
+    if (!canReview(cur.status, to))
+      throw new BadRequestException(`O'tish mumkin emas: ${cur.status} -> ${to || "?"}`);
     // Atomic: only if the status is still what we read (guards concurrent reviews)
     const r = await this.prisma.examReport.updateMany({
       where: { id, status: cur.status },

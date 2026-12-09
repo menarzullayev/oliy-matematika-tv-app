@@ -10,9 +10,13 @@
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const USAGE = "foydalanish: node scripts/daily-post.mjs [--dry-run] [--date YYYY-MM-DD] [--force] [--reveal]";
+const USAGE =
+  "foydalanish: node scripts/daily-post.mjs [--dry-run] [--date YYYY-MM-DD] [--force] [--reveal]";
 
-const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+const validDate = (s) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) &&
+  new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
 export function parseArgs(argv) {
   const o = { dryRun: false, force: false, reveal: false, date: null };
@@ -23,17 +27,20 @@ export function parseArgs(argv) {
     else if (a === "--reveal") o.reveal = true;
     else if (a === "--date") {
       o.date = argv[++i] ?? "";
-      if (!validDate(o.date)) throw new Error(`yaroqsiz sana: ${String(o.date).slice(0, 20)} (YYYY-MM-DD)`);
+      if (!validDate(o.date))
+        throw new Error(`yaroqsiz sana: ${String(o.date).slice(0, 20)} (YYYY-MM-DD)`);
     } else throw new Error(`noma'lum argument: ${String(a).slice(0, 30)}\n${USAGE}`);
   }
-  if (o.dryRun && (o.force || o.reveal)) throw new Error("--dry-run bilan --force/--reveal birga ishlamaydi");
+  if (o.dryRun && (o.force || o.reveal))
+    throw new Error("--dry-run bilan --force/--reveal birga ishlamaydi");
   return o;
 }
 
 const OUTCOME_TEXT = {
   off: "O'chiq: DAILY_CHANNEL_ID o'rnatilmagan.",
   none: "Hozir bajariladigan qadam yo'q (vaqt oynasi yoki holat). Qo'lda: --force.",
-  generated: "Masala tayyorlandi (status ready). Kanalga chiqarish: yana ishga tushiring (--force) yoki 08:00 ni kuting.",
+  generated:
+    "Masala tayyorlandi (status ready). Kanalga chiqarish: yana ishga tushiring (--force) yoki 08:00 ni kuting.",
   generate_failed: "Masala tayyorlanmadi (tasdiqlanmadi yoki xato); adminlarga xabar ketdi.",
   posted: "Masala kanalga yuborildi.",
   revealed: "Yechim kanalga yuborildi.",
@@ -52,10 +59,20 @@ export async function run(argv, svc, tashkentDate) {
   const date = o.date ?? tashkentDate(new Date());
   if (o.dryRun) {
     const r = await svc.dryRun(date);
-    if (!r.ok && !r.result) return `Dry-run rad etildi: ${r.reason === "budget" ? OUTCOME_TEXT.blocked_budget : OUTCOME_TEXT.blocked_disabled}`;
+    if (!r.ok && !r.result)
+      return `Dry-run rad etildi: ${r.reason === "budget" ? OUTCOME_TEXT.blocked_budget : OUTCOME_TEXT.blocked_disabled}`;
     const res = r.result;
-    if (!r.ok) return `Dry-run: masala chiqmadi (${res.status}: ${String(res.error ?? res.reason ?? "").slice(0, 200)}), xarajat $${Number(res.cost_usd ?? 0).toFixed(4)}`;
-    return [`=== ${date} · ${res.topic_label ?? res.topic} · $${Number(res.cost_usd ?? 0).toFixed(4)} (kanalga yuborilmadi) ===`, "", "--- 08:00 POST ---", res.post_text, "", "--- 20:00 YECHIM ---", res.solution].join("\n");
+    if (!r.ok)
+      return `Dry-run: masala chiqmadi (${res.status}: ${String(res.error ?? res.reason ?? "").slice(0, 200)}), xarajat $${Number(res.cost_usd ?? 0).toFixed(4)}`;
+    return [
+      `=== ${date} · ${res.topic_label ?? res.topic} · $${Number(res.cost_usd ?? 0).toFixed(4)} (kanalga yuborilmadi) ===`,
+      "",
+      "--- 08:00 POST ---",
+      res.post_text,
+      "",
+      "--- 20:00 YECHIM ---",
+      res.solution,
+    ].join("\n");
   }
   const out = await svc.runOnce(date, { force: o.force, forceReveal: o.reveal });
   return `${date}: ${out}. ${OUTCOME_TEXT[out] ?? ""}`.trim();

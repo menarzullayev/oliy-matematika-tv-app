@@ -2,52 +2,106 @@
 
 :root {
   --canvas: #e8edf3;
-  --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
-  --surface: #ffffff; --surface-2: #f1f5f9; --surface-3: #f8fafc;
-  --border: #e7ecf2; --border-2: #eef2f6;
-  --brand: #2AABEE; --brand-d: #1f8fca;
-  --test: #2AABEE; --sim: #8b5cf6; --live: #ef4444; --premium: #f59e0b;
-  --course: #22c55e; --material: #14b8a6; --cert: #10b981; --gold: #f59e0b; --duel: #6366f1;
-  --green: #22c55e; --green-d: #15a34a; --correct-bg: #effdf4; --wrong-bg: #fef2f2;
-  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06);
-  --shadow-lg: 0 10px 40px rgba(15,23,42,.14);
-  --header-bg: rgba(255,255,255,.82); --nav-bg: rgba(255,255,255,.9);
-  --pad: 16px; --gap: 12px; --cardpad: 14px; --radius: 18px;
+  --text: #0f172a;
+  --muted: #64748b;
+  --faint: #94a3b8;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #f8fafc;
+  --border: #e7ecf2;
+  --border-2: #eef2f6;
+  --brand: #2aabee;
+  --brand-d: #1f8fca;
+  --test: #2aabee;
+  --sim: #8b5cf6;
+  --live: #ef4444;
+  --premium: #f59e0b;
+  --course: #22c55e;
+  --material: #14b8a6;
+  --cert: #10b981;
+  --gold: #f59e0b;
+  --duel: #6366f1;
+  --green: #22c55e;
+  --green-d: #15a34a;
+  --correct-bg: #effdf4;
+  --wrong-bg: #fef2f2;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 10px 40px rgba(15, 23, 42, 0.14);
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --nav-bg: rgba(255, 255, 255, 0.9);
+  --pad: 16px;
+  --gap: 12px;
+  --cardpad: 14px;
+  --radius: 18px;
   /* Onboarding: oq matn ustidagi CTA tugmalar uchun qorong'ilashtirilgan aksentlar (WCAG AA ≥4.5:1). */
-  --brand-cta: #19678f; --live-cta: #8f2929; --cert-cta: #0b7a54; --material-cta: #0c6e64;
+  --brand-cta: #19678f;
+  --live-cta: #8f2929;
+  --cert-cta: #0b7a54;
+  --material-cta: #0c6e64;
   /* Onboarding: auth hero — o'ziga xos ko'k→binafsha duoton (generic Telegram-ko'k emas). */
-  --onb-hero-1: #2AABEE; --onb-hero-2: #6d5ef0; --onb-hero-3: #4433a8;
+  --onb-hero-1: #2aabee;
+  --onb-hero-2: #6d5ef0;
+  --onb-hero-3: #4433a8;
 }
 [data-theme="dark"] {
   --canvas: #0b1016;
-  --text: #eef3f8; --muted: #94a3b3; --faint: #6b7a8a;
-  --surface: #1a2431; --surface-2: #222f3e; --surface-3: #151d27;
-  --border: #28323f; --border-2: #222d39;
-  --brand: #4bb8f0; --brand-d: #7ccbf5;
-  --correct-bg: rgba(34,197,94,.14); --wrong-bg: rgba(239,68,68,.15);
+  --text: #eef3f8;
+  --muted: #94a3b3;
+  --faint: #6b7a8a;
+  --surface: #1a2431;
+  --surface-2: #222f3e;
+  --surface-3: #151d27;
+  --border: #28323f;
+  --border-2: #222d39;
+  --brand: #4bb8f0;
+  --brand-d: #7ccbf5;
+  --correct-bg: rgba(34, 197, 94, 0.14);
+  --wrong-bg: rgba(239, 68, 68, 0.15);
   --green-d: #4ade80;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.4);
-  --shadow-lg: 0 14px 48px rgba(0,0,0,.55);
-  --header-bg: rgba(20,28,38,.82); --nav-bg: rgba(20,28,38,.92);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 14px 48px rgba(0, 0, 0, 0.55);
+  --header-bg: rgba(20, 28, 38, 0.82);
+  --nav-bg: rgba(20, 28, 38, 0.92);
   --brand-cta: #2d6e90;
 }
-[data-density="compact"] { --pad: 12px; --gap: 9px; --cardpad: 11px; --radius: 15px; }
+[data-density="compact"] {
+  --pad: 12px;
+  --gap: 9px;
+  --cardpad: 11px;
+  --radius: 15px;
+}
 
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+}
+html,
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   color: var(--text);
   background:
-    radial-gradient(1100px 600px at 15% -5%, rgba(42,171,238,.10), transparent 60%),
-    radial-gradient(900px 600px at 110% 10%, rgba(139,92,246,.08), transparent 55%),
+    radial-gradient(1100px 600px at 15% -5%, rgba(42, 171, 238, 0.1), transparent 60%),
+    radial-gradient(900px 600px at 110% 10%, rgba(139, 92, 246, 0.08), transparent 55%),
     var(--canvas);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-a { color: var(--brand); text-decoration: none; }
-a:hover { color: var(--brand-d); }
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--brand-d);
+}
 
 /*
  * Button matni body rangini (var(--text)) MEROS qilsin. Browser user-agent
@@ -56,7 +110,10 @@ a:hover { color: var(--brand-d); }
  * sarlavhalar QORA chiqardi (Materiallar/Interaktiv). Explicit color'li tugmalar
  * (color:#fff, color:var(--brand)) o'zgarmaydi — inline style bu qoidadan ustun.
  */
-button { color: inherit; font-family: inherit; }
+button {
+  color: inherit;
+  font-family: inherit;
+}
 
 /*
  * [P12] Harakatni kamaytirish afzalligini hurmat qilamiz — Duel/Simulyator/HUB'da
@@ -64,7 +121,9 @@ button { color: inherit; font-family: inherit; }
  * Bu global qoida barcha keyframe animatsiya va o'tishlarni deyarli o'chiradi.
  */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -72,22 +131,109 @@ button { color: inherit; font-family: inherit; }
   }
 }
 
-.noscroll::-webkit-scrollbar { width: 0; height: 0; }
-.noscroll { scrollbar-width: none; }
+.noscroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.noscroll {
+  scrollbar-width: none;
+}
 
 /* Full-screen reflow: kontent markazda, maks 880px; kartalar responsiv grid. */
-.fs-wrap { padding-left: max(16px, calc((100% - 880px) / 2)); padding-right: max(16px, calc((100% - 880px) / 2)); }
-.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; }
-.cardgrid > .span { grid-column: 1 / -1; }
-.cardgrid > button { margin-bottom: 0 !important; }
-.pgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+.fs-wrap {
+  padding-left: max(16px, calc((100% - 880px) / 2));
+  padding-right: max(16px, calc((100% - 880px) / 2));
+}
+.cardgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.cardgrid > .span {
+  grid-column: 1 / -1;
+}
+.cardgrid > button {
+  margin-bottom: 0 !important;
+}
+.pgrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+}
 
-@keyframes mpPop { 0% { transform: scale(.9); opacity: 0 } 60% { transform: scale(1.03) } 100% { transform: scale(1); opacity: 1 } }
-@keyframes mpRise { from { transform: translateY(10px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
-@keyframes mpFlame { 0%,100% { transform: scale(1) rotate(-3deg) } 50% { transform: scale(1.12) rotate(3deg) } }
-@keyframes mpConf { 0% { transform: translateY(-10px) rotate(0); opacity: 1 } 100% { transform: translateY(340px) rotate(520deg); opacity: 0 } }
-@keyframes mpSpin { to { transform: rotate(360deg) } }
-@keyframes mpShimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
-@keyframes mpRing { from { stroke-dashoffset: 339 } }
-@keyframes mpPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5) } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0) } }
-@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes mpPop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes mpRise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes mpFlame {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(3deg);
+  }
+}
+@keyframes mpConf {
+  0% {
+    transform: translateY(-10px) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(340px) rotate(520deg);
+    opacity: 0;
+  }
+}
+@keyframes mpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mpShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes mpRing {
+  from {
+    stroke-dashoffset: 339;
+  }
+}
+@keyframes mpPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

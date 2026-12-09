@@ -30,7 +30,6 @@ export function PsychoRun({
 
   useEffect(() => {
     if (!situation) void finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function finish() {
@@ -76,8 +75,24 @@ export function PsychoRun({
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 16px 120px" }}>
           {/* Progress */}
-          <div style={{ height: 7, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden", margin: "6px 0 5px" }}>
-            <div style={{ height: "100%", width: `${progress}%`, borderRadius: 999, background: PURPLE, transition: "width .4s ease" }} />
+          <div
+            style={{
+              height: 7,
+              borderRadius: 999,
+              background: "var(--surface-2)",
+              overflow: "hidden",
+              margin: "6px 0 5px",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${progress}%`,
+                borderRadius: 999,
+                background: PURPLE,
+                transition: "width .4s ease",
+              }}
+            />
           </div>
           <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 700, marginBottom: 16 }}>
             {t(lang, "psycho_q")} {idx + 1}/{total}
@@ -86,7 +101,13 @@ export function PsychoRun({
           {/* Vaziyat */}
           <div
             key={situation.id}
-            style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.45, marginBottom: 18, animation: "mpRise .3s ease both" }}
+            style={{
+              fontSize: 17,
+              fontWeight: 750,
+              lineHeight: 1.45,
+              marginBottom: 18,
+              animation: "mpRise .3s ease both",
+            }}
           >
             {situation.content}
           </div>
@@ -130,11 +151,21 @@ export function PsychoRun({
               >
                 {LETTERS[i]}
               </span>
-              <span style={{ flex: 1, fontSize: 14.5, lineHeight: 1.4, color: "var(--text)" }}>{c.text}</span>
+              <span style={{ flex: 1, fontSize: 14.5, lineHeight: 1.4, color: "var(--text)" }}>
+                {c.text}
+              </span>
             </button>
           ))}
 
-          <p style={{ fontSize: 11.5, color: "var(--muted)", textAlign: "center", marginTop: 14, lineHeight: 1.5 }}>
+          <p
+            style={{
+              fontSize: 11.5,
+              color: "var(--muted)",
+              textAlign: "center",
+              marginTop: 14,
+              lineHeight: 1.5,
+            }}
+          >
             {t(lang, "psycho_no_right")}
           </p>
         </div>

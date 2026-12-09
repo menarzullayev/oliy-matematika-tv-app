@@ -52,7 +52,9 @@ export function SimList({
       </p>
 
       {simulators.length === 0 && (
-        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_simulators")}</p>
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+          {t(lang, "no_simulators")}
+        </p>
       )}
 
       {simulators.map((s) => {
@@ -60,11 +62,7 @@ export function SimList({
         const locked = s.tier !== "free" && !s.isDemo && !hasPremium;
         const tc = tierColor(s.tier);
         const indicators = s.stats?.length || 4;
-        const tierBadge = locked
-          ? `💎 ${t(lang, "premium")}`
-          : s.isDemo
-            ? t(lang, "demo")
-            : s.tier;
+        const tierBadge = locked ? `💎 ${t(lang, "premium")}` : s.isDemo ? t(lang, "demo") : s.tier;
         const badgeColor = locked ? "#8b5cf6" : s.isDemo ? "#22c55e" : tc;
 
         return (
@@ -98,7 +96,11 @@ export function SimList({
                 placeItems: "center",
               }}
             >
-              <Icon name={locked ? "lock" : "sim"} color={locked ? "var(--faint)" : accent} size={23} />
+              <Icon
+                name={locked ? "lock" : "sim"}
+                color={locked ? "var(--faint)" : accent}
+                size={23}
+              />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -121,7 +123,15 @@ export function SimList({
                   {s.description}
                 </div>
               )}
-              <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <div
+                style={{
+                  marginTop: 8,
+                  display: "flex",
+                  gap: 6,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
                 <span
                   style={{
                     fontSize: 10,
@@ -143,7 +153,12 @@ export function SimList({
                 </span>
               </div>
             </div>
-            <Icon name="chevRight" color="var(--faint)" size={18} style={{ flex: "none", alignSelf: "center" } as CSSProperties} />
+            <Icon
+              name="chevRight"
+              color="var(--faint)"
+              size={18}
+              style={{ flex: "none", alignSelf: "center" } as CSSProperties}
+            />
           </button>
         );
       })}

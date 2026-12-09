@@ -1,16 +1,44 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { strictBody, optDate } from "../common/strict-body";
 import { canTransition, isPurchasable, quote, validatePlanInput, type Promo } from "./pricing";
 
 export const PLAN_FIELDS = [
-  "code", "kind", "name", "description", "amount", "durationDays", "tier", "startsAt", "endsAt", "maxPerUser",
+  "code",
+  "kind",
+  "name",
+  "description",
+  "amount",
+  "durationDays",
+  "tier",
+  "startsAt",
+  "endsAt",
+  "maxPerUser",
 ] as const;
 /** Update: code/kind o'zgarmaydi (o'tgan to'lovlar ma'nosi buzilmasin). */
 export const PLAN_UPDATE_FIELDS = [
-  "name", "description", "amount", "durationDays", "tier", "startsAt", "endsAt", "maxPerUser",
+  "name",
+  "description",
+  "amount",
+  "durationDays",
+  "tier",
+  "startsAt",
+  "endsAt",
+  "maxPerUser",
 ] as const;
-export const PROMO_FIELDS = ["code", "percentOff", "amountOff", "planCode", "expiresAt", "maxUses"] as const;
+export const PROMO_FIELDS = [
+  "code",
+  "percentOff",
+  "amountOff",
+  "planCode",
+  "expiresAt",
+  "maxUses",
+] as const;
 
 const str = (v: unknown, d = ""): string => (typeof v === "string" ? v : d);
 
@@ -46,7 +74,8 @@ export class PricingService {
     const b = strictBody(body, PLAN_UPDATE_FIELDS);
     const cur = await this.prisma.pricingPlan.findUnique({ where: { code } });
     if (!cur) throw new NotFoundException("Tarif topilmadi");
-    if (cur.status === "retired") throw new BadRequestException("Arxivlangan tarifni o'zgartirib bo'lmaydi");
+    if (cur.status === "retired")
+      throw new BadRequestException("Arxivlangan tarifni o'zgartirib bo'lmaydi");
     const merged = {
       ...cur,
       ...(b.name !== undefined ? { name: str(b.name) } : {}),
@@ -60,7 +89,15 @@ export class PricingService {
     };
     const errs = validatePlanInput(merged);
     if (errs.length) throw new BadRequestException(errs.join("; "));
-    const { id: _id, createdAt: _c, updatedAt: _u, code: _code, kind: _k, status: _s, ...data } = merged;
+    const {
+      id: _id,
+      createdAt: _c,
+      updatedAt: _u,
+      code: _code,
+      kind: _k,
+      status: _s,
+      ...data
+    } = merged;
     return this.prisma.pricingPlan.update({ where: { code }, data });
   }
 
@@ -82,11 +119,20 @@ export class PricingService {
   async createPromo(body: unknown) {
     const b = strictBody(body, PROMO_FIELDS);
     const code = str(b.code).trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) throw new BadRequestException("code: A-Z, 0-9, _ - (3-32)");
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code))
+      throw new BadRequestException("code: A-Z, 0-9, _ - (3-32)");
     const hasPct = b.percentOff != null;
     const hasAmt = b.amountOff != null;
-    if (hasPct === hasAmt) throw new BadRequestException("Aynan bittasi: percentOff yoki amountOff");
-    if (hasPct && !(Number.isInteger(b.percentOff) && (b.percentOff as number) >= 1 && (b.percentOff as number) <= 100))
+    if (hasPct === hasAmt)
+      throw new BadRequestException("Aynan bittasi: percentOff yoki amountOff");
+    if (
+      hasPct &&
+      !(
+        Number.isInteger(b.percentOff) &&
+        (b.percentOff as number) >= 1 &&
+        (b.percentOff as number) <= 100
+      )
+    )
       throw new BadRequestException("percentOff: 1..100 butun");
     if (hasAmt && !(Number.isInteger(b.amountOff) && (b.amountOff as number) > 0))
       throw new BadRequestException("amountOff: musbat butun");
@@ -117,17 +163,30 @@ export class PricingService {
     return rows
       .filter((p) => isPurchasable(p, now, 0).ok)
       .map((p) => ({
-        code: p.code, kind: p.kind, name: p.name, description: p.description,
-        amount: p.amount, durationDays: p.durationDays, tier: p.tier,
+        code: p.code,
+        kind: p.kind,
+        name: p.name,
+        description: p.description,
+        amount: p.amount,
+        durationDays: p.durationDays,
+        tier: p.tier,
       }));
   }
 
   /** Narx taklifi (hech narsa yozmaydi). Yaroqsiz promo jimgina e'tiborsiz emas — aniq xabar. */
-  async quoteFor(userId: string, code: string, promoCode?: unknown, now = new Date(), strictPromo = false) {
+  async quoteFor(
+    userId: string,
+    code: string,
+    promoCode?: unknown,
+    now = new Date(),
+    strictPromo = false,
+  ) {
     const plan = await this.prisma.pricingPlan.findUnique({ where: { code } });
     if (!plan) throw new NotFoundException("Tarif topilmadi");
     // pending ham sanaladi: ko'p so'rov yuborib maxPerUser'ni aylanib o'tib bo'lmasin
-    const bought = await this.prisma.paymentRequest.count({ where: { userId, planCode: plan.code, status: { in: ["pending", "approved"] } } });
+    const bought = await this.prisma.paymentRequest.count({
+      where: { userId, planCode: plan.code, status: { in: ["pending", "approved"] } },
+    });
     const p = isPurchasable(plan, now, plan.maxPerUser != null ? bought : 0);
     if (!p.ok) throw new BadRequestException(`Tarif sotuvda emas: ${p.reason}`);
     const promos: Promo[] = [];
@@ -136,7 +195,8 @@ export class PricingService {
       const pc = str(promoCode).trim().toUpperCase();
       const pr = await this.prisma.pricingPromo.findUnique({ where: { code: pc } });
       const bad =
-        !pr || !pr.active ||
+        !pr ||
+        !pr.active ||
         (pr.expiresAt && pr.expiresAt <= now) ||
         (pr.maxUses != null && pr.usedCount >= pr.maxUses) ||
         (pr.planCode && pr.planCode !== plan.code);
@@ -144,7 +204,13 @@ export class PricingService {
       if (bad) promoNote = "Promo kod yaroqsiz";
       else promos.push({ code: pr.code, percentOff: pr.percentOff, amountOff: pr.amountOff });
     }
-    return { plan: plan.code, ...quote(plan, promos), promoNote, durationDays: plan.durationDays, tier: plan.tier };
+    return {
+      plan: plan.code,
+      ...quote(plan, promos),
+      promoNote,
+      durationDays: plan.durationDays,
+      tier: plan.tier,
+    };
   }
 
   /**
@@ -163,6 +229,9 @@ export class PricingService {
 
   /** To'lov rad etilganda promo'ni qaytaradi (0 dan pastga tushmaydi). */
   async releasePromo(code: string): Promise<void> {
-    await this.prisma.pricingPromo.updateMany({ where: { code, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
+    await this.prisma.pricingPromo.updateMany({
+      where: { code, usedCount: { gt: 0 } },
+      data: { usedCount: { decrement: 1 } },
+    });
   }
 }

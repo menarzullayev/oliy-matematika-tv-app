@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   pointsForAnswer,
@@ -92,16 +92,25 @@ test("duelWinner: durrang", () => {
 // ─────────────── botScore ───────────────
 test("botScore: rng=0 → barchasi to'g'ri (accuracy=0.6)", () => {
   // rng() < 0.6 doim rost (0 < 0.6) → har savol to'g'ri
-  assert.equal(botScore(5, 100, 0.6, () => 0), 500);
+  assert.equal(
+    botScore(5, 100, 0.6, () => 0),
+    500,
+  );
 });
 
 test("botScore: rng=0.9 → hech biri to'g'ri emas (accuracy=0.6)", () => {
   // 0.9 < 0.6 doim yolg'on → 0 ball
-  assert.equal(botScore(5, 100, 0.6, () => 0.9), 0);
+  assert.equal(
+    botScore(5, 100, 0.6, () => 0.9),
+    0,
+  );
 });
 
 test("botScore: 0 savol → 0 ball", () => {
-  assert.equal(botScore(0, 100, 0.6, () => 0), 0);
+  assert.equal(
+    botScore(0, 100, 0.6, () => 0),
+    0,
+  );
 });
 
 // ───── REQ-004 / EVID-038: multi_select ─────
@@ -113,7 +122,11 @@ const OPTS = [
   { id: "d", isCorrect: false },
 ];
 test("multi_select: aynan to'g'ri to'plam — to'g'ri (tartibdan qat'i nazar)", () => {
-  assert.deepEqual(scoreSelection("multi_select", ["c", "a"], OPTS), { valid: true, isCorrect: true, ids: ["a", "c"] });
+  assert.deepEqual(scoreSelection("multi_select", ["c", "a"], OPTS), {
+    valid: true,
+    isCorrect: true,
+    ids: ["a", "c"],
+  });
 });
 test("multi_select: qisman / ortiqcha tanlov — QISMAN BALL YO'Q", () => {
   assert.equal(scoreSelection("multi_select", ["a"], OPTS).isCorrect, false, "yetishmaydi");
@@ -136,6 +149,9 @@ test("single_choice: aynan bitta variant; ikki variant yuborib 'to'g'ri'ni yashi
   assert.equal(scoreSelection("single_choice", ["a", "c"], OPTS).valid, false);
 });
 test("multi_select: to'g'ri variant belgilanmagan savol hech qachon 'to'g'ri' bo'lmaydi", () => {
-  const none = [{ id: "a", isCorrect: false }, { id: "b", isCorrect: false }];
+  const none = [
+    { id: "a", isCorrect: false },
+    { id: "b", isCorrect: false },
+  ];
   assert.equal(scoreSelection("multi_select", ["a"], none).isCorrect, false);
 });

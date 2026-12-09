@@ -33,11 +33,13 @@ export const BF_TEXT = {
   failedFinal: "Kechirasiz, batafsil variant chiqmadi. Masalani qayta yuborishingiz mumkin.",
 };
 
-export const bfKeyboard = (jobId: string) => ({ inline_keyboard: [[{ text: BF_TEXT.button, callback_data: `${BF_PREFIX}${jobId}` }]] });
+export const bfKeyboard = (jobId: string) => ({
+  inline_keyboard: [[{ text: BF_TEXT.button, callback_data: `${BF_PREFIX}${jobId}` }]],
+});
 
 /** callback_data -> original job id (strict uuid) or null. */
 export function parseBfData(data: string): string | null {
-  const m = String(data).match(/^bf:([0-9a-f-]{36})$/);
+  const m = /^bf:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
 
@@ -68,7 +70,8 @@ export function decideBatafsil(i: BfDecisionInput): BfDecision {
   if (i.status !== "done" || !i.meta.solution || !i.meta.statement) return deny(BF_TEXT.missing);
   if (i.now - i.createdAt > BF_TTL_MS) return deny(BF_TEXT.stale);
   if (i.meta.bfState === "done") return deny(BF_TEXT.done);
-  if (i.meta.bfState === "running" && i.now - Number(i.meta.bfAt ?? 0) < BF_RUNNING_STALE_MS) return deny(BF_TEXT.running);
+  if (i.meta.bfState === "running" && i.now - Number(i.meta.bfAt ?? 0) < BF_RUNNING_STALE_MS)
+    return deny(BF_TEXT.running);
   if (Number(i.meta.bfTries ?? 0) >= BF_MAX_TRIES_PER_JOB) return deny(BF_TEXT.tries);
   if (i.userDayCount >= BF_DAILY_PER_USER) return deny(BF_TEXT.daily);
   if (i.userRunning >= 1) return deny(BF_TEXT.userBusy);

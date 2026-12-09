@@ -33,7 +33,9 @@ export const ATTEMPT_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 const KEY_RE = /^[A-Za-z0-9_-]+$/;
 
 export function isValidKey(key: unknown): key is string {
-  return typeof key === "string" && key.length >= 1 && key.length <= MAX_KEY_LEN && KEY_RE.test(key);
+  return (
+    typeof key === "string" && key.length >= 1 && key.length <= MAX_KEY_LEN && KEY_RE.test(key)
+  );
 }
 
 export function isValidValue(value: unknown): value is string {
@@ -114,11 +116,21 @@ export function cloudBackend(cs: TgCloudStorage, timeoutMs: number = CLOUD_TIMEO
         : Promise.resolve(null),
     set: (key, value) =>
       isValidKey(key) && isValidValue(value)
-        ? callCloud<boolean>(timeoutMs, false, (done) => cs.setItem(key, value, done), (r) => r === true)
+        ? callCloud<boolean>(
+            timeoutMs,
+            false,
+            (done) => cs.setItem(key, value, done),
+            (r) => r === true,
+          )
         : Promise.resolve(false),
     remove: (key) =>
       isValidKey(key)
-        ? callCloud<boolean>(timeoutMs, false, (done) => cs.removeItem(key, done), (r) => r === true)
+        ? callCloud<boolean>(
+            timeoutMs,
+            false,
+            (done) => cs.removeItem(key, done),
+            (r) => r === true,
+          )
         : Promise.resolve(false),
     keys: () =>
       callCloud<string[] | null>(
@@ -219,11 +231,17 @@ export function createKv(opts: KvOptions): Kv {
     },
     async set(key, value) {
       if (!isValidKey(key) || !isValidValue(value)) return false;
-      const [c, l] = await Promise.all([cloud()?.set(key, value) ?? false, local()?.set(key, value) ?? false]);
+      const [c, l] = await Promise.all([
+        cloud()?.set(key, value) ?? false,
+        local()?.set(key, value) ?? false,
+      ]);
       return c || l;
     },
     async remove(key) {
-      const [c, l] = await Promise.all([cloud()?.remove(key) ?? false, local()?.remove(key) ?? false]);
+      const [c, l] = await Promise.all([
+        cloud()?.remove(key) ?? false,
+        local()?.remove(key) ?? false,
+      ]);
       return c || l;
     },
     async keys() {
@@ -308,7 +326,13 @@ export function decodeAttemptState(raw: string | null, ctx: AttemptCtx): Attempt
   if (ctx.now - r.t > ATTEMPT_TTL_MS) return null;
   if (!isIndex(r.i, ctx.total)) return null;
   const fl = Array.isArray(r.fl) ? r.fl.filter((n): n is number => isIndex(n, ctx.total)) : [];
-  const out: AttemptState = { v: SCHEMA_VERSION, aid: ctx.attemptId, i: r.i, fl: [...new Set(fl)].sort((a, b) => a - b), t: r.t };
+  const out: AttemptState = {
+    v: SCHEMA_VERSION,
+    aid: ctx.attemptId,
+    i: r.i,
+    fl: [...new Set(fl)].sort((a, b) => a - b),
+    t: r.t,
+  };
   const dr = r.dr as { q?: unknown; o?: unknown } | undefined;
   if (dr && isIndex(dr.q, ctx.total) && typeof dr.o === "string" && OPTION_ID_RE.test(dr.o)) {
     out.dr = { q: dr.q, o: dr.o };
@@ -414,7 +438,13 @@ export async function savePrefs(
   now: number = Date.now(),
 ): Promise<Prefs> {
   const cur = await loadPrefs(kv);
-  const next: Prefs = { v: SCHEMA_VERSION, t: now, lang: cur?.lang, theme: cur?.theme, haptics: cur?.haptics };
+  const next: Prefs = {
+    v: SCHEMA_VERSION,
+    t: now,
+    lang: cur?.lang,
+    theme: cur?.theme,
+    haptics: cur?.haptics,
+  };
   if (patch.lang !== undefined) next.lang = patch.lang;
   if (patch.theme !== undefined) next.theme = patch.theme;
   if (patch.haptics !== undefined) next.haptics = patch.haptics;

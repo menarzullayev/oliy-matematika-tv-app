@@ -12,7 +12,10 @@ import type { Server, Socket } from "socket.io";
 import { LiveService } from "./live.service";
 import { DuelService } from "./duel.service";
 
-type AnswerResult = { isCorrect: boolean; score: number };
+interface AnswerResult {
+  isCorrect: boolean;
+  score: number;
+}
 
 interface AuthedSocket extends Socket {
   data: {
@@ -52,7 +55,7 @@ export class LiveGateway implements OnGatewayConnection {
   handleConnection(client: AuthedSocket): void {
     const token =
       (client.handshake.auth?.token as string | undefined) ??
-      (client.handshake.headers["authorization"] as string | undefined)?.replace(/^Bearer /, "");
+      (client.handshake.headers.authorization as string | undefined)?.replace(/^Bearer /, "");
     if (!token) {
       client.emit("auth_error", { message: "Token yo'q" });
       client.disconnect(true);
@@ -123,7 +126,8 @@ export class LiveGateway implements OnGatewayConnection {
   @SubscribeMessage("answer")
   async onAnswer(
     @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() body: { sessionId: string; questionId: string; optionId?: string; optionIds?: string[] },
+    @MessageBody()
+    body: { sessionId: string; questionId: string; optionId?: string; optionIds?: string[] },
   ) {
     try {
       const userId = this.userId(client);
@@ -135,7 +139,12 @@ export class LiveGateway implements OnGatewayConnection {
         client.emit("answer_result", { ...prev, questionId: body.questionId, duplicate: true });
         return prev;
       }
-      const res = await this.live.answer(userId, body.sessionId, body.questionId, body.optionIds ?? (body.optionId as string));
+      const res = await this.live.answer(
+        userId,
+        body.sessionId,
+        body.questionId,
+        body.optionIds ?? body.optionId!,
+      );
       cache.set(key, res);
       client.emit("answer_result", { ...res, questionId: body.questionId }); // is_correct submit'dan keyin
       await this.broadcastLeaderboard(body.sessionId);
@@ -186,7 +195,8 @@ export class LiveGateway implements OnGatewayConnection {
   @SubscribeMessage("duel_answer")
   async onDuelAnswer(
     @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() body: { duelId: string; questionId: string; optionId?: string; optionIds?: string[] },
+    @MessageBody()
+    body: { duelId: string; questionId: string; optionId?: string; optionIds?: string[] },
   ) {
     try {
       const userId = this.userId(client);
@@ -195,10 +205,19 @@ export class LiveGateway implements OnGatewayConnection {
       const cache = (client.data.duelAnswers ??= new Map());
       const prev = cache.get(key);
       if (prev) {
-        client.emit("duel_answer_result", { ...prev, questionId: body.questionId, duplicate: true });
+        client.emit("duel_answer_result", {
+          ...prev,
+          questionId: body.questionId,
+          duplicate: true,
+        });
         return prev;
       }
-      const res = await this.duel.answer(userId, body.duelId, body.questionId, body.optionIds ?? (body.optionId as string));
+      const res = await this.duel.answer(
+        userId,
+        body.duelId,
+        body.questionId,
+        body.optionIds ?? body.optionId!,
+      );
       cache.set(key, res);
       client.emit("duel_answer_result", { ...res, questionId: body.questionId });
       // [O6] Real duel — raqibga "javob berdi" broadcast (KALITSIZ, ball emas:

@@ -15,7 +15,16 @@ import { PrizeController } from "./prize.controller";
   imports: [
     JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
   ],
-  providers: [UserService, JwtGuard, RolesGuard, EngagementService, ReengageService, PathService, GroupService, PrizeService],
+  providers: [
+    UserService,
+    JwtGuard,
+    RolesGuard,
+    EngagementService,
+    ReengageService,
+    PathService,
+    GroupService,
+    PrizeService,
+  ],
   controllers: [UserController, PrizeController],
 })
 export class UserModule {}

@@ -6,7 +6,9 @@ import { ExamReportsService } from "./exam-reports.service";
 import { ExamReportsController, ExamReportsAdminController } from "./exam-reports.controller";
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" })],
+  imports: [
+    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
+  ],
   providers: [ExamReportsService, JwtGuard, RolesGuard],
   controllers: [ExamReportsController, ExamReportsAdminController],
 })

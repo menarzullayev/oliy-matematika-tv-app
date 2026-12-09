@@ -31,10 +31,7 @@ export interface PaymentProvider {
   /** Provayder identifikatori (p2p | payme | click ...). */
   readonly method: string;
   /** To'lovni boshlaydi — foydalanuvchiga ko'rsatiladigan ko'rsatmalarni qaytaradi. */
-  initiate(
-    input: InitiatePaymentInput,
-    settings: PaymentInstructions,
-  ): InitiatePaymentResult;
+  initiate(input: InitiatePaymentInput, settings: PaymentInstructions): InitiatePaymentResult;
 }
 
 /** Nest DI token'i — gateway keyin shu token ostida almashtiriladi. */
@@ -48,10 +45,7 @@ export const PAYMENT_PROVIDER = Symbol("PAYMENT_PROVIDER");
 export class ManualProvider implements PaymentProvider {
   readonly method = "p2p";
 
-  initiate(
-    input: InitiatePaymentInput,
-    settings: PaymentInstructions,
-  ): InitiatePaymentResult {
+  initiate(input: InitiatePaymentInput, settings: PaymentInstructions): InitiatePaymentResult {
     return {
       method: this.method,
       instructions: {

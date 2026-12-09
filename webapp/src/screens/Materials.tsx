@@ -54,19 +54,25 @@ export function Materials({
   materials: MaterialModuleListItem[];
   onOpen: (id: string) => void;
 }) {
-  void user;
+  user;
   // Kategoriyalar — agar modullarda bir nechta xil kategoriya bo'lsa (aks holda omit).
   const cats = useMemo(() => {
     const set = new Set<string>();
     for (const m of materials) if (m.category) set.add(m.category);
     const list = [...set];
-    return list.length > 1 ? [{ key: "all", label: t(lang, "all_word") }, ...list.map((c) => ({ key: c, label: categoryLabel(c, lang) }))] : [];
+    return list.length > 1
+      ? [
+          { key: "all", label: t(lang, "all_word") },
+          ...list.map((c) => ({ key: c, label: categoryLabel(c, lang) })),
+        ]
+      : [];
   }, [materials, lang]);
 
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
 
-  const byCat = cat === "all" || cats.length === 0 ? materials : materials.filter((m) => m.category === cat);
+  const byCat =
+    cat === "all" || cats.length === 0 ? materials : materials.filter((m) => m.category === cat);
   const q = query.trim().toLowerCase();
   const list = q
     ? byCat.filter((m) => `${m.name} ${m.description}`.toLowerCase().includes(q))
@@ -143,11 +149,20 @@ export function Materials({
       </div>
 
       {materials.length === 0 && (
-        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_materials")}</p>
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+          {t(lang, "no_materials")}
+        </p>
       )}
       {materials.length > 0 && list.length === 0 && (
-        <div style={{ textAlign: "center", padding: "40px 0", color: "var(--faint)", fontSize: 13 }}>
-          <Icon name="search" color="var(--faint)" size={22} style={{ display: "block", margin: "0 auto 8px" }} />
+        <div
+          style={{ textAlign: "center", padding: "40px 0", color: "var(--faint)", fontSize: 13 }}
+        >
+          <Icon
+            name="search"
+            color="var(--faint)"
+            size={22}
+            style={{ display: "block", margin: "0 auto 8px" }}
+          />
           {t(lang, "no_results")}
         </div>
       )}
@@ -216,14 +231,30 @@ export function Materials({
                 placeItems: "center",
               }}
             >
-              <Icon name={locked ? "lock" : "materials"} color={locked ? "var(--faint)" : accent} size={23} />
+              <Icon
+                name={locked ? "lock" : "materials"}
+                color={locked ? "var(--faint)" : accent}
+                size={23}
+              />
             </div>
             <div style={{ flex: 1, minWidth: 0, paddingRight: pro ? 44 : 0 }}>
               <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25 }}>{m.name}</div>
               {m.description && (
-                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.35 }}>{m.description}</div>
+                <div
+                  style={{ fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.35 }}
+                >
+                  {m.description}
+                </div>
               )}
-              <div style={{ marginTop: 9, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <div
+                style={{
+                  marginTop: 9,
+                  display: "flex",
+                  gap: 6,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
                 <span
                   style={{
                     display: "inline-flex",
@@ -272,7 +303,12 @@ export function Materials({
                 )}
               </div>
             </div>
-            <Icon name="chevRight" color="var(--faint)" size={20} style={{ flex: "none", alignSelf: "center" }} />
+            <Icon
+              name="chevRight"
+              color="var(--faint)"
+              size={20}
+              style={{ flex: "none", alignSelf: "center" }}
+            />
           </button>
         );
       })}

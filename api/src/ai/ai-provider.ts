@@ -12,7 +12,11 @@ export const PROVIDER_KEY: Record<AiProvider, string> = {
   api: "ANTHROPIC_API_KEY",
 };
 /** Every credential variable we know of: only the chosen provider's one may reach the pipeline. */
-const CREDENTIAL_KEYS = new Set(["CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]);
+const CREDENTIAL_KEYS = new Set([
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+]);
 
 export const FAIL_ALERT_THRESHOLD = 3;
 
@@ -32,7 +36,10 @@ export type ProviderEnv = { ok: true; env: Record<string, string> } | { ok: fals
  * of the env file. The other provider's credential is dropped on purpose (the CLI prefers an API key when
  * both exist, which would silently bill the wrong account).
  */
-export function buildProviderEnv(provider: AiProvider, secrets: Record<string, string>): ProviderEnv {
+export function buildProviderEnv(
+  provider: AiProvider,
+  secrets: Record<string, string>,
+): ProviderEnv {
   const key = PROVIDER_KEY[provider];
   const value = secrets[key];
   if (!value) return { ok: false, error: `provider_key_missing:${provider}` };

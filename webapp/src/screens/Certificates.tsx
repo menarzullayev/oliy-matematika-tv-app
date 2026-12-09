@@ -76,7 +76,9 @@ export function Certificates({
           }}
         >
           <div style={{ fontSize: 26, fontWeight: 850, lineHeight: 1 }}>{certs.length}</div>
-          <div style={{ fontSize: 11.5, opacity: 0.92, marginTop: 5 }}>{t(lang, "cert_obtained")}</div>
+          <div style={{ fontSize: 11.5, opacity: 0.92, marginTop: 5 }}>
+            {t(lang, "cert_obtained")}
+          </div>
         </div>
         <div
           style={{
@@ -88,8 +90,12 @@ export function Certificates({
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ fontSize: 26, fontWeight: 850, lineHeight: 1, color: "var(--cert)" }}>{pdfCount}</div>
-          <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 5 }}>{t(lang, "cert_ready")}</div>
+          <div style={{ fontSize: 26, fontWeight: 850, lineHeight: 1, color: "var(--cert)" }}>
+            {pdfCount}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 5 }}>
+            {t(lang, "cert_ready")}
+          </div>
         </div>
       </div>
 
@@ -121,11 +127,28 @@ export function Certificates({
         {busy ? t(lang, "loading") : t(lang, "cert_issue")}
       </button>
 
-      {err && <p style={{ fontSize: 12.5, color: "var(--live)", textAlign: "center", marginBottom: 10 }}>⚠️ {err}</p>}
+      {err && (
+        <p style={{ fontSize: 12.5, color: "var(--live)", textAlign: "center", marginBottom: 10 }}>
+          ⚠️ {err}
+        </p>
+      )}
 
       {certs.length === 0 && (
-        <div style={{ textAlign: "center", padding: "36px 0", color: "var(--faint)", fontSize: 13, lineHeight: 1.5 }}>
-          <Icon name="award" color="var(--faint)" size={26} style={{ display: "block", margin: "0 auto 10px" }} />
+        <div
+          style={{
+            textAlign: "center",
+            padding: "36px 0",
+            color: "var(--faint)",
+            fontSize: 13,
+            lineHeight: 1.5,
+          }}
+        >
+          <Icon
+            name="award"
+            color="var(--faint)"
+            size={26}
+            style={{ display: "block", margin: "0 auto 10px" }}
+          />
           {t(lang, "no_certificates")}
         </div>
       )}

@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { SUPPORTED_LANGS, DEFAULT_LANG, TIERS, ROLES, LoginRequest } from "../dist/index.js";
 

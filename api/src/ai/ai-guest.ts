@@ -26,7 +26,19 @@ import { withWatermark } from "./ai-share"; // [workstream F2]
 
 type ByLang = Record<ReplyLang, string>;
 
-export const GUEST_TEXT: Record<"placeholder" | "failed" | "noTask" | "photo" | "daily" | "unavailable" | "openBtn" | "moreBtn" | "waiting" | "notFound", ByLang> = {
+export const GUEST_TEXT: Record<
+  | "placeholder"
+  | "failed"
+  | "noTask"
+  | "photo"
+  | "daily"
+  | "unavailable"
+  | "openBtn"
+  | "moreBtn"
+  | "waiting"
+  | "notFound",
+  ByLang
+> = {
   placeholder: {
     uz_latn: "⏳ Tayyorlanyapti, natijani botda yuboraman.",
     uz_cyrl: "⏳ Тайёрланяпти, натижани ботда юбораман.",
@@ -58,7 +70,11 @@ export const GUEST_TEXT: Record<"placeholder" | "failed" | "noTask" | "photo" | 
     ru: "Сервис сейчас недоступен. Попробуйте позже.",
   },
   openBtn: { uz_latn: "🤖 Botda ochish", uz_cyrl: "🤖 Ботда очиш", ru: "🤖 Открыть в боте" },
-  moreBtn: { uz_latn: "📚 Batafsil / Daftar → botda", uz_cyrl: "📚 Батафсил / Дафтар → ботда", ru: "📚 Подробно / Тетрадь → в боте" },
+  moreBtn: {
+    uz_latn: "📚 Batafsil / Daftar → botda",
+    uz_cyrl: "📚 Батафсил / Дафтар → ботда",
+    ru: "📚 Подробно / Тетрадь → в боте",
+  },
   waiting: {
     uz_latn: "⏳ Yechim hali tayyorlanmoqda. Tayyor bo'lgach shu yerga yuboraman.",
     uz_cyrl: "⏳ Ечим ҳали тайёрланмоқда. Тайёр бўлгач шу ерга юбораман.",
@@ -100,10 +116,13 @@ export function guestPlain(md: string, max = 900): string {
     const nl = cut.lastIndexOf("\n");
     t = (nl > max * 0.5 ? cut.slice(0, nl) : cut).trimEnd() + " …";
   }
-  return escHtml(t).replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
+  return escHtml(t)
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/\*\*/g, "");
 }
 
-export type GuestOutcome = { kind: "done"; text: string } | { kind: "failed" } | { kind: "timeout" };
+export type GuestOutcome =
+  { kind: "done"; text: string } | { kind: "failed" } | { kind: "timeout" };
 
 export interface GuestDeps {
   prisma: PrismaService;
@@ -111,7 +130,10 @@ export interface GuestDeps {
   guard: AiGuard;
   classifier: () => ClassifyFn | null;
   /** Bot API call (answerGuestQuery, sendMessage ...). Never throws is NOT assumed: errors are caught here. */
-  tg: (method: string, body: Record<string, unknown>) => Promise<{ ok: boolean; description?: string }>;
+  tg: (
+    method: string,
+    body: Record<string, unknown>,
+  ) => Promise<{ ok: boolean; description?: string }>;
   botUsername: () => string;
   /** How long a guest query waits for the job (the exact Bot API limit is not documented: keep it short). */
   waitMs?: number;
@@ -167,10 +189,16 @@ export class AiGuest {
       await this.answer(req.queryId, text, lang, jobId, "openBtn");
     };
     if (user.isBlocked) return say(GUEST_TEXT.unavailable[lang]);
-    if (!req.text.trim()) return say(req.hasPhoto ? GUEST_TEXT.photo[lang] : GUEST_TEXT.noTask[lang]);
+    if (!req.text.trim())
+      return say(req.hasPhoto ? GUEST_TEXT.photo[lang] : GUEST_TEXT.noTask[lang]);
 
     const pre = await runPreflight(
-      { prisma, guard: this.d.guard, classifier: this.d.classifier(), modelAllowed: (await queue.config()).enabled },
+      {
+        prisma,
+        guard: this.d.guard,
+        classifier: this.d.classifier(),
+        modelAllowed: (await queue.config()).enabled,
+      },
       user,
       { kind: "text", caption: req.text },
     );
@@ -186,9 +214,14 @@ export class AiGuest {
       router: pre.source,
       guest: true,
     });
-    if (!q.ok) return say(q.reason === "daily_limit" ? GUEST_TEXT.daily[lang] : GUEST_TEXT.unavailable[lang]);
+    if (!q.ok)
+      return say(
+        q.reason === "daily_limit" ? GUEST_TEXT.daily[lang] : GUEST_TEXT.unavailable[lang],
+      );
 
-    const run = this.finish(req.queryId, q.jobId, lang).catch((e) => logger.warn("ai_guest_failed", { message: String(e?.message ?? e).slice(0, 160) }));
+    const run = this.finish(req.queryId, q.jobId, lang).catch((e) =>
+      logger.warn("ai_guest_failed", { message: String(e?.message ?? e).slice(0, 160) }),
+    );
     this.pending.add(run);
     void run.finally(() => this.pending.delete(run));
   }
@@ -219,41 +252,77 @@ export class AiGuest {
   private async finish(queryId: string, jobId: string, lang: ReplyLang): Promise<void> {
     const o = await this.waitFor(jobId);
     if (o.kind === "done") {
-      const ok = await this.answer(queryId, withWatermark(guestPlain(o.text), this.d.botUsername()), lang, jobId, "moreBtn"); // [workstream F2] shared copy carries the watermark
+      const ok = await this.answer(
+        queryId,
+        withWatermark(guestPlain(o.text), this.d.botUsername()),
+        lang,
+        jobId,
+        "moreBtn",
+      ); // [workstream F2] shared copy carries the watermark
       if (!ok) {
         // the query expired before we answered: the solution must not be lost, try the private chat
-        const job = await this.d.prisma.aiJob.findUnique({ where: { id: jobId }, include: { user: { select: { telegramId: true } } } }).catch(() => null);
-        if (job) await this.d.tg("sendRichMessage", { chat_id: Number(job.user.telegramId), rich_message: { markdown: o.text }, reply_markup: bfKeyboard(jobId) }).catch(() => {});
+        const job = await this.d.prisma.aiJob
+          .findUnique({ where: { id: jobId }, include: { user: { select: { telegramId: true } } } })
+          .catch(() => null);
+        if (job)
+          await this.d
+            .tg("sendRichMessage", {
+              chat_id: Number(job.user.telegramId),
+              rich_message: { markdown: o.text },
+              reply_markup: bfKeyboard(jobId),
+            })
+            .catch(() => {});
       }
-    } else if (o.kind === "failed") await this.answer(queryId, GUEST_TEXT.failed[lang], lang, jobId, "openBtn");
+    } else if (o.kind === "failed")
+      await this.answer(queryId, GUEST_TEXT.failed[lang], lang, jobId, "openBtn");
     else await this.answer(queryId, GUEST_TEXT.placeholder[lang], lang, jobId, "openBtn");
   }
 
   /** answerGuestQuery with one InlineQueryResultArticle (+ url button when the bot username is known). */
-  async answer(queryId: string, html: string, lang: ReplyLang, jobId?: string, btn: "openBtn" | "moreBtn" = "openBtn"): Promise<boolean> {
+  async answer(
+    queryId: string,
+    html: string,
+    lang: ReplyLang,
+    jobId?: string,
+    btn: "openBtn" | "moreBtn" = "openBtn",
+  ): Promise<boolean> {
     const url = this.link(jobId);
     const result: Record<string, unknown> = {
       type: "article",
       id: "g",
       title: "Oliy Matematika TV",
       input_message_content: { message_text: html.slice(0, 3800), parse_mode: "HTML" },
-      ...(url ? { reply_markup: { inline_keyboard: [[{ text: GUEST_TEXT[btn][lang], url }]] } } : {}),
+      ...(url
+        ? { reply_markup: { inline_keyboard: [[{ text: GUEST_TEXT[btn][lang], url }]] } }
+        : {}),
     };
     try {
       const r = await this.d.tg("answerGuestQuery", { guest_query_id: queryId, result });
-      if (!r.ok) logger.warn("ai_guest_answer_failed", { description: String(r.description ?? "").slice(0, 120) });
+      if (!r.ok)
+        logger.warn("ai_guest_answer_failed", {
+          description: String(r.description ?? "").slice(0, 120),
+        });
       return !!r.ok;
     } catch (e) {
-      logger.warn("ai_guest_answer_error", { message: String((e as Error)?.message ?? e).slice(0, 120) });
+      logger.warn("ai_guest_answer_error", {
+        message: String((e as Error)?.message ?? e).slice(0, 120),
+      });
       return false;
     }
   }
 
   /** `/start g_<jobId>`: deliver (or explain) the private result of a guest query. true => handled. */
-  async openResult(from: { id: number; language_code?: string }, chatId: number, jobId: string, now = Date.now()): Promise<boolean> {
+  async openResult(
+    from: { id: number; language_code?: string },
+    chatId: number,
+    jobId: string,
+    now = Date.now(),
+  ): Promise<boolean> {
     const { prisma, tg } = this.d;
     const user = await prisma.user.findUnique({ where: { telegramId: String(from.id) } });
-    const job = user ? await prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } }) : null;
+    const job = user
+      ? await prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } })
+      : null;
     let meta: Record<string, any> = {};
     try {
       meta = job?.meta ? JSON.parse(job.meta) : {};
@@ -269,8 +338,18 @@ export class AiGuest {
       await text(job.status === "failed" ? GUEST_TEXT.failed[lang] : GUEST_TEXT.notFound[lang]);
       return true;
     }
-    const r = await tg("sendRichMessage", { chat_id: chatId, rich_message: { markdown: String(meta.solution) }, reply_markup: bfKeyboard(job.id) });
-    if (!r.ok) await tg("sendMessage", { chat_id: chatId, text: guestPlain(String(meta.solution), 3500), parse_mode: "HTML", reply_markup: bfKeyboard(job.id) });
+    const r = await tg("sendRichMessage", {
+      chat_id: chatId,
+      rich_message: { markdown: String(meta.solution) },
+      reply_markup: bfKeyboard(job.id),
+    });
+    if (!r.ok)
+      await tg("sendMessage", {
+        chat_id: chatId,
+        text: guestPlain(String(meta.solution), 3500),
+        parse_mode: "HTML",
+        reply_markup: bfKeyboard(job.id),
+      });
     return true;
   }
 }

@@ -43,17 +43,40 @@ const P_STATS = [
 
 /** Spec benefits — nima ochiladi (qat'iy Uzbek, spec bilan aynan). */
 const BENEFITS: { ic: string; c: string; t: string; d: string }[] = [
-  { ic: "book", c: "#2AABEE", t: "Barcha premium testlar", d: "500+ savol, doimiy yangilanib turadi" },
-  { ic: "repeat", c: "#8b5cf6", t: "Cheksiz urinishlar", d: "Har bir testni xohlagancha qayta ishlang" },
+  {
+    ic: "book",
+    c: "#2AABEE",
+    t: "Barcha premium testlar",
+    d: "500+ savol, doimiy yangilanib turadi",
+  },
+  {
+    ic: "repeat",
+    c: "#8b5cf6",
+    t: "Cheksiz urinishlar",
+    d: "Har bir testni xohlagancha qayta ishlang",
+  },
   { ic: "cap", c: "#22c55e", t: "Kurslar va darsliklar", d: "4 modul, interaktiv o‘quv dvigateli" },
   { ic: "materials", c: "#14b8a6", t: "To‘liq materiallar", d: "PDF, audio va video — cheklovsiz" },
   { ic: "game", c: "#8b5cf6", t: "Barcha simulyatorlar", d: "Har vaziyat, chuqur tahlil bilan" },
-  { ic: "live", c: "#ef4444", t: "Live va Duel — to‘liq", d: "Qatnashing, mukofot va reyting yig‘ing" },
+  {
+    ic: "live",
+    c: "#ef4444",
+    t: "Live va Duel — to‘liq",
+    d: "Qatnashing, mukofot va reyting yig‘ing",
+  },
   { ic: "trophy", c: "#f59e0b", t: "PDF sertifikat + QR", d: "Rasmiy, tekshiriladigan sertifikat" },
-  { ic: "bell", c: "#0ea5e9", t: "Reklamasiz · ustuvor yordam", d: "Tezkor javob, xalaqitsiz tajriba" },
+  {
+    ic: "bell",
+    c: "#0ea5e9",
+    t: "Reklamasiz · ustuvor yordam",
+    d: "Tezkor javob, xalaqitsiz tajriba",
+  },
 ];
 
-type Cell = { v: string; c: string };
+interface Cell {
+  v: string;
+  c: string;
+}
 const OK: Cell = { v: "✓", c: "#22c55e" };
 const NO: Cell = { v: "—", c: "var(--faint)" };
 const lim = (txt: string): Cell => ({ v: txt, c: "#d97706" });
@@ -82,12 +105,14 @@ export function Premium({
   onChoose: (tier: string, planCode?: string) => void;
   onContact?: () => void;
 }) {
-  void user;
+  user;
   const [plans, setPlans] = useState<PricingPlanPublic[]>([]);
   useEffect(() => {
     // faqat pullik (standart/pro) va narxi > 0 bo'lgan faol tariflar sotuvga chiqadi
     getPricingPlans()
-      .then((r) => setPlans(r.filter((p) => (p.tier === "standart" || p.tier === "pro") && p.amount > 0)))
+      .then((r) =>
+        setPlans(r.filter((p) => (p.tier === "standart" || p.tier === "pro") && p.amount > 0)),
+      )
       .catch(() => setPlans([]));
   }, []);
   const [tiers, setTiers] = useState<TierInfo[]>([]);
@@ -123,7 +148,8 @@ export function Premium({
           style={{
             position: "absolute",
             inset: 0,
-            background: "radial-gradient(140px 100px at 50% -10%, rgba(255,255,255,.4), transparent 70%)",
+            background:
+              "radial-gradient(140px 100px at 50% -10%, rgba(255,255,255,.4), transparent 70%)",
           }}
         />
         <div style={{ position: "relative" }}>
@@ -141,7 +167,15 @@ export function Premium({
           >
             <Icon name="crown" color="#fff" size={38} />
           </div>
-          <div style={{ fontSize: 24, fontWeight: 850, color: "#fff", marginTop: 12, letterSpacing: "-.3px" }}>
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 850,
+              color: "#fff",
+              marginTop: 12,
+              letterSpacing: "-.3px",
+            }}
+          >
             {t(lang, "premium_title")}
           </div>
           <div
@@ -168,7 +202,9 @@ export function Premium({
               padding: "5px 13px",
             }}
           >
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,.85)" }}>{t(lang, "current_plan")}:</span>
+            <span style={{ fontSize: 11, color: "rgba(255,255,255,.85)" }}>
+              {t(lang, "current_plan")}:
+            </span>
             <b style={{ fontSize: 11.5, color: "#fff" }}>{curName}</b>
           </div>
         </div>
@@ -189,13 +225,24 @@ export function Premium({
             }}
           >
             <div style={{ fontSize: 19, fontWeight: 850, color: "var(--premium)" }}>{st.v}</div>
-            <div style={{ fontSize: 9.5, color: "var(--muted)", marginTop: 2, lineHeight: 1.2 }}>{st.l}</div>
+            <div style={{ fontSize: 9.5, color: "var(--muted)", marginTop: 2, lineHeight: 1.2 }}>
+              {st.l}
+            </div>
           </div>
         ))}
       </div>
 
       {/* BENEFITS */}
-      <div style={{ fontSize: 14, fontWeight: 800, margin: "22px 2px 12px", display: "flex", alignItems: "center", gap: 7 }}>
+      <div
+        style={{
+          fontSize: 14,
+          fontWeight: 800,
+          margin: "22px 2px 12px",
+          display: "flex",
+          alignItems: "center",
+          gap: 7,
+        }}
+      >
         <span style={{ fontSize: 16 }}>✨</span>
         {t(lang, "premium_benefits_title")}
       </div>
@@ -231,7 +278,11 @@ export function Premium({
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 750 }}>{b.t}</div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2, lineHeight: 1.35 }}>{b.d}</div>
+              <div
+                style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2, lineHeight: 1.35 }}
+              >
+                {b.d}
+              </div>
             </div>
             <span
               style={{
@@ -254,14 +305,20 @@ export function Premium({
       </div>
 
       {/* TIER CARDS */}
-      <div style={{ fontSize: 14, fontWeight: 800, margin: "22px 2px 12px" }}>{t(lang, "premium_compare_title")}</div>
+      <div style={{ fontSize: 14, fontWeight: 800, margin: "22px 2px 12px" }}>
+        {t(lang, "premium_compare_title")}
+      </div>
       <div>
         {tiers.map((tr) => {
           const accent = tierAccent(tr.tier);
           const isPro = tr.tier === "pro";
           const current = tr.tier === curTier;
           const hasBadge = isPro || tr.tier === "standart";
-          const badge = isPro ? t(lang, "premium_recommended") : tr.tier === "standart" ? t(lang, "most_popular") : "";
+          const badge = isPro
+            ? t(lang, "premium_recommended")
+            : tr.tier === "standart"
+              ? t(lang, "most_popular")
+              : "";
           const badgeBg = isPro ? GOLD : "#2AABEE";
           const showBtn = (TIER_ORDER[tr.tier] ?? 0) > curOrder;
           const cardStyle: CSSProperties = isPro
@@ -326,12 +383,23 @@ export function Premium({
                   <div style={{ fontSize: 17, fontWeight: 850, color: accent }}>
                     {tr.price ? `${fmt(tr.price)} ${t(lang, "sum_currency")}` : t(lang, "free")}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--faint)" }}>{tr.price ? `/${t(lang, "month")}` : ""}</div>
+                  <div style={{ fontSize: 11, color: "var(--faint)" }}>
+                    {tr.price ? `/${t(lang, "month")}` : ""}
+                  </div>
                 </div>
               </div>
               <div style={{ marginTop: 13, display: "flex", flexDirection: "column", gap: 8 }}>
                 {tr.features.slice(0, 4).map((f, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, color: "var(--text)" }}>
+                  <div
+                    key={i}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 8,
+                      fontSize: 12.5,
+                      color: "var(--text)",
+                    }}
+                  >
                     <span style={{ color: accent, fontWeight: 800, lineHeight: 1.35 }}>✓</span>
                     <span style={{ lineHeight: 1.35 }}>{f}</span>
                   </div>
@@ -394,13 +462,60 @@ export function Premium({
           overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 10px 9px", borderBottom: "1px solid var(--border)" }}>
-          <span style={{ flex: 1.7, fontSize: 10, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".3px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "8px 10px 9px",
+            borderBottom: "1px solid var(--border)",
+          }}
+        >
+          <span
+            style={{
+              flex: 1.7,
+              fontSize: 10,
+              fontWeight: 800,
+              color: "var(--muted)",
+              textTransform: "uppercase",
+              letterSpacing: ".3px",
+            }}
+          >
             {t(lang, "tbl_feature")}
           </span>
-          <span style={{ flex: 1, textAlign: "center", fontSize: 10, fontWeight: 800, color: "#64748b" }}>Bepul</span>
-          <span style={{ flex: 1, textAlign: "center", fontSize: 10, fontWeight: 800, color: "#2AABEE" }}>Standart</span>
-          <span style={{ flex: 1, textAlign: "center", fontSize: 10, fontWeight: 800, color: "#d97706" }}>Pro</span>
+          <span
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontSize: 10,
+              fontWeight: 800,
+              color: "#64748b",
+            }}
+          >
+            Bepul
+          </span>
+          <span
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontSize: 10,
+              fontWeight: 800,
+              color: "#2AABEE",
+            }}
+          >
+            Standart
+          </span>
+          <span
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontSize: 10,
+              fontWeight: 800,
+              color: "#d97706",
+            }}
+          >
+            Pro
+          </span>
         </div>
         {MATRIX.map((r, idx) => (
           <div
@@ -414,9 +529,20 @@ export function Premium({
               background: idx % 2 ? "transparent" : "var(--surface-2)",
             }}
           >
-            <span style={{ flex: 1.7, fontSize: 11.5, color: "var(--text)", lineHeight: 1.25 }}>{r[0]}</span>
+            <span style={{ flex: 1.7, fontSize: 11.5, color: "var(--text)", lineHeight: 1.25 }}>
+              {r[0]}
+            </span>
             {[r[1], r[2], r[3]].map((c, ci) => (
-              <span key={ci} style={{ flex: 1, textAlign: "center", fontSize: 11.5, fontWeight: 800, color: c.c }}>
+              <span
+                key={ci}
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  color: c.c,
+                }}
+              >
                 {c.v}
               </span>
             ))}
@@ -426,7 +552,9 @@ export function Premium({
 
       {plans.length > 0 && (
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>{t(lang, "plans_title")}</div>
+          <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>
+            {t(lang, "plans_title")}
+          </div>
           {plans.map((p) => (
             <button
               key={p.code}
@@ -445,7 +573,11 @@ export function Premium({
               }}
             >
               <div style={{ fontWeight: 800, fontSize: 14.5 }}>{p.name}</div>
-              {p.description && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{p.description}</div>}
+              {p.description && (
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                  {p.description}
+                </div>
+              )}
               <div style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
                 {p.amount.toLocaleString("ru-RU")} {t(lang, "sum_currency")}
                 {p.durationDays ? ` · ${p.durationDays} ${t(lang, "plans_days")}` : ""}

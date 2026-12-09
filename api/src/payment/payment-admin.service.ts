@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { computeExpiry } from "./subscription";
 import { extendExpiry } from "../pricing/pricing";
@@ -96,13 +92,15 @@ export class PaymentAdminService {
       },
       orderBy: { expiresAt: "desc" },
     });
-    const currentExpiry = existing?.expiresAt
-      ? existing.expiresAt.getTime()
-      : null;
+    const currentExpiry = existing?.expiresAt ? existing.expiresAt.getTime() : null;
     // Narx dvigateli so'rovi: muddat so'rov paytidagi SNAPSHOT'dan (tarif keyin o'zgarsa ham).
     const expiresAt =
       request.planCode && request.durationDays
-        ? extendExpiry(currentExpiry === null ? null : new Date(currentExpiry), new Date(now), request.durationDays)
+        ? extendExpiry(
+            currentExpiry === null ? null : new Date(currentExpiry),
+            new Date(now),
+            request.durationDays,
+          )
         : new Date(computeExpiry(request.tier, now, currentExpiry));
 
     let subscriptionId: string;

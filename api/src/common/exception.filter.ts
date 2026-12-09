@@ -1,10 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-} from "@nestjs/common";
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from "@nestjs/common";
 import { logger } from "./logger";
 import { notifyAdmin } from "./notify";
 
@@ -41,14 +35,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // body-parser (http-errors) 4xx xatolari HttpException EMAS: 413/400 ni 500 qilib yubormaymiz
     // (aks holda katta/buzuq tana bilan admin Telegram alert'ini spam qilish mumkin).
     const ex = exception as { status?: unknown; statusCode?: unknown; expose?: unknown } | null;
-    const parserStatus =
-      ex && typeof ex === "object"
-        ? Number(ex.status ?? ex.statusCode)
-        : NaN;
+    const parserStatus = ex && typeof ex === "object" ? Number(ex.status ?? ex.statusCode) : NaN;
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
-        : Number.isInteger(parserStatus) && parserStatus >= 400 && parserStatus < 500 && ex?.expose === true
+        : Number.isInteger(parserStatus) &&
+            parserStatus >= 400 &&
+            parserStatus < 500 &&
+            ex?.expose === true
           ? parserStatus
           : HttpStatus.INTERNAL_SERVER_ERROR;
 

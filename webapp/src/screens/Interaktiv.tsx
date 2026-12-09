@@ -135,7 +135,9 @@ export function Interaktiv({
             animation: "mpRise .35s ease both",
           }}
         >
-          <div style={{ position: "absolute", inset: 0, background: c.soft, pointerEvents: "none" }} />
+          <div
+            style={{ position: "absolute", inset: 0, background: c.soft, pointerEvents: "none" }}
+          />
           <div
             style={{
               position: "relative",
@@ -153,7 +155,9 @@ export function Interaktiv({
           </div>
           <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 16.5, fontWeight: 800 }}>{c.title}</div>
-            <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, lineHeight: 1.4 }}>{c.desc}</div>
+            <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, lineHeight: 1.4 }}>
+              {c.desc}
+            </div>
             <span
               style={{
                 display: "inline-flex",
@@ -171,7 +175,12 @@ export function Interaktiv({
               {c.badge}
             </span>
           </div>
-          <Icon name="chevRight" color="var(--faint)" size={20} style={{ position: "relative", flex: "none" }} />
+          <Icon
+            name="chevRight"
+            color="var(--faint)"
+            size={20}
+            style={{ position: "relative", flex: "none" }}
+          />
         </button>
       ))}
     </div>

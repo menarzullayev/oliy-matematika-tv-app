@@ -49,7 +49,11 @@ export function UserAvatar({
         ...style,
       }}
     >
-      {url ? <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : fallback}
+      {url ? (
+        <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      ) : (
+        fallback
+      )}
     </div>
   );
 }

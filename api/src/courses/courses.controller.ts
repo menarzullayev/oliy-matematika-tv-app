@@ -23,7 +23,11 @@ export class CoursesController {
   }
 
   @Get("lessons/:id")
-  lesson(@Req() req: { user: { sub: string } }, @Param("id") id: string, @Query("lang") lang = "uz") {
+  lesson(
+    @Req() req: { user: { sub: string } },
+    @Param("id") id: string,
+    @Query("lang") lang = "uz",
+  ) {
     return this.courses.getLesson(req.user.sub, id, lang);
   }
 

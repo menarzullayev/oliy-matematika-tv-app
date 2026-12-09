@@ -16,7 +16,11 @@ export class PricingController {
   }
 
   @Post("plans/:code/quote")
-  quote(@Req() req: { user: { sub: string } }, @Param("code") code: string, @Body() b: { promoCode?: unknown }) {
+  quote(
+    @Req() req: { user: { sub: string } },
+    @Param("code") code: string,
+    @Body() b: { promoCode?: unknown },
+  ) {
     return this.pricing.quoteFor(req.user.sub, code, b?.promoCode);
   }
 }

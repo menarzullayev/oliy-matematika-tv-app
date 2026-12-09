@@ -34,7 +34,9 @@ export class WebhookController {
   /** Header gate: TELEGRAM_WEBHOOK_SECRET_TOKEN, fail-closed in production when unset. */
   private readonly gate = createSecretTokenGate({
     onMisconfigured: () =>
-      logger.error("webhook_secret_token_missing", { hint: "TELEGRAM_WEBHOOK_SECRET_TOKEN not set/invalid; rejecting all webhook updates" }),
+      logger.error("webhook_secret_token_missing", {
+        hint: "TELEGRAM_WEBHOOK_SECRET_TOKEN not set/invalid; rejecting all webhook updates",
+      }),
   });
 
   constructor(private readonly bot: BotService) {}

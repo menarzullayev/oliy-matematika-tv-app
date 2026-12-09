@@ -51,7 +51,8 @@ export class PracticeService {
       select: { questionId: true, isCorrect: true, answeredAt: true },
     });
     const last = new Map<string, { isCorrect: boolean; answeredAt: Date }>();
-    for (const l of logs) last.set(l.questionId, { isCorrect: l.isCorrect, answeredAt: l.answeredAt });
+    for (const l of logs)
+      last.set(l.questionId, { isCorrect: l.isCorrect, answeredAt: l.answeredAt });
     return [...last.entries()]
       .filter(([, v]) => !v.isCorrect)
       .map(([questionId, v]) => ({ questionId, lastAt: v.answeredAt }))
@@ -90,7 +91,7 @@ export class PracticeService {
       order: ix + 1,
       type: q.type,
       topicId: q.topicId,
-      topicName: q.topic ? tr(q.topic.translations, lang)?.name ?? null : null,
+      topicName: q.topic ? (tr(q.topic.translations, lang)?.name ?? null) : null,
       options: q.options.map((o) => ({
         id: o.id,
         text: tr(o.translations, lang)?.text ?? "",
@@ -121,7 +122,10 @@ export class PracticeService {
     const wrong = await this.wrongQuestionIds(userId);
     const premium = await this.isPremium(userId);
     const capped = premium ? wrong.slice(0, 100) : wrong.slice(0, FREE_MISTAKES_LIMIT);
-    const qs = await this.loadQuestions(capped.map((w) => w.questionId), lang);
+    const qs = await this.loadQuestions(
+      capped.map((w) => w.questionId),
+      lang,
+    );
     return {
       total: wrong.length,
       shown: qs.length,
@@ -136,7 +140,10 @@ export class PracticeService {
     if (!wrong.length) throw new BadRequestException("Xatolar banki bo'sh");
     const premium = await this.isPremium(userId);
     const pool = premium ? wrong : wrong.slice(0, FREE_MISTAKES_LIMIT);
-    let questions = await this.loadQuestions(pool.slice(0, SESSION_CAP * 2).map((w) => w.questionId), lang);
+    let questions = await this.loadQuestions(
+      pool.slice(0, SESSION_CAP * 2).map((w) => w.questionId),
+      lang,
+    );
     questions = interleaveByTopic(questions).slice(0, SESSION_CAP); // [T15]
     return this.createSession(userId, "mistakes", questions);
   }
@@ -149,7 +156,10 @@ export class PracticeService {
       take: SESSION_CAP * 2,
     });
     if (!due.length) throw new BadRequestException("Takrorlash navbati bo'sh");
-    let questions = await this.loadQuestions(due.map((d) => d.questionId), lang);
+    let questions = await this.loadQuestions(
+      due.map((d) => d.questionId),
+      lang,
+    );
     questions = interleaveByTopic(questions).slice(0, SESSION_CAP); // [T15]
     return this.createSession(userId, "review", questions);
   }

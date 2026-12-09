@@ -44,16 +44,22 @@ const LETTERS = "ABCDEFGH";
 function parseBody(body: string): LearnBlock[] {
   const clean = (body || "").replace(/\r\n/g, "\n").trim();
   if (!clean) return [];
-  const groups = clean.split(/\n{2,}/).map((g) => g.trim()).filter(Boolean);
+  const groups = clean
+    .split(/\n{2,}/)
+    .map((g) => g.trim())
+    .filter(Boolean);
   const blocks: LearnBlock[] = [];
 
   const splitTitle = (s: string): { title: string; sub: string } => {
-    const m = s.match(/^(.*?)(?:\s+[—–]\s+|:\s+)(.+)$/);
+    const m = /^(.*?)(?:\s+[—–]\s+|:\s+)(.+)$/.exec(s);
     return m ? { title: m[1].trim(), sub: m[2].trim() } : { title: s.trim(), sub: "" };
   };
 
   for (const g of groups) {
-    const lines = g.split("\n").map((l) => l.trim()).filter(Boolean);
+    const lines = g
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
     if (lines.length === 0) continue;
 
     if (lines.every((l) => l.startsWith(">"))) {
@@ -67,7 +73,7 @@ function parseBody(body: string): LearnBlock[] {
     }
     if (lines.length > 1 && lines.every((l) => /^\d+[.)]\s+/.test(l))) {
       const items = lines.map((l) => {
-        const n = (l.match(/^(\d+)/) || ["", ""])[1];
+        const n = (/^(\d+)/.exec(l) || ["", ""])[1];
         const rest = l.replace(/^\d+[.)]\s+/, "");
         const { title, sub } = splitTitle(rest);
         return { n, title, body: sub || title };
@@ -96,7 +102,10 @@ function isValidStep(x: unknown): x is Step {
   const s = x as Record<string, unknown>;
   if (s.k === "l") return Array.isArray(s.blocks);
   if (s.k === "c") return Array.isArray(s.opts) && typeof s.q === "string";
-  if (s.k === "m") return Array.isArray(s.left) && Array.isArray(s.right) && typeof s.ans === "object" && s.ans !== null;
+  if (s.k === "m")
+    return (
+      Array.isArray(s.left) && Array.isArray(s.right) && typeof s.ans === "object" && s.ans !== null
+    );
   if (s.k === "o") return Array.isArray(s.items) && Array.isArray(s.ans);
   return false;
 }
@@ -257,7 +266,8 @@ export function Lesson({
   // (aks holda yagona learn-darsda progress-bar butun davomida 0% qolardi).
   const stepSeen = reveal || step?.k === "l";
   const progWidth = Math.round(((lStep + (stepSeen ? 1 : 0)) / total) * 100);
-  const nextLabel = lStep + 1 < total ? `${t(lang, "resume_lesson")} →` : `${t(lang, "do_finish")} →`;
+  const nextLabel =
+    lStep + 1 < total ? `${t(lang, "resume_lesson")} →` : `${t(lang, "do_finish")} →`;
 
   const ctaStyle: CSSProperties = {
     width: "100%",
@@ -316,12 +326,37 @@ export function Lesson({
             >
               {lesson.title}
             </span>
-            <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 5, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <div
+              style={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+              }}
+            >
               {dots}
             </div>
           </div>
-          <div style={{ height: 4, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden", marginBottom: 16 }}>
-            <div style={{ height: "100%", width: `${progWidth}%`, borderRadius: 999, background: accent, transition: "width .4s ease" }} />
+          <div
+            style={{
+              height: 4,
+              borderRadius: 999,
+              background: "var(--surface-2)",
+              overflow: "hidden",
+              marginBottom: 16,
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${progWidth}%`,
+                borderRadius: 999,
+                background: accent,
+                transition: "width .4s ease",
+              }}
+            />
           </div>
 
           {/* Qadam turi */}
@@ -365,7 +400,9 @@ export function Lesson({
             <Icon name="bookOpen" color="#8b5cf6" size={12} />
             {t(lang, "lesson_learn")}
           </span>
-          <div style={{ fontSize: 19, fontWeight: 800, lineHeight: 1.25, marginBottom: 14 }}>{st.t}</div>
+          <div style={{ fontSize: 19, fontWeight: 800, lineHeight: 1.25, marginBottom: 14 }}>
+            {st.t}
+          </div>
           {st.blocks.map((b, bi) => renderBlock(b, bi))}
         </div>
         <button onClick={next} disabled={busy} style={{ ...ctaStyle, opacity: busy ? 0.7 : 1 }}>
@@ -379,7 +416,10 @@ export function Lesson({
     switch (b.type) {
       case "p":
         return (
-          <p key={bi} style={{ fontSize: 14.5, lineHeight: 1.62, color: "var(--text)", margin: "0 0 13px" }}>
+          <p
+            key={bi}
+            style={{ fontSize: 14.5, lineHeight: 1.62, color: "var(--text)", margin: "0 0 13px" }}
+          >
             {b.text}
           </p>
         );
@@ -419,7 +459,17 @@ export function Lesson({
         );
       case "call":
         return (
-          <div key={bi} style={{ display: "flex", gap: 11, background: soft, borderRadius: 13, padding: 13, margin: "0 0 14px" }}>
+          <div
+            key={bi}
+            style={{
+              display: "flex",
+              gap: 11,
+              background: soft,
+              borderRadius: 13,
+              padding: 13,
+              margin: "0 0 14px",
+            }}
+          >
             <span
               style={{
                 width: 24,
@@ -437,30 +487,54 @@ export function Lesson({
               {b.n}
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: accent, marginBottom: 3 }}>{b.title}</div>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: accent, marginBottom: 3 }}>
+                {b.title}
+              </div>
               <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)" }}>{b.text}</div>
             </div>
           </div>
         );
       case "cards":
         return (
-          <div key={bi} style={{ display: "flex", flexDirection: "column", gap: 8, margin: "0 0 14px" }}>
+          <div
+            key={bi}
+            style={{ display: "flex", flexDirection: "column", gap: 8, margin: "0 0 14px" }}
+          >
             {b.items.map((c, ci) => (
-              <div key={ci} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "11px 13px" }}>
+              <div
+                key={ci}
+                style={{ background: "var(--surface-2)", borderRadius: 12, padding: "11px 13px" }}
+              >
                 <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.35 }}>{c.title}</div>
-                {c.sub && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, lineHeight: 1.42 }}>{c.sub}</div>}
+                {c.sub && (
+                  <div
+                    style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, lineHeight: 1.42 }}
+                  >
+                    {c.sub}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         );
       case "acc":
         return (
-          <div key={bi} style={{ display: "flex", flexDirection: "column", gap: 8, margin: "0 0 8px" }}>
+          <div
+            key={bi}
+            style={{ display: "flex", flexDirection: "column", gap: 8, margin: "0 0 8px" }}
+          >
             {b.items.map((a, ai) => {
               const key = `${lStep}-${bi}-${ai}`;
               const open = !!accOpen[key];
               return (
-                <div key={ai} style={{ border: "1px solid var(--border)", borderRadius: 12, overflow: "hidden" }}>
+                <div
+                  key={ai}
+                  style={{
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    overflow: "hidden",
+                  }}
+                >
                   <button
                     onClick={() => setAccOpen((o) => ({ ...o, [key]: !o[key] }))}
                     style={{
@@ -491,13 +565,29 @@ export function Lesson({
                     >
                       {a.n}
                     </span>
-                    <span style={{ flex: 1, fontSize: 13.5, fontWeight: 700, lineHeight: 1.3 }}>{a.title}</span>
-                    <span style={{ fontSize: 19, color: "var(--faint)", fontWeight: 700, lineHeight: 1 }}>
+                    <span style={{ flex: 1, fontSize: 13.5, fontWeight: 700, lineHeight: 1.3 }}>
+                      {a.title}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 19,
+                        color: "var(--faint)",
+                        fontWeight: 700,
+                        lineHeight: 1,
+                      }}
+                    >
                       {open ? "–" : "+"}
                     </span>
                   </button>
                   {open && (
-                    <div style={{ padding: "0 14px 13px 47px", fontSize: 13, lineHeight: 1.55, color: "var(--muted)" }}>
+                    <div
+                      style={{
+                        padding: "0 14px 13px 47px",
+                        fontSize: 13,
+                        lineHeight: 1.55,
+                        color: "var(--muted)",
+                      }}
+                    >
                       {a.body}
                     </div>
                   )}
@@ -515,15 +605,36 @@ export function Lesson({
     return (
       <>
         <div style={cardBox}>
-          <span style={badge(softColor("#f59e0b", 0.15), "#d97706")}>💡 {t(lang, "lesson_apply")}</span>
-          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 14 }}>{st.t}</div>
-          <div style={{ background: "var(--surface-2)", borderRadius: 13, padding: "13px 14px", marginBottom: 16 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, color: "#d97706", marginBottom: 6, letterSpacing: ".3px" }}>
+          <span style={badge(softColor("#f59e0b", 0.15), "#d97706")}>
+            💡 {t(lang, "lesson_apply")}
+          </span>
+          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 14 }}>
+            {st.t}
+          </div>
+          <div
+            style={{
+              background: "var(--surface-2)",
+              borderRadius: 13,
+              padding: "13px 14px",
+              marginBottom: 16,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 10.5,
+                fontWeight: 800,
+                color: "#d97706",
+                marginBottom: 6,
+                letterSpacing: ".3px",
+              }}
+            >
               {t(lang, "lesson_situation_label")}
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.55, color: "var(--text)" }}>{st.sit}</div>
           </div>
-          <div style={{ fontSize: 15, fontWeight: 750, lineHeight: 1.35, marginBottom: 12 }}>{st.q}</div>
+          <div style={{ fontSize: 15, fontWeight: 750, lineHeight: 1.35, marginBottom: 12 }}>
+            {st.q}
+          </div>
           {st.opts.map((o, idx) => {
             const sel = lSel === idx;
             let bd = "var(--border)";
@@ -588,8 +699,23 @@ export function Lesson({
             );
           })}
           {reveal && (
-            <div style={{ marginTop: 6, borderRadius: 13, overflow: "hidden", border: `1.5px solid ${correct ? GOOD : BAD}` }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "11px 13px", background: softColor(correct ? GOOD : BAD, 0.1) }}>
+            <div
+              style={{
+                marginTop: 6,
+                borderRadius: 13,
+                overflow: "hidden",
+                border: `1.5px solid ${correct ? GOOD : BAD}`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "11px 13px",
+                  background: softColor(correct ? GOOD : BAD, 0.1),
+                }}
+              >
                 <span
                   style={{
                     width: 22,
@@ -610,7 +736,15 @@ export function Lesson({
                   {correct ? t(lang, "lesson_verdict_ok") : t(lang, "lesson_verdict_no")}
                 </b>
               </div>
-              <div style={{ padding: "12px 13px", background: "var(--surface)", fontSize: 13.5, lineHeight: 1.55, color: "var(--text)" }}>
+              <div
+                style={{
+                  padding: "12px 13px",
+                  background: "var(--surface)",
+                  fontSize: 13.5,
+                  lineHeight: 1.55,
+                  color: "var(--text)",
+                }}
+              >
                 {st.fb}
               </div>
             </div>
@@ -653,12 +787,26 @@ export function Lesson({
     return (
       <>
         <div style={{ ...cardBox, padding: 16 }}>
-          <span style={badge(softColor("#14b8a6", 0.15), "#0f9488")}>🧩 {t(lang, "lesson_question")}</span>
-          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 8 }}>{st.t}</div>
-          <div style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>{st.prompt}</div>
+          <span style={badge(softColor("#14b8a6", 0.15), "#0f9488")}>
+            🧩 {t(lang, "lesson_question")}
+          </span>
+          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 8 }}>
+            {st.t}
+          </div>
+          <div style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>
+            {st.prompt}
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 11 }}>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 800, color: "var(--muted)", letterSpacing: ".3px", marginBottom: 8 }}>
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 800,
+                  color: "var(--muted)",
+                  letterSpacing: ".3px",
+                  marginBottom: 8,
+                }}
+              >
                 {t(lang, "lesson_left_col")}
               </div>
               {st.left.map((txt, idx) => {
@@ -718,7 +866,15 @@ export function Lesson({
               })}
             </div>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 800, color: "var(--muted)", letterSpacing: ".3px", marginBottom: 8 }}>
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 800,
+                  color: "var(--muted)",
+                  letterSpacing: ".3px",
+                  marginBottom: 8,
+                }}
+              >
                 {t(lang, "lesson_right_col")}
               </div>
               {st.right.map((r) => {
@@ -752,32 +908,70 @@ export function Lesson({
             </div>
           </div>
           {!reveal && (
-            <div style={{ fontSize: 11.5, color: "var(--faint)", textAlign: "center", marginTop: 4 }}>
+            <div
+              style={{ fontSize: 11.5, color: "var(--faint)", textAlign: "center", marginTop: 4 }}
+            >
               {t(lang, "lesson_match_hint")}
             </div>
           )}
           {reveal && (
-            <div style={{ marginTop: 14, borderRadius: 13, border: `1.5px solid ${correct ? GOOD : BAD}`, overflow: "hidden" }}>
-              <div style={{ padding: "11px 13px", background: softColor(correct ? GOOD : BAD, 0.1) }}>
+            <div
+              style={{
+                marginTop: 14,
+                borderRadius: 13,
+                border: `1.5px solid ${correct ? GOOD : BAD}`,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{ padding: "11px 13px", background: softColor(correct ? GOOD : BAD, 0.1) }}
+              >
                 <b style={{ fontSize: 14, color: correct ? GOOD : BAD }}>
                   {correct ? t(lang, "lesson_verdict_ok") : t(lang, "lesson_verdict_no")}
                 </b>
               </div>
               <div style={{ padding: "12px 13px", background: "var(--surface)" }}>
                 {st.fb.map((f, fi) => (
-                  <div key={fi} style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--text)", marginBottom: 7 }}>
+                  <div
+                    key={fi}
+                    style={{
+                      fontSize: 12.5,
+                      lineHeight: 1.5,
+                      color: "var(--text)",
+                      marginBottom: 7,
+                    }}
+                  >
                     {f}
                   </div>
                 ))}
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--muted)", margin: "11px 0 7px", letterSpacing: ".3px" }}>
+                <div
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    color: "var(--muted)",
+                    margin: "11px 0 7px",
+                    letterSpacing: ".3px",
+                  }}
+                >
                   {t(lang, "lesson_correct_pairs")}
                 </div>
                 {st.left.map((_, idx) => {
                   const k = st.ans[idx];
                   const label = (st.right.find((r) => r.key === k) || { label: "" }).label;
                   return (
-                    <div key={idx} style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, marginBottom: 5 }}>
-                      <span style={{ ...numBox, width: 16, height: 16, fontSize: 9 }}>{idx + 1}</span>
+                    <div
+                      key={idx}
+                      style={{
+                        display: "flex",
+                        gap: 7,
+                        alignItems: "center",
+                        fontSize: 12,
+                        marginBottom: 5,
+                      }}
+                    >
+                      <span style={{ ...numBox, width: 16, height: 16, fontSize: 9 }}>
+                        {idx + 1}
+                      </span>
                       <b style={{ color: GOOD }}>→ {k}.</b>
                       <span style={{ color: "var(--muted)", flex: 1, minWidth: 0 }}>{label}</span>
                     </div>
@@ -824,10 +1018,24 @@ export function Lesson({
     return (
       <>
         <div style={{ ...cardBox, padding: 16 }}>
-          <span style={badge(softColor("#14b8a6", 0.15), "#0f9488")}>🔢 {t(lang, "lesson_question")}</span>
-          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 8 }}>{st.t}</div>
-          <div style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>{st.prompt}</div>
-          <div style={{ fontSize: 10, fontWeight: 800, color: "var(--muted)", letterSpacing: ".3px", marginBottom: 8 }}>
+          <span style={badge(softColor("#14b8a6", 0.15), "#0f9488")}>
+            🔢 {t(lang, "lesson_question")}
+          </span>
+          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25, marginBottom: 8 }}>
+            {st.t}
+          </div>
+          <div style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>
+            {st.prompt}
+          </div>
+          <div
+            style={{
+              fontSize: 10,
+              fontWeight: 800,
+              color: "var(--muted)",
+              letterSpacing: ".3px",
+              marginBottom: 8,
+            }}
+          >
             {t(lang, "lesson_order_slots")}
           </div>
           {st.items.map((_, idx) => {
@@ -859,7 +1067,9 @@ export function Lesson({
                   minHeight: 22,
                 }}
               >
-                <span style={{ ...numBox, width: 20, height: 20, borderRadius: 6, fontSize: 11 }}>{idx + 1}</span>
+                <span style={{ ...numBox, width: 20, height: 20, borderRadius: 6, fontSize: 11 }}>
+                  {idx + 1}
+                </span>
                 {it && (
                   <span style={{ flex: 1, fontSize: 12, lineHeight: 1.3 }}>
                     <b>{it.key}.</b> {it.label}
@@ -869,7 +1079,17 @@ export function Lesson({
                   <button
                     onClick={() => remove(idx)}
                     aria-label={t(lang, "admin_delete")}
-                    style={{ border: "none", background: "none", color: "var(--muted)", fontSize: 20, cursor: "pointer", padding: "0 6px", lineHeight: 1, minWidth: 28, minHeight: 28 }}
+                    style={{
+                      border: "none",
+                      background: "none",
+                      color: "var(--muted)",
+                      fontSize: 20,
+                      cursor: "pointer",
+                      padding: "0 6px",
+                      lineHeight: 1,
+                      minWidth: 28,
+                      minHeight: 28,
+                    }}
                   >
                     ×
                   </button>
@@ -877,7 +1097,15 @@ export function Lesson({
               </div>
             );
           })}
-          <div style={{ fontSize: 10, fontWeight: 800, color: "var(--muted)", letterSpacing: ".3px", margin: "14px 0 8px" }}>
+          <div
+            style={{
+              fontSize: 10,
+              fontWeight: 800,
+              color: "var(--muted)",
+              letterSpacing: ".3px",
+              margin: "14px 0 8px",
+            }}
+          >
             {t(lang, "lesson_order_pool")}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -903,15 +1131,26 @@ export function Lesson({
                     transition: "all .15s ease",
                   }}
                 >
-                  <span style={{ ...numBox, width: 20, height: 20, borderRadius: 6, fontSize: 11 }}>{it.key}</span>
+                  <span style={{ ...numBox, width: 20, height: 20, borderRadius: 6, fontSize: 11 }}>
+                    {it.key}
+                  </span>
                   <span style={{ flex: 1, fontSize: 12, lineHeight: 1.3 }}>{it.label}</span>
                 </button>
               );
             })}
           </div>
           {reveal && (
-            <div style={{ marginTop: 14, borderRadius: 13, border: `1.5px solid ${correct ? GOOD : BAD}`, overflow: "hidden" }}>
-              <div style={{ padding: "11px 13px", background: softColor(correct ? GOOD : BAD, 0.1) }}>
+            <div
+              style={{
+                marginTop: 14,
+                borderRadius: 13,
+                border: `1.5px solid ${correct ? GOOD : BAD}`,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{ padding: "11px 13px", background: softColor(correct ? GOOD : BAD, 0.1) }}
+              >
                 <b style={{ fontSize: 14, color: correct ? GOOD : BAD }}>
                   {correct ? t(lang, "lesson_verdict_ok") : t(lang, "lesson_verdict_no")}
                 </b>
@@ -925,7 +1164,16 @@ export function Lesson({
                     <div style={{ fontSize: 12.5, fontWeight: 800, color: GOOD }}>
                       {e.key} — {e.title}
                     </div>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--text)", marginTop: 2 }}>{e.body}</div>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        lineHeight: 1.5,
+                        color: "var(--text)",
+                        marginTop: 2,
+                      }}
+                    >
+                      {e.body}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   itemDifficulty,
@@ -17,8 +17,7 @@ const items = [
   { id: "h1", difficulty: 1 },
   { id: "h2", difficulty: 2 },
 ];
-const resp = (ids, all = items) =>
-  all.map((i) => ({ itemId: i.id, correct: ids.includes(i.id) }));
+const resp = (ids, all = items) => all.map((i) => ({ itemId: i.id, correct: ids.includes(i.id) }));
 
 test("itemDifficulty: p=0.5 → 0; qiyin savol musbat, oson manfiy; 0/1 chetda cheksiz emas", () => {
   assert.ok(Math.abs(itemDifficulty(50, 100)) < 1e-9);
@@ -30,7 +29,11 @@ test("itemDifficulty: p=0.5 → 0; qiyin savol musbat, oson manfiy; 0/1 chetda c
 });
 
 test("calibrateItems: kam ma'lumotli savol kalibrlanmaydi; o'rtacha 0 ga markazlanadi", () => {
-  const out = calibrateItems({ a: { correct: 5, total: 10 }, b: { correct: 80, total: 100 }, c: { correct: 20, total: 100 } });
+  const out = calibrateItems({
+    a: { correct: 5, total: 10 },
+    b: { correct: 80, total: 100 },
+    c: { correct: 20, total: 100 },
+  });
   assert.deepEqual(out.map((o) => o.id).sort(), ["b", "c"]);
   const mean = out.reduce((s, o) => s + o.difficulty, 0) / out.length;
   assert.ok(Math.abs(mean) < 1e-9);
@@ -97,8 +100,15 @@ test("SUIISTE'MOL: noma'lum savol ID'lari ball bermaydi", () => {
 });
 
 test("SUIISTE'MOL: NaN/Infinity qiyinlik natijani buzmaydi", () => {
-  const bad = [{ id: "a", difficulty: NaN }, { id: "b", difficulty: Infinity }, { id: "c", difficulty: 0 }];
-  const r = scoreAttempt(bad, bad.map((i) => ({ itemId: i.id, correct: true })));
+  const bad = [
+    { id: "a", difficulty: NaN },
+    { id: "b", difficulty: Infinity },
+    { id: "c", difficulty: 0 },
+  ];
+  const r = scoreAttempt(
+    bad,
+    bad.map((i) => ({ itemId: i.id, correct: true })),
+  );
   assert.ok(Number.isFinite(r.score) && r.score <= 75);
   assert.ok(Number.isFinite(r.theta));
 });
@@ -125,7 +135,9 @@ test("FR2 INVARIANT: tushuntirish har doim to'liq (hatto no_data/extreme holatda
     assert.ok(r.explanation.summary.length > 10);
     assert.ok(r.explanation.steps.length >= 3);
     assert.ok(r.explanation.steps.every((s) => typeof s === "string" && s.length > 0));
-    assert.ok(!/NaN|undefined|Infinity/.test(r.explanation.summary + r.explanation.steps.join(" ")));
+    assert.ok(
+      !/NaN|undefined|Infinity/.test(r.explanation.summary + r.explanation.steps.join(" ")),
+    );
   }
 });
 

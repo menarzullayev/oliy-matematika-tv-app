@@ -30,7 +30,10 @@ export function craftInitData(user) {
   p.set("user", JSON.stringify(user));
   p.set("auth_date", String(Math.floor(Date.now() / 1000)));
   p.set("query_id", "AAE_E2E");
-  const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  const dcs = [...p.entries()]
+    .map(([k, v]) => `${k}=${v}`)
+    .sort()
+    .join("\n");
   const secret = createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
   p.set("hash", createHmac("sha256", secret).update(dcs).digest("hex"));
   return p.toString();
@@ -151,5 +154,9 @@ export async function login(BASE, user) {
   );
   if (res.status !== 201) throw new Error(`login: ${JSON.stringify(res.body)}`);
   const { accessToken, refreshToken } = res.body.data;
-  return { access: accessToken, refresh: refreshToken, H: { Authorization: `Bearer ${accessToken}` } };
+  return {
+    access: accessToken,
+    refresh: refreshToken,
+    H: { Authorization: `Bearer ${accessToken}` },
+  };
 }

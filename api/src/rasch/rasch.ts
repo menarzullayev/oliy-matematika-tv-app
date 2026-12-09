@@ -150,7 +150,7 @@ export function weightedScore(
     den += w;
     num += w * r.x;
   }
-  return den > 0 ? Math.round((maxScore * num) / den * 10) / 10 : 0;
+  return den > 0 ? Math.round(((maxScore * num) / den) * 10) / 10 : 0;
 }
 
 /** Ball → daraja. Chegaradan past bo'lsa "—" (darajasiz). */
@@ -218,11 +218,14 @@ export function scoreAttempt(
     `Shu sababli sizning ballingiz ${score} / ${maxScore} (daraja: ${grade}). Bu oddiy foiz emas, qiyinlik bo'yicha vaznlangan ball.`,
   ];
   if (est.status === "extreme_high")
-    steps.push("Barcha savolga to'g'ri javob berdingiz — qobiliyatingiz bu testning o'lchash chegarasidan yuqori bo'lishi mumkin.");
+    steps.push(
+      "Barcha savolga to'g'ri javob berdingiz — qobiliyatingiz bu testning o'lchash chegarasidan yuqori bo'lishi mumkin.",
+    );
   if (est.status === "extreme_low")
-    steps.push("Hech bir savolga to'g'ri javob bermadingiz — bu test sizning darajangizni aniq o'lchay olmadi.");
-  if (est.status === "no_data")
-    steps.push("Hisoblash uchun yetarli kalibrlangan savol topilmadi.");
+    steps.push(
+      "Hech bir savolga to'g'ri javob bermadingiz — bu test sizning darajangizni aniq o'lchay olmadi.",
+    );
+  if (est.status === "no_data") steps.push("Hisoblash uchun yetarli kalibrlangan savol topilmadi.");
 
   const summary =
     pointsToNextGrade !== null && next

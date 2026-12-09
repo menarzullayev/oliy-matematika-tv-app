@@ -19,7 +19,8 @@ const CHIP_PALETTE = ["#8b5cf6", "#14b8a6", "#f59e0b", "#2AABEE", "#ec4899", "#e
 
 function kpiIcon(key: string): string {
   const k = (key || "").toLowerCase();
-  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat")) return "bookOpen";
+  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat"))
+    return "bookOpen";
   if (k.includes("team") || k.includes("jamoa") || k.includes("ruh")) return "users";
   if (k.includes("rep") || k.includes("obro")) return "star";
   if (k.includes("res") || k.includes("resurs")) return "box";
@@ -116,16 +117,22 @@ export function SimIntro({
             >
               <Icon name="sim" color="#fff" size={32} />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15, marginTop: 14 }}>{sim.name}</div>
+            <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15, marginTop: 14 }}>
+              {sim.name}
+            </div>
             {sim.description && (
-              <div style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 6, lineHeight: 1.45 }}>
+              <div
+                style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 6, lineHeight: 1.45 }}
+              >
                 {sim.description}
               </div>
             )}
           </div>
 
           {/* Stat plitkalar */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 9, marginTop: 14 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 9, marginTop: 14 }}
+          >
             {tiles.map((st) => (
               <div
                 key={st.label}
@@ -138,11 +145,15 @@ export function SimIntro({
                   boxShadow: "var(--shadow)",
                 }}
               >
-                <div style={{ height: 22, display: "flex", justifyContent: "center", marginBottom: 1 }}>
+                <div
+                  style={{ height: 22, display: "flex", justifyContent: "center", marginBottom: 1 }}
+                >
                   <Icon name={st.icon} color={accent} size={20} />
                 </div>
                 <div style={{ fontSize: 20, fontWeight: 800, marginTop: 3 }}>{st.big}</div>
-                <div style={{ fontSize: 10.5, color: "var(--muted)", fontWeight: 600 }}>{st.label}</div>
+                <div style={{ fontSize: 10.5, color: "var(--muted)", fontWeight: 600 }}>
+                  {st.label}
+                </div>
               </div>
             ))}
           </div>
@@ -201,7 +212,9 @@ export function SimIntro({
             }}
           >
             <span style={{ fontSize: 18, flex: "none" }}>💡</span>
-            <span style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 }}>{t(lang, "sim_intro_tip")}</span>
+            <span style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 }}>
+              {t(lang, "sim_intro_tip")}
+            </span>
           </div>
 
           {/* CTA */}

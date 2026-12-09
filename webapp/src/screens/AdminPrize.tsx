@@ -25,7 +25,13 @@ const inp: CSSProperties = {
   fontFamily: "inherit",
   boxSizing: "border-box",
 };
-const label: CSSProperties = { fontSize: 11.5, color: "var(--muted)", fontWeight: 700, marginBottom: 4, display: "block" };
+const label: CSSProperties = {
+  fontSize: 11.5,
+  color: "var(--muted)",
+  fontWeight: 700,
+  marginBottom: 4,
+  display: "block",
+};
 
 function money(n: number): string {
   return n.toLocaleString("ru-RU");
@@ -91,22 +97,62 @@ export function AdminPrize({ lang }: { lang: Lang }) {
     }
   }
 
-  const statusColor: Record<string, string> = { pending: "#f59e0b", paid: "#16a34a", rejected: "#ef4444" };
+  const statusColor: Record<string, string> = {
+    pending: "#f59e0b",
+    paid: "#16a34a",
+    rejected: "#ef4444",
+  };
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 96px" }}>
       {msg && (
-        <div style={{ position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", background: "var(--text)", color: "var(--canvas)", padding: "8px 16px", borderRadius: 10, fontSize: 12.5, fontWeight: 700, zIndex: 50 }}>
+        <div
+          style={{
+            position: "fixed",
+            top: 12,
+            left: "50%",
+            transform: "translateX(-50%)",
+            background: "var(--text)",
+            color: "var(--canvas)",
+            padding: "8px 16px",
+            borderRadius: 10,
+            fontSize: 12.5,
+            fontWeight: 700,
+            zIndex: 50,
+          }}
+        >
           {msg}
         </div>
       )}
 
       {/* Sozlama */}
       {settings && (
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 14, boxShadow: "var(--shadow)" }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 10 }}>{t(lang, "admin_prize_settings")}</div>
-          <label style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12, cursor: "pointer" }}>
-            <input type="checkbox" checked={settings.enabled} onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })} />
+        <div
+          style={{
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 14,
+            boxShadow: "var(--shadow)",
+          }}
+        >
+          <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 10 }}>
+            {t(lang, "admin_prize_settings")}
+          </div>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 9,
+              marginBottom: 12,
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={settings.enabled}
+              onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })}
+            />
             <span style={{ fontSize: 13, fontWeight: 700 }}>{t(lang, "admin_prize_enabled")}</span>
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
@@ -125,7 +171,19 @@ export function AdminPrize({ lang }: { lang: Lang }) {
           <button
             onClick={() => void save()}
             disabled={busy}
-            style={{ width: "100%", marginTop: 12, border: "none", borderRadius: 12, background: "var(--accent, #8b5cf6)", color: "#fff", fontWeight: 800, fontSize: 13.5, padding: 12, cursor: "pointer", opacity: busy ? 0.7 : 1 }}
+            style={{
+              width: "100%",
+              marginTop: 12,
+              border: "none",
+              borderRadius: 12,
+              background: "var(--accent, #8b5cf6)",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: 13.5,
+              padding: 12,
+              cursor: "pointer",
+              opacity: busy ? 0.7 : 1,
+            }}
           >
             {busy ? t(lang, "loading") : t(lang, "save")}
           </button>
@@ -133,23 +191,69 @@ export function AdminPrize({ lang }: { lang: Lang }) {
       )}
 
       {/* G'oliblar */}
-      <div style={{ fontSize: 13, fontWeight: 800, margin: "18px 2px 10px" }}>{t(lang, "admin_prize_winners")}</div>
+      <div style={{ fontSize: 13, fontWeight: 800, margin: "18px 2px 10px" }}>
+        {t(lang, "admin_prize_winners")}
+      </div>
       {winners.length === 0 && (
-        <div style={{ textAlign: "center", color: "var(--muted)", padding: "20px 0", fontSize: 12.5 }}>{t(lang, "admin_prize_no_winners")}</div>
+        <div
+          style={{ textAlign: "center", color: "var(--muted)", padding: "20px 0", fontSize: 12.5 }}
+        >
+          {t(lang, "admin_prize_no_winners")}
+        </div>
       )}
       {winners.map((w) => (
-        <div key={w.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 13, padding: "11px 13px", marginBottom: 8, boxShadow: "var(--shadow)" }}>
+        <div
+          key={w.id}
+          style={{
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
+            borderRadius: 13,
+            padding: "11px 13px",
+            marginBottom: 8,
+            boxShadow: "var(--shadow)",
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <span style={{ fontSize: 15, fontWeight: 800, flex: "none", width: 24 }}>{["🥇", "🥈", "🥉"][w.rank - 1] ?? w.rank}</span>
+            <span style={{ fontSize: 15, fontWeight: 800, flex: "none", width: 24 }}>
+              {["🥇", "🥈", "🥉"][w.rank - 1] ?? w.rank}
+            </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.fullName}</div>
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 750,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {w.fullName}
+              </div>
               <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>
-                {new Date(w.weekStart).toISOString().slice(0, 10)} · {w.username ? "@" + w.username : "id" + w.telegramId}
+                {new Date(w.weekStart).toISOString().slice(0, 10)} ·{" "}
+                {w.username ? "@" + w.username : "id" + w.telegramId}
               </div>
             </div>
-            <span style={{ fontSize: 11, fontWeight: 800, color: statusColor[w.status] ?? "var(--muted)" }}>{t(lang, "admin_prize_status_" + w.status)}</span>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: statusColor[w.status] ?? "var(--muted)",
+              }}
+            >
+              {t(lang, "admin_prize_status_" + w.status)}
+            </span>
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 11, color: "var(--muted)", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              marginTop: 8,
+              fontSize: 11,
+              color: "var(--muted)",
+              flexWrap: "wrap",
+            }}
+          >
             <span>💰 {money(w.prizeAmount)} so'm</span>
             <span>·</span>
             <span>{w.score} ball</span>
@@ -162,13 +266,35 @@ export function AdminPrize({ lang }: { lang: Lang }) {
             <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
               <button
                 onClick={() => void mark(w.id, "paid")}
-                style={{ flex: 1, border: "none", borderRadius: 10, background: "#16a34a", color: "#fff", fontWeight: 750, fontSize: 12, padding: 9, cursor: "pointer", fontFamily: "inherit" }}
+                style={{
+                  flex: 1,
+                  border: "none",
+                  borderRadius: 10,
+                  background: "#16a34a",
+                  color: "#fff",
+                  fontWeight: 750,
+                  fontSize: 12,
+                  padding: 9,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                }}
               >
                 ✓ {t(lang, "admin_prize_mark_paid")}
               </button>
               <button
                 onClick={() => void mark(w.id, "rejected")}
-                style={{ flex: 1, border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface-2)", color: "#ef4444", fontWeight: 750, fontSize: 12, padding: 9, cursor: "pointer", fontFamily: "inherit" }}
+                style={{
+                  flex: 1,
+                  border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  background: "var(--surface-2)",
+                  color: "#ef4444",
+                  fontWeight: 750,
+                  fontSize: 12,
+                  padding: 9,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                }}
               >
                 ✕ {t(lang, "admin_prize_mark_reject")}
               </button>

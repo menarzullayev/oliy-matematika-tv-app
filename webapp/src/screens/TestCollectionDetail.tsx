@@ -72,21 +72,56 @@ export function TestCollectionDetail({
           <button
             onClick={onBack}
             aria-label={t(lang, "back")}
-            style={{ width: 38, height: 38, border: "none", borderRadius: 12, background: "var(--surface)", color: "var(--text)", boxShadow: "var(--shadow)", display: "grid", placeItems: "center", cursor: "pointer", marginBottom: 14 }}
+            style={{
+              width: 38,
+              height: 38,
+              border: "none",
+              borderRadius: 12,
+              background: "var(--surface)",
+              color: "var(--text)",
+              boxShadow: "var(--shadow)",
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+              marginBottom: 14,
+            }}
           >
             <Icon name="chevLeft" color="var(--text)" size={21} />
           </button>
 
-          {loading && <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--faint)", fontSize: 13 }}>{t(lang, "loading")}</div>}
+          {loading && (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "40px 20px",
+                color: "var(--faint)",
+                fontSize: 13,
+              }}
+            >
+              {t(lang, "loading")}
+            </div>
+          )}
 
           {/* [T9] Yuklab bo'lmadi — halol xato + retry */}
           {!loading && !detail && (
             <div style={{ textAlign: "center", padding: "40px 20px" }}>
               <Icon name="xCircle" color="#ef4444" size={30} />
-              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginTop: 10 }}>{t(lang, "err_load")}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginTop: 10 }}>
+                {t(lang, "err_load")}
+              </div>
               <button
                 onClick={() => setTick((n) => n + 1)}
-                style={{ marginTop: 14, border: "none", borderRadius: 12, background: "var(--brand)", color: "#fff", fontWeight: 800, fontSize: 13.5, padding: "11px 22px", cursor: "pointer" }}
+                style={{
+                  marginTop: 14,
+                  border: "none",
+                  borderRadius: 12,
+                  background: "var(--brand)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13.5,
+                  padding: "11px 22px",
+                  cursor: "pointer",
+                }}
               >
                 {t(lang, "err_retry")}
               </button>
@@ -106,14 +141,22 @@ export function TestCollectionDetail({
               >
                 <Icon name="layers" color="var(--brand)" size={26} />
                 <div style={{ fontSize: 19, fontWeight: 800, marginTop: 10 }}>{detail.title}</div>
-                {detail.description && <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6, lineHeight: 1.5 }}>{detail.description}</div>}
+                {detail.description && (
+                  <div
+                    style={{ fontSize: 13, color: "var(--muted)", marginTop: 6, lineHeight: 1.5 }}
+                  >
+                    {detail.description}
+                  </div>
+                )}
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 10 }}>
                   {detail.tests.length} {t(lang, "savol_count_tests")}
                 </div>
               </div>
 
               {detail.tests.length === 0 && (
-                <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_tests")}</p>
+                <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+                  {t(lang, "no_tests")}
+                </p>
               )}
 
               {detail.tests.map((tst) => {
@@ -137,11 +180,27 @@ export function TestCollectionDetail({
                       boxShadow: "var(--shadow)",
                     }}
                   >
-                    <div style={{ flex: "none", width: 40, height: 40, borderRadius: 11, background: locked ? "var(--surface-2)" : softColor("#2AABEE", 0.14), display: "grid", placeItems: "center" }}>
-                      <Icon name={locked ? "lock" : "tests"} color={locked ? "var(--faint)" : "#2AABEE"} size={19} />
+                    <div
+                      style={{
+                        flex: "none",
+                        width: 40,
+                        height: 40,
+                        borderRadius: 11,
+                        background: locked ? "var(--surface-2)" : softColor("#2AABEE", 0.14),
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                    >
+                      <Icon
+                        name={locked ? "lock" : "tests"}
+                        color={locked ? "var(--faint)" : "#2AABEE"}
+                        size={19}
+                      />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{tst.title}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>
+                        {tst.title}
+                      </div>
                       <div style={{ fontSize: 11, color: "var(--faint)", marginTop: 4 }}>
                         {tst.questionCount} {t(lang, "savol")}
                         {tst.timeLimit ? ` · ${tst.timeLimit} ${t(lang, "minutes_short")}` : ""}

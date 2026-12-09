@@ -104,6 +104,5 @@ http
     });
   })
   .listen(PORT, "127.0.0.1", () => {
-    // eslint-disable-next-line no-console
     console.log(`[oliymat-static] webapp on 127.0.0.1:${PORT}`);
   });

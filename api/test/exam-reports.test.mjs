@@ -1,6 +1,11 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
-import { canReview, cleanText, dedupeKey, validateReport } from "../dist/exam-reports/moderation.js";
+import {
+  canReview,
+  cleanText,
+  dedupeKey,
+  validateReport,
+} from "../dist/exam-reports/moderation.js";
 
 test("canReview: pending -> approved/rejected; approved -> taken_down; qolgani terminal", () => {
   assert.ok(canReview("pending", "approved"));

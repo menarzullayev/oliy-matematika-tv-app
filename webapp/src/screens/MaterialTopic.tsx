@@ -33,7 +33,13 @@ const GROUPS: {
 }[] = [
   { kind: "pdf", icon: "doc", color: "#ef4444", action: "eye", labelKey: "pdf_files" },
   { kind: "video", icon: "video", color: "#8b5cf6", action: "play", labelKey: "video_files" },
-  { kind: "audio", icon: "headphones", color: "var(--material)", action: "play", labelKey: "audio_files" },
+  {
+    kind: "audio",
+    icon: "headphones",
+    color: "var(--material)",
+    action: "play",
+    labelKey: "audio_files",
+  },
   { kind: "image", icon: "grid", color: "#0ea5e9", action: "eye", labelKey: "image_files" },
   { kind: "doc", icon: "doc", color: "var(--muted)", action: "download", labelKey: "doc_files" },
 ];
@@ -113,10 +119,19 @@ export function MaterialTopic({
               animation: "mpRise .3s ease both",
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 800, color: "var(--material)", letterSpacing: ".5px" }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: "var(--material)",
+                letterSpacing: ".5px",
+              }}
+            >
               {topic.order}-{t(lang, "topics_count").toUpperCase()}
             </div>
-            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4, lineHeight: 1.35 }}>{topic.name}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4, lineHeight: 1.35 }}>
+              {topic.name}
+            </div>
             <div style={{ display: "flex", gap: 7, marginTop: 11, flexWrap: "wrap" }}>
               <span
                 style={{
@@ -172,11 +187,21 @@ export function MaterialTopic({
                 <Icon name="lock" color="#7c2d12" size={18} />
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>
+                <span
+                  style={{ display: "block", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}
+                >
                   {t(lang, "material_locked_msg")}
                 </span>
                 {onUpgrade && (
-                  <span style={{ display: "block", fontSize: 11.5, color: "#b45309", fontWeight: 800, marginTop: 3 }}>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: 11.5,
+                      color: "#b45309",
+                      fontWeight: 800,
+                      marginTop: 3,
+                    }}
+                  >
                     {t(lang, "material_unlock_cta")} →
                   </span>
                 )}
@@ -185,7 +210,9 @@ export function MaterialTopic({
           )}
 
           {files.length === 0 && (
-            <p style={{ opacity: 0.6, textAlign: "center", padding: "12px 0" }}>{t(lang, "no_files")}</p>
+            <p style={{ opacity: 0.6, textAlign: "center", padding: "12px 0" }}>
+              {t(lang, "no_files")}
+            </p>
           )}
 
           {/* Tur bo'yicha guruhlar */}
@@ -194,14 +221,20 @@ export function MaterialTopic({
             if (gFiles.length === 0) return null;
             return (
               <div key={g.kind} style={{ marginBottom: 18 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "2px 2px 11px" }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: 8, margin: "2px 2px 11px" }}
+                >
                   <Icon name={g.icon} color={g.color} size={17} />
                   <span style={{ fontSize: 13.5, fontWeight: 800 }}>{t(lang, g.labelKey)}</span>
-                  <span style={{ fontSize: 12, color: "var(--faint)", fontWeight: 700 }}>({gFiles.length})</span>
+                  <span style={{ fontSize: 12, color: "var(--faint)", fontWeight: 700 }}>
+                    ({gFiles.length})
+                  </span>
                 </div>
                 {gFiles.map((f) => {
                   const sz = fmtSize(f.sizeBytes);
-                  const soft = g.color.startsWith("var") ? "var(--surface-2)" : softColor(g.color, 0.12);
+                  const soft = g.color.startsWith("var")
+                    ? "var(--surface-2)"
+                    : softColor(g.color, 0.12);
                   return (
                     <button
                       key={f.id}
@@ -250,7 +283,14 @@ export function MaterialTopic({
                         >
                           {f.name}
                         </div>
-                        <div style={{ fontSize: 10.5, color: "var(--muted)", fontWeight: 600, marginTop: 2 }}>
+                        <div
+                          style={{
+                            fontSize: 10.5,
+                            color: "var(--muted)",
+                            fontWeight: 600,
+                            marginTop: 2,
+                          }}
+                        >
                           {g.kind.toUpperCase()}
                           {sz ? ` · ${sz}` : ""}
                         </div>
@@ -313,8 +353,12 @@ export function MaterialTopic({
                 <Icon name="tests" color="#fff" size={19} />
               </div>
               <div style={{ flex: 1, textAlign: "left" }}>
-                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--material)" }}>{t(lang, "topic_test")}</div>
-                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{t(lang, "topic_reinforce")}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--material)" }}>
+                  {t(lang, "topic_test")}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                  {t(lang, "topic_reinforce")}
+                </div>
               </div>
               <Icon name="chevRight" color="var(--material)" size={18} style={{ flex: "none" }} />
             </button>

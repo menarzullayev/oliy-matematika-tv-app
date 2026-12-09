@@ -68,15 +68,45 @@ export function PsychoResult({
   return (
     <div style={fill}>
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "16px 16px 120px", textAlign: "center" }}>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "16px 16px 120px",
+            textAlign: "center",
+          }}
+        >
           {/* Arxetip hero */}
-          <div style={{ fontSize: 70, marginTop: 14, animation: "mpPop .5s ease both", lineHeight: 1 }}>{a?.emoji ?? "🧭"}</div>
-          <div style={{ fontSize: 11, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".5px", fontWeight: 700, marginTop: 6 }}>
+          <div
+            style={{ fontSize: 70, marginTop: 14, animation: "mpPop .5s ease both", lineHeight: 1 }}
+          >
+            {a?.emoji ?? "🧭"}
+          </div>
+          <div
+            style={{
+              fontSize: 11,
+              color: "var(--muted)",
+              textTransform: "uppercase",
+              letterSpacing: ".5px",
+              fontWeight: 700,
+              marginTop: 6,
+            }}
+          >
             {t(lang, "psycho_your_archetype")}
           </div>
           <div style={{ fontSize: 26, fontWeight: 850, marginTop: 2 }}>{a?.name ?? "—"}</div>
           {a?.desc && (
-            <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 8, lineHeight: 1.55, maxWidth: 360, marginLeft: "auto", marginRight: "auto" }}>
+            <p
+              style={{
+                fontSize: 13.5,
+                color: "var(--muted)",
+                marginTop: 8,
+                lineHeight: 1.55,
+                maxWidth: 360,
+                marginLeft: "auto",
+                marginRight: "auto",
+              }}
+            >
               {a.desc}
             </p>
           )}
@@ -88,7 +118,9 @@ export function PsychoResult({
                 <Icon name="star" color="#16a34a" size={15} />
                 {t(lang, "psycho_strengths")}
               </div>
-              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5 }}>{a.strengths}</div>
+              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5 }}>
+                {a.strengths}
+              </div>
             </div>
           )}
 
@@ -106,26 +138,71 @@ export function PsychoResult({
           {/* Profil taqsimoti — neytral (xom ball emas, nisbiy barlar) */}
           {bars.length > 0 && (
             <div style={{ ...card, textAlign: "left" }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--muted)", marginBottom: 10 }}>{t(lang, "psycho_your_profile")}</div>
+              <div
+                style={{ fontSize: 12.5, fontWeight: 800, color: "var(--muted)", marginBottom: 10 }}
+              >
+                {t(lang, "psycho_your_profile")}
+              </div>
               {bars.map((b) => (
                 <div key={b.key} style={{ marginBottom: 11 }}>
-                  <div style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600, marginBottom: 4 }}>{b.label}</div>
-                  <div style={{ height: 8, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${b.pct}%`, borderRadius: 999, background: b.color, transition: "width .5s ease" }} />
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      color: "var(--muted)",
+                      fontWeight: 600,
+                      marginBottom: 4,
+                    }}
+                  >
+                    {b.label}
+                  </div>
+                  <div
+                    style={{
+                      height: 8,
+                      borderRadius: 999,
+                      background: "var(--surface-2)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: "100%",
+                        width: `${b.pct}%`,
+                        borderRadius: 999,
+                        background: b.color,
+                        transition: "width .5s ease",
+                      }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 12, lineHeight: 1.5 }}>{t(lang, "psycho_disclaimer")}</p>
+          <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 12, lineHeight: 1.5 }}>
+            {t(lang, "psycho_disclaimer")}
+          </p>
 
-          <button onClick={onReplay} style={{ ...ctaBtn, background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", marginTop: 16 }}>
+          <button
+            onClick={onReplay}
+            style={{
+              ...ctaBtn,
+              background: "var(--surface)",
+              color: "var(--text)",
+              border: "1px solid var(--border)",
+              marginTop: 16,
+            }}
+          >
             {t(lang, "psycho_replay")}
           </button>
           <button
             onClick={onBack}
-            style={{ ...ctaBtn, background: "#8b5cf6", color: "#fff", marginTop: 10, boxShadow: "0 8px 20px rgba(139,92,246,.32)" }}
+            style={{
+              ...ctaBtn,
+              background: "#8b5cf6",
+              color: "#fff",
+              marginTop: 10,
+              boxShadow: "0 8px 20px rgba(139,92,246,.32)",
+            }}
           >
             {t(lang, "psycho_back")}
           </button>

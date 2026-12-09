@@ -1,9 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verifyToken } from "../storage/signing";
 
@@ -23,8 +18,7 @@ import { verifyToken } from "../storage/signing";
  */
 @Injectable()
 export class FileAccessGuard implements CanActivate {
-  private readonly secret =
-    process.env.JWT_SECRET || "dev-insecure-secret-change-me";
+  private readonly secret = process.env.JWT_SECRET || "dev-insecure-secret-change-me";
 
   constructor(private readonly jwt: JwtService) {}
 
@@ -32,7 +26,7 @@ export class FileAccessGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
 
     // 1) Bearer JWT (fetch / Mini App).
-    const auth: string | undefined = req.headers["authorization"];
+    const auth: string | undefined = req.headers.authorization;
     if (auth?.startsWith("Bearer ")) {
       try {
         req.user = this.jwt.verify(auth.slice(7));

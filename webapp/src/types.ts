@@ -259,16 +259,20 @@ export type LessonBlock =
   | { type: "cards"; items: { title: string; sub: string }[] }
   | { type: "acc"; items: { n: string; title: string; body: string }[] };
 
-export type LessonLearnStep = { k: "l"; t: string; blocks: LessonBlock[] };
-export type LessonChoiceStep = {
+export interface LessonLearnStep {
+  k: "l";
+  t: string;
+  blocks: LessonBlock[];
+}
+export interface LessonChoiceStep {
   k: "c";
   t: string;
   sit: string;
   q: string;
   opts: { text: string; ok: boolean }[];
   fb: string;
-};
-export type LessonMatchStep = {
+}
+export interface LessonMatchStep {
   k: "m";
   t: string;
   prompt: string;
@@ -276,15 +280,15 @@ export type LessonMatchStep = {
   right: { key: string; label: string }[];
   ans: Record<number, string>;
   fb: string[];
-};
-export type LessonOrderStep = {
+}
+export interface LessonOrderStep {
   k: "o";
   t: string;
   prompt: string;
   items: { key: string; label: string }[];
   ans: string[];
   expl: { key: string; title: string; body: string }[];
-};
+}
 export type LessonStep = LessonLearnStep | LessonChoiceStep | LessonMatchStep | LessonOrderStep;
 
 export interface LessonDetail {
@@ -407,8 +411,7 @@ export interface DuelAnswerResult {
 }
 
 export type DuelQueueResult =
-  | { matched: true; duel: DuelStart }
-  | { matched: false; queued: boolean };
+  { matched: true; duel: DuelStart } | { matched: false; queued: boolean };
 
 export interface DuelResult {
   duelId: string;
@@ -736,7 +739,11 @@ export interface AdminCreateTestDto {
     order?: number;
     topicId?: string | null;
     translations: { lang: string; content: string; explanation?: string | null }[];
-    options: { order?: number; isCorrect: boolean; translations: { lang: string; text: string }[] }[];
+    options: {
+      order?: number;
+      isCorrect: boolean;
+      translations: { lang: string; text: string }[];
+    }[];
   }[];
 }
 export interface AdminCreateSimulatorDto {

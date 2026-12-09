@@ -51,8 +51,16 @@ async function main() {
       translations: { create: [{ lang: "uz", content: "O'zbekiston poytaxti?" }] },
       options: {
         create: [
-          { order: 1, isCorrect: true, translations: { create: [{ lang: "uz", text: "Toshkent" }] } },
-          { order: 2, isCorrect: false, translations: { create: [{ lang: "uz", text: "Samarqand" }] } },
+          {
+            order: 1,
+            isCorrect: true,
+            translations: { create: [{ lang: "uz", text: "Toshkent" }] },
+          },
+          {
+            order: 2,
+            isCorrect: false,
+            translations: { create: [{ lang: "uz", text: "Samarqand" }] },
+          },
         ],
       },
     },

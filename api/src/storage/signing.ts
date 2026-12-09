@@ -15,9 +15,7 @@ export function signPayload(
   expiry: number,
   secret: string,
 ): string {
-  return createHmac("sha256", secret)
-    .update(`${fileId}.${userId}.${expiry}`)
-    .digest("base64url");
+  return createHmac("sha256", secret).update(`${fileId}.${userId}.${expiry}`).digest("base64url");
 }
 
 /**

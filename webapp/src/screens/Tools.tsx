@@ -101,16 +101,34 @@ function Solver({ lang }: { lang: Lang }) {
           }
         }}
       />
-      <button onClick={() => ref.current?.click()} style={{ ...primary, background: "var(--surface-2)", color: "var(--text)", marginBottom: 8 }}>
+      <button
+        onClick={() => ref.current?.click()}
+        style={{
+          ...primary,
+          background: "var(--surface-2)",
+          color: "var(--text)",
+          marginBottom: 8,
+        }}
+      >
         {file ? file.name : t(lang, "tl_solver_pick")}
       </button>
       {tooBig && <p style={{ color: "#ef4444", fontSize: 13 }}>{t(lang, "tl_solver_big")}</p>}
-      <button onClick={run} disabled={!file || busy} style={{ ...primary, opacity: !file || busy ? 0.5 : 1 }}>
+      <button
+        onClick={run}
+        disabled={!file || busy}
+        style={{ ...primary, opacity: !file || busy ? 0.5 : 1 }}
+      >
         {busy ? "…" : t(lang, "tl_solver_run")}
       </button>
-      {out?.status === "not_a_problem" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_nottask")}</p>}
-      {out?.status === "unreadable" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_unreadable")}</p>}
-      {out?.status === "check_unsupported" && <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_check")}</p>}
+      {out?.status === "not_a_problem" && (
+        <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_nottask")}</p>
+      )}
+      {out?.status === "unreadable" && (
+        <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_unreadable")}</p>
+      )}
+      {out?.status === "check_unsupported" && (
+        <p style={{ marginTop: 12 }}>{t(lang, "tl_solver_check")}</p>
+      )}
       {out?.status === "solved" && out.solution && (
         <div style={{ ...card, marginTop: 12 }}>
           <div style={{ fontWeight: 800, marginBottom: 6 }}>{t(lang, "tl_solver_steps")}</div>
@@ -124,7 +142,14 @@ function Solver({ lang }: { lang: Lang }) {
           <div style={{ marginTop: 8, fontWeight: 800 }}>
             {t(lang, "tl_solver_answer")}: {out.solution.finalAnswer}
           </div>
-          <div style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: out.verified ? "#16a34a" : "#f59e0b" }}>
+          <div
+            style={{
+              marginTop: 6,
+              fontSize: 12,
+              fontWeight: 700,
+              color: out.verified ? "#16a34a" : "#f59e0b",
+            }}
+          >
             {out.verified ? t(lang, "tl_solver_verified") : t(lang, "tl_solver_unverified")}
           </div>
         </div>
@@ -138,14 +163,24 @@ function Library({ lang }: { lang: Lang }) {
   const [rows, setRows] = useState<LibraryProblem[] | null>(null);
   useEffect(() => {
     const id = setTimeout(() => {
-      searchLibrary(q).then(setRows).catch(() => setRows([]));
+      searchLibrary(q)
+        .then(setRows)
+        .catch(() => setRows([]));
     }, 300);
     return () => clearTimeout(id);
   }, [q]);
   return (
     <div>
-      <input style={{ ...input, marginBottom: 10 }} value={q} placeholder={t(lang, "tl_lib_search")} onChange={(e) => setQ(e.target.value)} maxLength={80} />
-      {rows && rows.length === 0 && <p style={{ color: "var(--muted)", fontSize: 13 }}>{t(lang, "tl_lib_empty")}</p>}
+      <input
+        style={{ ...input, marginBottom: 10 }}
+        value={q}
+        placeholder={t(lang, "tl_lib_search")}
+        onChange={(e) => setQ(e.target.value)}
+        maxLength={80}
+      />
+      {rows && rows.length === 0 && (
+        <p style={{ color: "var(--muted)", fontSize: 13 }}>{t(lang, "tl_lib_empty")}</p>
+      )}
       {rows?.map((r) => (
         <details key={r.id} style={card}>
           <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 14 }}>
@@ -173,7 +208,9 @@ function Exam({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<ApprovedExamQuestion[]>([]);
   useEffect(() => {
-    getApprovedExamQuestions().then(setRows).catch(() => setRows([]));
+    getApprovedExamQuestions()
+      .then(setRows)
+      .catch(() => setRows([]));
   }, []);
   async function send() {
     if (busy) return;
@@ -191,9 +228,28 @@ function Exam({ lang }: { lang: Lang }) {
   return (
     <div>
       <p style={{ fontSize: 12, opacity: 0.7, marginTop: 0 }}>{t(lang, "tl_exam_note")}</p>
-      <input style={{ ...input, marginBottom: 8 }} value={name} placeholder={t(lang, "tl_exam_name")} onChange={(e) => setName(e.target.value)} maxLength={80} />
-      <textarea style={{ ...input, minHeight: 90, marginBottom: 8 }} value={text} placeholder={t(lang, "tl_exam_text")} onChange={(e) => setText(e.target.value)} maxLength={2000} />
-      <button onClick={send} disabled={busy || name.trim().length < 2 || text.trim().length < 15} style={{ ...primary, opacity: busy || name.trim().length < 2 || text.trim().length < 15 ? 0.5 : 1 }}>
+      <input
+        style={{ ...input, marginBottom: 8 }}
+        value={name}
+        placeholder={t(lang, "tl_exam_name")}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={80}
+      />
+      <textarea
+        style={{ ...input, minHeight: 90, marginBottom: 8 }}
+        value={text}
+        placeholder={t(lang, "tl_exam_text")}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={2000}
+      />
+      <button
+        onClick={send}
+        disabled={busy || name.trim().length < 2 || text.trim().length < 15}
+        style={{
+          ...primary,
+          opacity: busy || name.trim().length < 2 || text.trim().length < 15 ? 0.5 : 1,
+        }}
+      >
         {t(lang, "tl_exam_send")}
       </button>
       {sent && <p style={{ color: "#16a34a", fontSize: 13 }}>{t(lang, "tl_exam_sent")}</p>}
@@ -213,7 +269,9 @@ function Official({ lang }: { lang: Lang }) {
   const [h, setH] = useState("");
   const [res, setRes] = useState<VerifyHandleResult | null>(null);
   useEffect(() => {
-    getOfficialAssets().then(setList).catch(() => setList([]));
+    getOfficialAssets()
+      .then(setList)
+      .catch(() => setList([]));
   }, []);
   async function check() {
     setRes(null);
@@ -232,8 +290,18 @@ function Official({ lang }: { lang: Lang }) {
     : "";
   return (
     <div>
-      <input style={{ ...input, marginBottom: 8 }} value={h} placeholder={t(lang, "tl_off_ph")} onChange={(e) => setH(e.target.value)} maxLength={200} />
-      <button onClick={check} disabled={!h.trim()} style={{ ...primary, opacity: h.trim() ? 1 : 0.5 }}>
+      <input
+        style={{ ...input, marginBottom: 8 }}
+        value={h}
+        placeholder={t(lang, "tl_off_ph")}
+        onChange={(e) => setH(e.target.value)}
+        maxLength={200}
+      />
+      <button
+        onClick={check}
+        disabled={!h.trim()}
+        style={{ ...primary, opacity: h.trim() ? 1 : 0.5 }}
+      >
         {t(lang, "tl_off_check")}
       </button>
       {msg && <p style={{ fontWeight: 700 }}>{msg}</p>}
@@ -257,7 +325,10 @@ export function Tools({ lang }: { lang: Lang }) {
   ];
   return (
     <div style={{ padding: "10px 16px 40px", maxWidth: 640, margin: "0 auto" }}>
-      <div className="noscroll" style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 12 }}>
+      <div
+        className="noscroll"
+        style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 12 }}
+      >
         {tabs.map((x) => (
           <button
             key={x.id}

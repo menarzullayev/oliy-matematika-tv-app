@@ -13,21 +13,96 @@ export function isReplyLang(v: unknown): v is ReplyLang {
 
 /** Math tokens that look like words but say nothing about the user's language. */
 const MATH_TOKENS = new Set([
-  "sin", "cos", "tan", "tg", "ctg", "cot", "log", "ln", "lg", "lim", "sqrt", "exp", "max", "min",
-  "arcsin", "arccos", "arctan", "arctg", "sh", "ch", "th", "dx", "dy", "dz", "dt", "mod", "det", "sum",
+  "sin",
+  "cos",
+  "tan",
+  "tg",
+  "ctg",
+  "cot",
+  "log",
+  "ln",
+  "lg",
+  "lim",
+  "sqrt",
+  "exp",
+  "max",
+  "min",
+  "arcsin",
+  "arccos",
+  "arctan",
+  "arctg",
+  "sh",
+  "ch",
+  "th",
+  "dx",
+  "dy",
+  "dz",
+  "dt",
+  "mod",
+  "det",
+  "sum",
 ]);
 
 /** Cyrillic words that are Uzbek and not Russian (letters ў қ ғ ҳ are scored separately). */
 const UZ_CYRL_WORDS = new Set([
-  "салом", "ассалому", "алайкум", "алейкум", "ечинг", "ечиб", "ечиш", "топинг", "тенглама", "рахмат", "раҳмат",
-  "масала", "масалани", "керак", "қандай", "нима", "учун", "билан", "эмас", "йўқ", "ҳа", "берсангиз", "илтимос",
-  "хайр", "яхшими", "мисол", "ҳисобланг", "хисобланг", "исботланг", "ёрдам",
+  "салом",
+  "ассалому",
+  "алайкум",
+  "алейкум",
+  "ечинг",
+  "ечиб",
+  "ечиш",
+  "топинг",
+  "тенглама",
+  "рахмат",
+  "раҳмат",
+  "масала",
+  "масалани",
+  "керак",
+  "қандай",
+  "нима",
+  "учун",
+  "билан",
+  "эмас",
+  "йўқ",
+  "ҳа",
+  "берсангиз",
+  "илтимос",
+  "хайр",
+  "яхшими",
+  "мисол",
+  "ҳисобланг",
+  "хисобланг",
+  "исботланг",
+  "ёрдам",
 ]);
 
 const RU_WORDS = new Set([
-  "привет", "здравствуйте", "реши", "решите", "найди", "найдите", "вычисли", "вычислите", "пожалуйста", "спасибо",
-  "задача", "задачу", "уравнение", "что", "как", "это", "помоги", "помогите", "докажи", "сколько", "чему", "равно",
-  "здравствуй", "добрый", "день",
+  "привет",
+  "здравствуйте",
+  "реши",
+  "решите",
+  "найди",
+  "найдите",
+  "вычисли",
+  "вычислите",
+  "пожалуйста",
+  "спасибо",
+  "задача",
+  "задачу",
+  "уравнение",
+  "что",
+  "как",
+  "это",
+  "помоги",
+  "помогите",
+  "докажи",
+  "сколько",
+  "чему",
+  "равно",
+  "здравствуй",
+  "добрый",
+  "день",
 ]);
 
 /** Count words (>= 2 letters) per script, ignoring math function names and single-letter variables. */
@@ -72,7 +147,10 @@ export function detectReplyLang(text: string): ReplyLang | null {
 }
 
 /** Language to answer in: the stored choice, else Telegram's language_code hint (ru), else Uzbek Latin. */
-export function resolveReplyLang(stored: string | null | undefined, tgLanguage?: string | null): ReplyLang {
+export function resolveReplyLang(
+  stored: string | null | undefined,
+  tgLanguage?: string | null,
+): ReplyLang {
   if (isReplyLang(stored)) return stored;
   if (typeof tgLanguage === "string" && /^ru(\b|-|_)/i.test(tgLanguage.trim())) return "ru";
   return DEFAULT_REPLY_LANG;

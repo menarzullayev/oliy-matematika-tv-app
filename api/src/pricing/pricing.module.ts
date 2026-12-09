@@ -6,7 +6,9 @@ import { PricingService } from "./pricing.service";
 import { PricingController, PricingAdminController } from "./pricing.controller";
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" })],
+  imports: [
+    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
+  ],
   providers: [PricingService, JwtGuard, RolesGuard],
   controllers: [PricingController, PricingAdminController],
   exports: [PricingService],

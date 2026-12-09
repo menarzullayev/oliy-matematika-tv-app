@@ -17,7 +17,7 @@ import { verifyCertificate } from "../api";
  * aks holda halol neytral joy-egasi (soxta QR-ko'rinishli naqsh EMAS).
  */
 
-type Res = {
+interface Res {
   valid: boolean;
   code: string;
   title?: string;
@@ -25,7 +25,7 @@ type Res = {
   score?: number | null;
   issuedAt?: string;
   qrDataUrl?: string | null;
-};
+}
 
 function fmtDate(iso?: string): string {
   if (!iso) return "—";
@@ -60,7 +60,6 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
 
   useEffect(() => {
     if (code) void run(code);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   return (
@@ -90,8 +89,12 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
             <Icon name="shield" color="var(--faint)" size={40} />
           </div>
         )}
-        <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 12 }}>{t(lang, "cert_no")}</div>
-        <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1, color: "var(--cert)" }}>{active || "—"}</div>
+        <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 12 }}>
+          {t(lang, "cert_no")}
+        </div>
+        <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1, color: "var(--cert)" }}>
+          {active || "—"}
+        </div>
       </div>
 
       {/* KOD KIRITISH (agar kod berilmagan bo'lsa) */}
@@ -137,7 +140,15 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
 
       {/* LOADING */}
       {loading && (
-        <div style={{ marginTop: 26, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <div
+          style={{
+            marginTop: 26,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
           <div
             style={{
               width: 34,
@@ -166,7 +177,13 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
               animation: "mpPop .4s ease both",
             }}
           >
-            <div style={{ background: "linear-gradient(135deg,#22c55e,#15a34a)", padding: 18, textAlign: "center" }}>
+            <div
+              style={{
+                background: "linear-gradient(135deg,#22c55e,#15a34a)",
+                padding: 18,
+                textAlign: "center",
+              }}
+            >
               <div
                 style={{
                   width: 56,
@@ -181,8 +198,12 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
               >
                 <Icon name="shield" color="#fff" size={30} />
               </div>
-              <div style={{ fontSize: 17, fontWeight: 850, color: "#fff", marginTop: 8 }}>{t(lang, "verify_valid")}</div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", marginTop: 2 }}>{t(lang, "verify_registry")}</div>
+              <div style={{ fontSize: 17, fontWeight: 850, color: "#fff", marginTop: 8 }}>
+                {t(lang, "verify_valid")}
+              </div>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", marginTop: 2 }}>
+                {t(lang, "verify_registry")}
+              </div>
             </div>
             <div style={{ padding: 15, display: "flex", flexDirection: "column", gap: 11 }}>
               <Row label={t(lang, "verify_holder")} value={res.holder ?? "—"} />
@@ -222,7 +243,13 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
             animation: "mpPop .4s ease both",
           }}
         >
-          <div style={{ background: "linear-gradient(135deg,#ef4444,#dc2626)", padding: 18, textAlign: "center" }}>
+          <div
+            style={{
+              background: "linear-gradient(135deg,#ef4444,#dc2626)",
+              padding: 18,
+              textAlign: "center",
+            }}
+          >
             <div
               style={{
                 width: 56,
@@ -237,8 +264,12 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
             >
               <Icon name="xCircle" color="#fff" size={30} />
             </div>
-            <div style={{ fontSize: 17, fontWeight: 850, color: "#fff", marginTop: 8 }}>{t(lang, "verify_invalid")}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", marginTop: 2 }}>{res.code}</div>
+            <div style={{ fontSize: 17, fontWeight: 850, color: "#fff", marginTop: 8 }}>
+              {t(lang, "verify_invalid")}
+            </div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,.9)", marginTop: 2 }}>
+              {res.code}
+            </div>
           </div>
         </div>
       )}

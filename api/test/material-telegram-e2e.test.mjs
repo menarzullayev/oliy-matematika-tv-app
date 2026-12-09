@@ -10,7 +10,7 @@
  * MUTATSIYA-TASDIQ: materials.service loadFileForUser'dagi gate tekshiruvini olib tashlansa
  * (har doim allow), G1 ning non-premium 403 qismi yiqiladi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 
@@ -41,7 +41,10 @@ test("material telegram: admin register + kanal-YOKI-premium gate", async (t) =>
     const apost = POST(BASE, admin.H);
 
     // Bepul modul + topic (regular user ko'rishi uchun) — seed'dagi birinchi topic'ni "free" qilamiz
-    const topic = await prisma.materialTopic.findFirst({ where: { isDeleted: false }, orderBy: { createdAt: "asc" } });
+    const topic = await prisma.materialTopic.findFirst({
+      where: { isDeleted: false },
+      orderBy: { createdAt: "asc" },
+    });
     assert.ok(topic, "material topic bor (seed)");
     await prisma.materialModule.update({
       where: { id: topic.moduleId },
@@ -82,7 +85,11 @@ test("material telegram: admin register + kanal-YOKI-premium gate", async (t) =>
     assert.equal(uTopic.status, 200, "free topic non-premium'ga ko'rinadi");
     const uFile = uTopic.body.data.files.find((f) => f.id === fileId);
     assert.ok(uFile, "fayl ro'yxatda (metadata)");
-    assert.equal(uFile.hasAccess, false, "G1: channel-gated fayl non-premium'ga YOPIQ (kanal sozlanmagan)");
+    assert.equal(
+      uFile.hasAccess,
+      false,
+      "G1: channel-gated fayl non-premium'ga YOPIQ (kanal sozlanmagan)",
+    );
 
     const denied = await upost(`/files/${fileId}/deliver`);
     assert.equal(denied.status, 403, `G1: deliver non-premium → 403 (oldi: ${denied.status})`);
@@ -91,7 +98,11 @@ test("material telegram: admin register + kanal-YOKI-premium gate", async (t) =>
     await prisma.user.update({ where: { telegramId: "999000812" }, data: { isPremium: true } });
     const uTopic2 = await uget(`/material-topics/${topic.id}?lang=uz`);
     const uFile2 = uTopic2.body.data.files.find((f) => f.id === fileId);
-    assert.equal(uFile2.hasAccess, true, "G1: premium user channel-gated faylni ko'radi (premium YOKI kanal)");
+    assert.equal(
+      uFile2.hasAccess,
+      true,
+      "G1: premium user channel-gated faylni ko'radi (premium YOKI kanal)",
+    );
   } finally {
     await api.stop();
   }

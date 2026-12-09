@@ -80,7 +80,8 @@ export function isPracticeKind(kind: string | null | undefined): boolean {
 
 // ───────────── Matematik matn (LaTeX) ajratish — REQ-010 / DEF-007 ─────────────
 /** Matnni oddiy bo'laklar va formulalar (`\( ... \)` inline, `\[ ... \]` display) ga ajratadi. */
-export type MathSeg = { kind: "text"; value: string } | { kind: "math"; value: string; display: boolean };
+export type MathSeg =
+  { kind: "text"; value: string } | { kind: "math"; value: string; display: boolean };
 
 export function splitMath(input: string): MathSeg[] {
   const out: MathSeg[] = [];

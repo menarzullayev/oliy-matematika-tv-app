@@ -83,7 +83,12 @@ export function LiveDetail({
   }
 
   const rules: { badge: string; bg: string; color: string; text: string }[] = [
-    { badge: "+", bg: "var(--correct-bg)", color: "var(--green-d)", text: t(lang, "live_rule_correct") },
+    {
+      badge: "+",
+      bg: "var(--correct-bg)",
+      color: "var(--green-d)",
+      text: t(lang, "live_rule_correct"),
+    },
     { badge: "−", bg: "var(--wrong-bg)", color: "var(--live)", text: t(lang, "live_rule_wrong") },
     { badge: "0", bg: "var(--surface-2)", color: "var(--muted)", text: t(lang, "live_rule_skip") },
   ];
@@ -134,7 +139,9 @@ export function LiveDetail({
             >
               <Icon name="radio2" color="#fff" size={34} />
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14, lineHeight: 1.25 }}>{test.name}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14, lineHeight: 1.25 }}>
+              {test.name}
+            </div>
             {test.isPremium && (
               <span
                 style={{
@@ -217,7 +224,9 @@ export function LiveDetail({
                   background: isLive
                     ? "linear-gradient(120deg,#ef4444,#f97316)"
                     : "linear-gradient(120deg,#2AABEE,#3b82f6)",
-                  boxShadow: isLive ? "0 8px 20px rgba(239,68,68,.3)" : "0 8px 20px rgba(42,171,238,.3)",
+                  boxShadow: isLive
+                    ? "0 8px 20px rgba(239,68,68,.3)"
+                    : "0 8px 20px rgba(42,171,238,.3)",
                 }}
               >
                 {isLive ? `▶ ${t(lang, "live_join_now")}` : t(lang, "live_join_now")}
@@ -241,8 +250,18 @@ export function LiveDetail({
                 >
                   {t(lang, "live_test_ended")}
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
-                  <Stat value={`${test.timeLimitMinutes} ${t(lang, "live_min_short")}`} label={t(lang, "live_time_word")} />
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 10,
+                    marginTop: 14,
+                  }}
+                >
+                  <Stat
+                    value={`${test.timeLimitMinutes} ${t(lang, "live_min_short")}`}
+                    label={t(lang, "live_time_word")}
+                  />
                   <Stat
                     value={board ? `${board.leaderboard.length}` : "—"}
                     label={t(lang, "h_participants")}
@@ -256,7 +275,15 @@ export function LiveDetail({
                     margin: "20px 2px 10px",
                   }}
                 >
-                  <span style={{ fontSize: 14, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 800,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
                     <Icon name="trophy" color="var(--gold)" size={16} />
                     {t(lang, "live_board")}
                   </span>
@@ -338,7 +365,9 @@ export function LiveDetail({
                   boxShadow: "var(--shadow)",
                 }}
               >
-                <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 12 }}>ℹ️ {t(lang, "live_rules_title")}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 12 }}>
+                  ℹ️ {t(lang, "live_rules_title")}
+                </div>
                 {rules.map((r) => (
                   <div key={r.badge} style={{ display: "flex", gap: 10, marginBottom: 11 }}>
                     <span
@@ -357,7 +386,9 @@ export function LiveDetail({
                     >
                       {r.badge}
                     </span>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--muted)" }}>{r.text}</div>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.45, color: "var(--muted)" }}>
+                      {r.text}
+                    </div>
                   </div>
                 ))}
                 <div
@@ -370,7 +401,9 @@ export function LiveDetail({
                   }}
                 >
                   <Icon name="award" color="var(--gold)" size={16} />
-                  <div style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 700 }}>{t(lang, "live_premium_reward")}</div>
+                  <div style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 700 }}>
+                    {t(lang, "live_premium_reward")}
+                  </div>
                 </div>
               </div>
             )}

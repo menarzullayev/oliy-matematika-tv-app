@@ -6,7 +6,9 @@ import { LibraryService } from "./library.service";
 import { LibraryController, LibraryAdminController } from "./library.controller";
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" })],
+  imports: [
+    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
+  ],
   providers: [LibraryService, JwtGuard, RolesGuard],
   controllers: [LibraryController, LibraryAdminController],
 })

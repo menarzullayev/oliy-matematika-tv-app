@@ -42,8 +42,7 @@ type WhereArgs = { where?: Record<string, unknown> } | undefined;
  */
 export function applySoftDeleteWhere(args: WhereArgs): { where: Record<string, unknown> } {
   const where = { ...(args?.where ?? {}) } as Record<string, unknown>;
-  const callerHandlesDeleted =
-    "isDeleted" in where || "OR" in where || "NOT" in where;
+  const callerHandlesDeleted = "isDeleted" in where || "OR" in where || "NOT" in where;
   if (!callerHandlesDeleted) {
     where.isDeleted = false;
   }

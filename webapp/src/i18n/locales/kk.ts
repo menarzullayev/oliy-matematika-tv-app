@@ -29,8 +29,10 @@ export const messages: Translations = {
   collection_detail_title: "Жинақ",
   admin_q_saved_real: "Сұрақтар нақты тестке сақталады (сервер CRUD).",
   admin_q_save_error: "Кейбір өзгерістерді сақтау мүмкін болмады",
-  admin_users_no_create: "Пайдаланушылар тек Telegram арқылы кіргенде автоматты түрде жасалады — қолмен қосу мүмкін емес.",
-  admin_test_title_locked: "Тест атауын өзгерту әзірге қолдау таппайды — тек уақыт/тариф/күй өзгертіледі.",
+  admin_users_no_create:
+    "Пайдаланушылар тек Telegram арқылы кіргенде автоматты түрде жасалады — қолмен қосу мүмкін емес.",
+  admin_test_title_locked:
+    "Тест атауын өзгерту әзірге қолдау таппайды — тек уақыт/тариф/күй өзгертіледі.",
   admin_role_superadmin_only: "тек супер-әкімші өзгерте алады",
   admin_u_premium: "Premium",
   admin_u_premium_sub: "Пайдаланушыға премиум қолжетімділік беру",
@@ -277,7 +279,8 @@ export const messages: Translations = {
   sim_tile_indicators: "Көрсеткіш",
   sim_tile_levels: "Деңгей",
   sim_indicators_hdr: "Көрсеткіштер",
-  sim_intro_tip: "Әр шешім көрсеткіштеріңізді өзгертеді. Мақсат — тепе-теңдікті сақтап, дұрыс басқару қағидасын қолдану.",
+  sim_intro_tip:
+    "Әр шешім көрсеткіштеріңізді өзгертеді. Мақсат — тепе-теңдікті сақтап, дұрыс басқару қағидасын қолдану.",
   sim_start_cta: "Симуляторды бастау",
   sim_situation: "Жағдай",
   sim_good_verdict: "Дұрыс шешім!",
@@ -429,7 +432,8 @@ export const messages: Translations = {
   psycho_back: "Интерактивке оралу",
   ia_realtime: "Нақты уақыт",
   ia_modul: "модуль",
-  duel_intro_desc: "5 сұрақ, кездейсоқ қарсылас. Кім көбірек және жылдамырақ жауап берсе — жеңімпаз!",
+  duel_intro_desc:
+    "5 сұрақ, кездейсоқ қарсылас. Кім көбірек және жылдамырақ жауап берсе — жеңімпаз!",
   duel_find: "Қарсылас табу",
   duel_q_word: "сұрақ",
   duel_searching: "Қарсылас ізделуде…",
@@ -552,7 +556,8 @@ export const messages: Translations = {
   settings_haptics_hint: "Түймелер мен жауаптарда жеңіл діріл",
   settings_on: "Қосулы",
   settings_off: "Өшірулі",
-  settings_synced: "Баптаулар Telegram аккаунтыңызбен синхрондалады — басқа құрылғыда да солай болады.",
+  settings_synced:
+    "Баптаулар Telegram аккаунтыңызбен синхрондалады — басқа құрылғыда да солай болады.",
   settings_local_only: "Баптаулар тек осы құрылғыда сақталады.",
   appearance: "Сыртқы түрі",
   theme_label: "Тақырып",
@@ -572,7 +577,8 @@ export const messages: Translations = {
 
   live_submit_multi: "Жауапты жіберу",
 
-  tl_solver_unreadable: "Есеп шарты толық емес немесе оқылмады — суретті толық әрі анығырақ түсіріңіз",
+  tl_solver_unreadable:
+    "Есеп шарты толық емес немесе оқылмады — суретті толық әрі анығырақ түсіріңіз",
 
   style_label: "Көрнекі стиль",
 
@@ -738,7 +744,8 @@ export const messages: Translations = {
   share_word: "Бөлісу",
   share_story: "Story-ға",
   share_cert_msg: "Oliy Matematika TV-да ресми сертификат алдым — түпнұсқалығын тексеріңіз:",
-  ref_invite_msg: "Oliy Matematika TV — математика мен Ұлттық сертификатқа дайындық платформасы. Қосылыңыз:",
+  ref_invite_msg:
+    "Oliy Matematika TV — математика мен Ұлттық сертификатқа дайындық платформасы. Қосылыңыз:",
   wt_title: "Әлсіз тақырыптар",
   wt_practice: "Жаттығу",
   wt_locked: "Талдау ашылуы үшін кемінде {n} жауап керек — көбірек тест шешіңіз",
@@ -781,7 +788,8 @@ export const messages: Translations = {
   get_cert: "Сертификат алу",
   review_answers: "Толық талдау",
   analysis_hdr: "Сұрақтар талдауы",
-  review_unavailable: "Сұрақтар бойынша толық талдау әзірге қолжетімді емес. Жалпы нәтижеңіз жоғарыда көрсетілген.",
+  review_unavailable:
+    "Сұрақтар бойынша толық талдау әзірге қолжетімді емес. Жалпы нәтижеңіз жоғарыда көрсетілген.",
   back_results: "Нәтижеге оралу",
   all_word: "Барлығы",
   // [TF-2] Еңбекті қорғау
@@ -830,7 +838,8 @@ export const messages: Translations = {
   flt_skip: "Өткізілген",
   tut_title: "Интерфейс бойынша қысқа нұсқау",
   tut_palette: "Төмендегі сандар — сұрақтар картасы: кез келген сұраққа өтуге болады.",
-  tut_flag: "Жұлдызшамен сұрақты белгілеп, кейін оралуға болады — белгіленгендер сары сақинамен көрінеді.",
+  tut_flag:
+    "Жұлдызшамен сұрақты белгілеп, кейін оралуға болады — белгіленгендер сары сақинамен көрінеді.",
   tut_timer: "Таймерді басып жасыруға болады — 5 минут қалғанда бәрібір ескертеміз.",
   tut_ok: "Түсінікті",
   admin_e_announce: "Хабарландырулар",
@@ -874,7 +883,8 @@ export const messages: Translations = {
   // [Авторлық қабат] модуль/түр/шек/тақырып
   admin_f_module: "Модуль",
   admin_module_none: "— Модуль таңдалмаған —",
-  admin_module_hint: "Модуль әлсіз тақырыптар талдауы, дайындық индексі және мақсатты жаттығу үшін қажет",
+  admin_module_hint:
+    "Модуль әлсіз тақырыптар талдауы, дайындық индексі және мақсатты жаттығу үшін қажет",
   admin_live_questions: "Сұрақтар",
   admin_live_hint: "Лайв-тестке сұрақтар тіркеңіз — дайын тесттен импорт.",
   admin_live_current: "Қазір {n} сұрақ тіркелген",
@@ -905,7 +915,8 @@ export const messages: Translations = {
   admin_course_need_title: "Тақырып енгізіңіз",
   admin_course_save_err: "Сақтау қатесі",
   admin_mat_content: "Мазмұн (тақырыптар мен файлдар)",
-  admin_mat_content_hint: "Модульге тақырып қосыңыз, содан кейін әр тақырыпқа PDF/аудио/видео жүктеңіз.",
+  admin_mat_content_hint:
+    "Модульге тақырып қосыңыз, содан кейін әр тақырыпқа PDF/аудио/видео жүктеңіз.",
   admin_mat_no_topics: "Әзірге тақырып жоқ — төменде қосыңыз",
   admin_mat_topic_ph: "Жаңа тақырып атауы",
   admin_mat_add_topic: "Қосу",

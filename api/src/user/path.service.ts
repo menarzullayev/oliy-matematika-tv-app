@@ -96,7 +96,12 @@ export class PathService {
         select: { lessonId: true },
       }),
       this.prisma.attempt.findMany({
-        where: { userId, status: "completed", kind: { notIn: [...PRACTICE_KINDS] }, testId: { not: null } },
+        where: {
+          userId,
+          status: "completed",
+          kind: { notIn: [...PRACTICE_KINDS] },
+          testId: { not: null },
+        },
         select: { testId: true, percentage: true },
       }),
       this.prisma.simulatorAttempt.findMany({
@@ -112,7 +117,14 @@ export class PathService {
     }
     const simDone = new Set(doneSims.map((x) => x.simulatorId));
 
-    const raw: { kind: NodeKind; id: string; title: string; done: boolean; gated: boolean; meta?: string }[] = [];
+    const raw: {
+      kind: NodeKind;
+      id: string;
+      title: string;
+      done: boolean;
+      gated: boolean;
+      meta?: string;
+    }[] = [];
 
     const mat = materials[0];
     if (mat) {
@@ -212,7 +224,11 @@ export class PathService {
       if (m) return m;
     }
     return this.prisma.module.findFirst({
-      where: { isDeleted: false, isActive: true, tests: { some: { isDeleted: false, isActive: true } } },
+      where: {
+        isDeleted: false,
+        isActive: true,
+        tests: { some: { isDeleted: false, isActive: true } },
+      },
       include: { translations: true },
       orderBy: { order: "asc" },
     });

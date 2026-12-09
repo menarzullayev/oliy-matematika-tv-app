@@ -28,7 +28,14 @@ export function ProgressRing({
   return (
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={softColor(color, 0.18)} strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={softColor(color, 0.18)}
+          strokeWidth={stroke}
+        />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -71,8 +78,18 @@ export function StatTiles({ items }: { items: StatItem[] }) {
     <div style={{ display: "flex", gap: 8, width: "100%" }}>
       {items.map((s) => (
         <div key={s.label} style={statTile(s.accent)}>
-          <div style={{ fontSize: 22, fontWeight: 800, color: s.accent, lineHeight: 1.1 }}>{s.value}</div>
-          <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.65, textTransform: "uppercase", letterSpacing: 0.4 }}>
+          <div style={{ fontSize: 22, fontWeight: 800, color: s.accent, lineHeight: 1.1 }}>
+            {s.value}
+          </div>
+          <div
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              opacity: 0.65,
+              textTransform: "uppercase",
+              letterSpacing: 0.4,
+            }}
+          >
             {s.label}
           </div>
         </div>

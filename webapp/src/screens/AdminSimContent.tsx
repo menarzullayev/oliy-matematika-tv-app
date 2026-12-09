@@ -114,7 +114,9 @@ export function AdminSimContent({
   };
 
   const setEffect = (ci: number, key: string, val: string) => {
-    setChoices((cs) => cs.map((c, i) => (i === ci ? { ...c, effects: { ...c.effects, [key]: val } } : c)));
+    setChoices((cs) =>
+      cs.map((c, i) => (i === ci ? { ...c, effects: { ...c.effects, [key]: val } } : c)),
+    );
   };
 
   return (
@@ -127,27 +129,84 @@ export function AdminSimContent({
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: 18, color: "var(--faint)", fontSize: 12.5 }}>{t(lang, "loading")}</div>
+        <div style={{ textAlign: "center", padding: 18, color: "var(--faint)", fontSize: 12.5 }}>
+          {t(lang, "loading")}
+        </div>
       ) : (
         <>
           {situations.length === 0 && (
-            <div style={{ textAlign: "center", padding: 14, color: "var(--muted)", fontSize: 12.5, background: "var(--surface-2)", borderRadius: 12, marginBottom: 12 }}>
+            <div
+              style={{
+                textAlign: "center",
+                padding: 14,
+                color: "var(--muted)",
+                fontSize: 12.5,
+                background: "var(--surface-2)",
+                borderRadius: 12,
+                marginBottom: 12,
+              }}
+            >
               {t(lang, "admin_sim_empty")}
             </div>
           )}
           {situations.map((s, ix) => (
-            <div key={s.id} style={{ border: "1px solid var(--border)", borderRadius: 13, background: "var(--surface)", padding: 12, marginBottom: 9 }}>
+            <div
+              key={s.id}
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 13,
+                background: "var(--surface)",
+                padding: 12,
+                marginBottom: 9,
+              }}
+            >
               <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
-                <span style={{ flex: "none", width: 22, height: 22, borderRadius: 999, background: "var(--surface-2)", color: "var(--sim, #8b5cf6)", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 900 }}>
+                <span
+                  style={{
+                    flex: "none",
+                    width: 22,
+                    height: 22,
+                    borderRadius: 999,
+                    background: "var(--surface-2)",
+                    color: "var(--sim, #8b5cf6)",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: 11,
+                    fontWeight: 900,
+                  }}
+                >
                   {ix + 1}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 650, lineHeight: 1.4, color: "var(--text)" }}>{s.content}</div>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 650,
+                      lineHeight: 1.4,
+                      color: "var(--text)",
+                    }}
+                  >
+                    {s.content}
+                  </div>
                   <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 3 }}>
                     {s.choices.length} {t(lang, "admin_sim_choices_word")}
                   </div>
                 </div>
-                <button onClick={() => void del(s.id)} aria-label={t(lang, "admin_delete")} style={{ flex: "none", width: 28, height: 28, border: "none", borderRadius: 8, background: "var(--surface-2)", cursor: "pointer", display: "grid", placeItems: "center" }}>
+                <button
+                  onClick={() => void del(s.id)}
+                  aria-label={t(lang, "admin_delete")}
+                  style={{
+                    flex: "none",
+                    width: 28,
+                    height: 28,
+                    border: "none",
+                    borderRadius: 8,
+                    background: "var(--surface-2)",
+                    cursor: "pointer",
+                    display: "grid",
+                    placeItems: "center",
+                  }}
+                >
                   <Icon name="trash" color="#ef4444" size={14} />
                 </button>
               </div>
@@ -157,46 +216,142 @@ export function AdminSimContent({
           {!adding ? (
             <button
               onClick={() => setAdding(true)}
-              style={{ width: "100%", marginTop: 8, border: "1px dashed var(--border)", borderRadius: 12, background: "var(--surface-2)", color: "var(--sim, #8b5cf6)", fontWeight: 750, fontSize: 13, padding: 12, cursor: "pointer", fontFamily: "inherit" }}
+              style={{
+                width: "100%",
+                marginTop: 8,
+                border: "1px dashed var(--border)",
+                borderRadius: 12,
+                background: "var(--surface-2)",
+                color: "var(--sim, #8b5cf6)",
+                fontWeight: 750,
+                fontSize: 13,
+                padding: 12,
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
             >
               + {t(lang, "admin_sim_add")}
             </button>
           ) : (
-            <div style={{ border: "1px solid var(--border)", borderRadius: 13, background: "var(--surface)", padding: 13, marginTop: 8 }}>
-              <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--muted)", marginBottom: 6 }}>{t(lang, "admin_sim_situation_text")}</div>
+            <div
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 13,
+                background: "var(--surface)",
+                padding: 13,
+                marginTop: 8,
+              }}
+            >
+              <div
+                style={{ fontSize: 11.5, fontWeight: 800, color: "var(--muted)", marginBottom: 6 }}
+              >
+                {t(lang, "admin_sim_situation_text")}
+              </div>
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={3}
                 placeholder={t(lang, "admin_sim_situation_ph")}
-                style={{ width: "100%", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 11px", fontSize: 13, background: "var(--surface)", color: "var(--text)", outline: "none", fontFamily: "inherit", resize: "vertical", boxSizing: "border-box" }}
+                style={{
+                  width: "100%",
+                  border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  padding: "10px 11px",
+                  fontSize: 13,
+                  background: "var(--surface)",
+                  color: "var(--text)",
+                  outline: "none",
+                  fontFamily: "inherit",
+                  resize: "vertical",
+                  boxSizing: "border-box",
+                }}
               />
 
               {choices.map((c, ci) => (
-                <div key={ci} style={{ marginTop: 11, borderTop: "1px solid var(--border)", paddingTop: 10 }}>
+                <div
+                  key={ci}
+                  style={{ marginTop: 11, borderTop: "1px solid var(--border)", paddingTop: 10 }}
+                >
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
-                    <span style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)" }}>{t(lang, "admin_sim_choice")} {ci + 1}</span>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)" }}>
+                      {t(lang, "admin_sim_choice")} {ci + 1}
+                    </span>
                     {choices.length > 2 && (
-                      <button onClick={() => setChoices((cs) => cs.filter((_, i) => i !== ci))} style={{ marginLeft: "auto", border: "none", background: "none", color: "#ef4444", fontSize: 16, cursor: "pointer", lineHeight: 1, padding: "0 4px" }} aria-label={t(lang, "admin_delete")}>×</button>
+                      <button
+                        onClick={() => setChoices((cs) => cs.filter((_, i) => i !== ci))}
+                        style={{
+                          marginLeft: "auto",
+                          border: "none",
+                          background: "none",
+                          color: "#ef4444",
+                          fontSize: 16,
+                          cursor: "pointer",
+                          lineHeight: 1,
+                          padding: "0 4px",
+                        }}
+                        aria-label={t(lang, "admin_delete")}
+                      >
+                        ×
+                      </button>
                     )}
                   </div>
                   <input
                     value={c.text}
-                    onChange={(e) => setChoices((cs) => cs.map((x, i) => (i === ci ? { ...x, text: e.target.value } : x)))}
+                    onChange={(e) =>
+                      setChoices((cs) =>
+                        cs.map((x, i) => (i === ci ? { ...x, text: e.target.value } : x)),
+                      )
+                    }
                     placeholder={t(lang, "admin_sim_choice_ph")}
-                    style={{ width: "100%", border: "1px solid var(--border)", borderRadius: 9, padding: "9px 10px", fontSize: 12.5, background: "var(--surface)", color: "var(--text)", outline: "none", fontFamily: "inherit", boxSizing: "border-box" }}
+                    style={{
+                      width: "100%",
+                      border: "1px solid var(--border)",
+                      borderRadius: 9,
+                      padding: "9px 10px",
+                      fontSize: 12.5,
+                      background: "var(--surface)",
+                      color: "var(--text)",
+                      outline: "none",
+                      fontFamily: "inherit",
+                      boxSizing: "border-box",
+                    }}
                   />
                   {statDefs.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 }}>
                       {statDefs.map((st) => (
-                        <div key={st.key} style={{ display: "flex", alignItems: "center", gap: 4, background: "var(--surface-2)", borderRadius: 8, padding: "3px 6px" }}>
-                          <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 700 }}>{st.label || st.key}</span>
+                        <div
+                          key={st.key}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 4,
+                            background: "var(--surface-2)",
+                            borderRadius: 8,
+                            padding: "3px 6px",
+                          }}
+                        >
+                          <span style={{ fontSize: 10, color: "var(--muted)", fontWeight: 700 }}>
+                            {st.label || st.key}
+                          </span>
                           <input
                             value={c.effects[st.key] ?? ""}
-                            onChange={(e) => setEffect(ci, st.key, e.target.value.replace(/[^0-9-]/g, ""))}
+                            onChange={(e) =>
+                              setEffect(ci, st.key, e.target.value.replace(/[^0-9-]/g, ""))
+                            }
                             placeholder="0"
                             inputMode="numeric"
-                            style={{ width: 38, border: "1px solid var(--border)", borderRadius: 6, padding: "3px 5px", fontSize: 11.5, textAlign: "center", background: "var(--surface)", color: "var(--text)", outline: "none", fontFamily: "inherit" }}
+                            style={{
+                              width: 38,
+                              border: "1px solid var(--border)",
+                              borderRadius: 6,
+                              padding: "3px 5px",
+                              fontSize: 11.5,
+                              textAlign: "center",
+                              background: "var(--surface)",
+                              color: "var(--text)",
+                              outline: "none",
+                              fontFamily: "inherit",
+                            }}
                           />
                         </div>
                       ))}
@@ -206,16 +361,58 @@ export function AdminSimContent({
               ))}
 
               {choices.length < 4 && (
-                <button onClick={() => setChoices((cs) => cs.concat([{ text: "", effects: {} }]))} style={{ marginTop: 10, border: "none", background: "none", color: "var(--sim, #8b5cf6)", fontSize: 12, fontWeight: 750, cursor: "pointer", fontFamily: "inherit" }}>
+                <button
+                  onClick={() => setChoices((cs) => cs.concat([{ text: "", effects: {} }]))}
+                  style={{
+                    marginTop: 10,
+                    border: "none",
+                    background: "none",
+                    color: "var(--sim, #8b5cf6)",
+                    fontSize: 12,
+                    fontWeight: 750,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
                   + {t(lang, "admin_sim_add_choice")}
                 </button>
               )}
 
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                <button onClick={() => void save()} disabled={busy} style={{ flex: 1, border: "none", borderRadius: 11, background: "var(--sim, #8b5cf6)", color: "#fff", fontWeight: 800, fontSize: 13, padding: 11, cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1, fontFamily: "inherit" }}>
+                <button
+                  onClick={() => void save()}
+                  disabled={busy}
+                  style={{
+                    flex: 1,
+                    border: "none",
+                    borderRadius: 11,
+                    background: "var(--sim, #8b5cf6)",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    padding: 11,
+                    cursor: busy ? "default" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                    fontFamily: "inherit",
+                  }}
+                >
                   {busy ? t(lang, "loading") : t(lang, "admin_save")}
                 </button>
-                <button onClick={resetForm} style={{ flex: "none", border: "1px solid var(--border)", borderRadius: 11, background: "var(--surface-2)", color: "var(--text)", fontWeight: 700, fontSize: 13, padding: "11px 16px", cursor: "pointer", fontFamily: "inherit" }}>
+                <button
+                  onClick={resetForm}
+                  style={{
+                    flex: "none",
+                    border: "1px solid var(--border)",
+                    borderRadius: 11,
+                    background: "var(--surface-2)",
+                    color: "var(--text)",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    padding: "11px 16px",
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
                   {t(lang, "admin_cancel")}
                 </button>
               </div>
@@ -224,7 +421,19 @@ export function AdminSimContent({
         </>
       )}
 
-      {msg && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 700, color: "var(--sim, #8b5cf6)", textAlign: "center" }}>{msg}</div>}
+      {msg && (
+        <div
+          style={{
+            marginTop: 10,
+            fontSize: 12,
+            fontWeight: 700,
+            color: "var(--sim, #8b5cf6)",
+            textAlign: "center",
+          }}
+        >
+          {msg}
+        </div>
+      )}
     </div>
   );
 }

@@ -20,7 +20,8 @@ const BAD = "#ef4444";
 
 function kpiIcon(key: string): string {
   const k = (key || "").toLowerCase();
-  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat")) return "bookOpen";
+  if (k.includes("edu") || k.includes("talim") || k.includes("ta’lim") || k.includes("sifat"))
+    return "bookOpen";
   if (k.includes("team") || k.includes("jamoa") || k.includes("ruh")) return "users";
   if (k.includes("rep") || k.includes("obro")) return "star";
   if (k.includes("res") || k.includes("resurs")) return "box";
@@ -52,9 +53,18 @@ export function SimResult({
   return (
     <div style={fill}>
       <div className="noscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "16px 16px 120px", textAlign: "center" }}>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "16px 16px 120px",
+            textAlign: "center",
+          }}
+        >
           {/* Rank hero */}
-          <div style={{ fontSize: 70, marginTop: 14, animation: "mpPop .5s ease both", lineHeight: 1 }}>
+          <div
+            style={{ fontSize: 70, marginTop: 14, animation: "mpPop .5s ease both", lineHeight: 1 }}
+          >
             {result.rank?.emoji ?? "🏁"}
           </div>
           <div
@@ -73,7 +83,9 @@ export function SimResult({
             {result.rank?.name ?? `${result.score} ${t(lang, "ball_word").toLowerCase()}`}
           </div>
           {result.rank?.desc && (
-            <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>{result.rank.desc}</div>
+            <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
+              {result.rank.desc}
+            </div>
           )}
 
           {/* Umumiy ball */}
@@ -90,7 +102,16 @@ export function SimResult({
               alignItems: "center",
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                color: "var(--muted)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
               <Icon name="star" color="var(--sim)" size={16} />
               {t(lang, "total_score")}
             </span>
@@ -112,14 +133,36 @@ export function SimResult({
             >
               {kpis.map((st) => (
                 <div key={st.key} style={{ marginBottom: 11 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 4 }}>
-                    <span style={{ color: "var(--muted)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 12.5,
+                      marginBottom: 4,
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: "var(--muted)",
+                        fontWeight: 600,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                      }}
+                    >
                       <Icon name={kpiIcon(st.key)} color="var(--faint)" size={13} />
                       {st.label}
                     </span>
                     <b>{st.val}</b>
                   </div>
-                  <div style={{ height: 8, borderRadius: 999, background: "var(--surface-2)", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      height: 8,
+                      borderRadius: 999,
+                      background: "var(--surface-2)",
+                      overflow: "hidden",
+                    }}
+                  >
                     <div
                       style={{
                         height: "100%",

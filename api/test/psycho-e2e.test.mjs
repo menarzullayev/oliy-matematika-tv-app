@@ -11,7 +11,7 @@
  * MUTATSIYA-TASDIQ: user.service.ts'dagi `simulator: { mode: "sim" }` filtrini olib
  * tashlansa N1 yiqiladi (simulatorsCompleted=1 bo'lib qoladi). Server-adolat buzilsa F1 yiqiladi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 
@@ -118,7 +118,11 @@ test("psycho: server-adolat, arxetip argmax, statga sizmaslik", async (t) => {
     const d = fin.body.data;
     assert.equal(d.mode, "psycho", "A1: mode=psycho");
     assert.ok(d.archetype, "A1: arxetip bor");
-    assert.equal(d.archetype.key, "strateg", `A1: dominant strateg → arxetip strateg (oldi: ${d.archetype?.key})`);
+    assert.equal(
+      d.archetype.key,
+      "strateg",
+      `A1: dominant strateg → arxetip strateg (oldi: ${d.archetype?.key})`,
+    );
     assert.ok(d.archetype.name && d.archetype.emoji, "A1: arxetip nom+emoji lokalizatsiyalangan");
     assert.ok(d.traits && typeof d.traits.strateg === "number", "A1: traits qaytadi");
     assert.ok(!("passed" in d) && !("score" in d), "A1: pass/score semantikasi YO'Q (ballsiz)");

@@ -10,7 +10,8 @@ import { haptic } from "../telegram";
  * BottomNav: 7 tab (home,tests,materials,interaktiv,live,natijalar,profile).
  * Barcha ranglar CSS o'zgaruvchilari (var(--...)) orqali — tema toggle jonli ishlaydi.
  */
-export type TabId = "home" | "tests" | "materials" | "interaktiv" | "live" | "natijalar" | "profile";
+export type TabId =
+  "home" | "tests" | "materials" | "interaktiv" | "live" | "natijalar" | "profile";
 
 // Til ro'yxati i18n registridan dinamik — yangi til fayli qo'shilsa pill avtomatik chiqadi
 // (avval qattiq ["uz","ru","en"] edi — kk qo'shilganda header'да ko'rinmay qolgan bug).
@@ -102,7 +103,16 @@ export function Header({
             cursor: "pointer",
           }}
         >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
@@ -140,45 +150,80 @@ export function Header({
           {title}
         </div>
         {sub && (
-          <div style={{ fontSize: 11.5, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div
+            style={{
+              fontSize: 11.5,
+              color: "var(--muted)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
             {sub}
           </div>
         )}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flex: "none" }}>
-        <div style={{ display: "flex", gap: 3, background: "var(--surface)", borderRadius: 999, padding: 3, boxShadow: "var(--shadow)" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 3,
+            background: "var(--surface)",
+            borderRadius: 999,
+            padding: 3,
+            boxShadow: "var(--shadow)",
+          }}
+        >
           {LANG_CODES.map((code) => (
             <LangPill key={code} code={code} active={lang === code} onSel={() => onLang(code)} />
           ))}
         </div>
         {canFullscreen && (
-        <button
-          onClick={onToggleFull}
-          aria-label="Full ekran"
-          style={{
-            width: 34,
-            height: 34,
-            flex: "none",
-            border: "none",
-            borderRadius: 999,
-            background: fullscreen ? "var(--brand)" : "var(--surface)",
-            color: fullscreen ? "#fff" : "var(--text)",
-            boxShadow: "var(--shadow)",
-            display: "grid",
-            placeItems: "center",
-            cursor: "pointer",
-          }}
-        >
-          {fullscreen ? (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-          ) : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
-            </svg>
-          )}
-        </button>
+          <button
+            onClick={onToggleFull}
+            aria-label="Full ekran"
+            style={{
+              width: 34,
+              height: 34,
+              flex: "none",
+              border: "none",
+              borderRadius: 999,
+              background: fullscreen ? "var(--brand)" : "var(--surface)",
+              color: fullscreen ? "#fff" : "var(--text)",
+              boxShadow: "var(--shadow)",
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+            }}
+          >
+            {fullscreen ? (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" />
+              </svg>
+            ) : (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            )}
+          </button>
         )}
         <button
           onClick={onToggleTheme}
@@ -227,7 +272,15 @@ function tabColor(id: TabId, active: boolean): string {
   return "var(--brand)";
 }
 
-export function BottomNav({ active, onSelect, lang }: { active: TabId; onSelect: (id: TabId) => void; lang: Lang }) {
+export function BottomNav({
+  active,
+  onSelect,
+  lang,
+}: {
+  active: TabId;
+  onSelect: (id: TabId) => void;
+  lang: Lang;
+}) {
   return (
     <div
       className="fs-wrap"
@@ -236,7 +289,8 @@ export function BottomNav({ active, onSelect, lang }: { active: TabId; onSelect:
         zIndex: 4,
         flex: "none",
         display: "flex",
-        padding: "7px 6px calc(7px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom)))",
+        padding:
+          "7px 6px calc(7px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom)))",
         background: "var(--nav-bg)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",

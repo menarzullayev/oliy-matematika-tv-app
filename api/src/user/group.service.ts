@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { randomBytes } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { PRACTICE_KINDS } from "../common/kinds";
@@ -86,7 +91,11 @@ export class GroupService {
     });
     const scores = await this.scoresFor(members.map((m) => m.userId));
     const rows = members
-      .map((m) => ({ userId: m.userId, fullName: m.user.fullName, score: scores.get(m.userId) ?? 0 }))
+      .map((m) => ({
+        userId: m.userId,
+        fullName: m.user.fullName,
+        score: scores.get(m.userId) ?? 0,
+      }))
       .sort((a, b) => b.score - a.score)
       .map((r, i) => ({ ...r, rank: i + 1 }));
     const total = rows.reduce((s, r) => s + r.score, 0);
@@ -143,7 +152,8 @@ export class GroupService {
    * qaytadi va client hech narsa ko'rsatmaydi (yolg'on liga yo'q).
    */
   private async divisionOf(totalScore: number) {
-    if (process.env.LEAGUES_ENABLED !== "1") return { division: null as string | null, nextDivisionAt: null as number | null };
+    if (process.env.LEAGUES_ENABLED !== "1")
+      return { division: null as string | null, nextDivisionAt: null as number | null };
     let cur = DIVISIONS[0];
     for (const d of DIVISIONS) if (totalScore >= d.min) cur = d;
     const next = DIVISIONS.find((d) => d.min > totalScore);

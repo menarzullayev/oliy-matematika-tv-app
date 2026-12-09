@@ -99,7 +99,10 @@ export class EngagementService {
     const streak = await this.questStreak(userId);
     let bonusFreeze = false;
     if (streak > 0 && streak % STREAK_REWARD_DAYS === 0) {
-      await this.prisma.user.update({ where: { id: userId }, data: { bonusFreezes: { increment: 1 } } });
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { bonusFreezes: { increment: 1 } },
+      });
       bonusFreeze = true;
     }
     return { claimed: true, streak, bonusFreeze };
@@ -163,8 +166,11 @@ export class EngagementService {
     const day = utcDay(yesterday);
 
     const acts = await this.activityDays(userId, 3);
-    if (acts.has(day)) throw new BadRequestException("Kecha faoliyat bo'lgan — muzlatish shart emas");
-    const exists = await this.prisma.streakFreezeUse.findUnique({ where: { userId_day: { userId, day } } });
+    if (acts.has(day))
+      throw new BadRequestException("Kecha faoliyat bo'lgan — muzlatish shart emas");
+    const exists = await this.prisma.streakFreezeUse.findUnique({
+      where: { userId_day: { userId, day } },
+    });
     if (exists) throw new BadRequestException("Bu kun allaqachon muzlatilgan");
 
     const st = await this.freezeStatus(userId);

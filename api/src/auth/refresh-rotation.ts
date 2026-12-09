@@ -18,8 +18,7 @@ export interface StoredTokenState {
 }
 
 export type RotationDecision =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "revoked" | "expired" };
+  { ok: true } | { ok: false; reason: "not_found" | "revoked" | "expired" };
 
 /**
  * Taqdim etilgan refresh tokenni qabul qilish/rad etish qarori.

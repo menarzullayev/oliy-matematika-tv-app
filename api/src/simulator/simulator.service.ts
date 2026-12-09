@@ -199,7 +199,13 @@ export class SimulatorService {
   }
 
   /** Tanlov — server statEffects'ni QO'LLAYDI (client statEffects yubormaydi). */
-  async choose(userId: string, attemptId: string, situationId: string, choiceId: string, lang: string) {
+  async choose(
+    userId: string,
+    attemptId: string,
+    situationId: string,
+    choiceId: string,
+    lang: string,
+  ) {
     const attempt = await this.prisma.simulatorAttempt.findUnique({ where: { id: attemptId } });
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "in_progress") throw new BadRequestException("Urinish tugagan");
@@ -223,7 +229,10 @@ export class SimulatorService {
       nextStats = applyEffects(current, effects);
       await this.prisma.simulatorAttempt.update({
         where: { id: attemptId },
-        data: { stats: JSON.stringify(nextStats), answeredSituations: JSON.stringify([...answered, situationId]) },
+        data: {
+          stats: JSON.stringify(nextStats),
+          answeredSituations: JSON.stringify([...answered, situationId]),
+        },
       });
     }
 
@@ -265,7 +274,12 @@ export class SimulatorService {
       if (!isCompleted) {
         await this.prisma.simulatorAttempt.update({
           where: { id: attemptId },
-          data: { status: "completed", finishedAt: new Date(), score: 0, rank: archetype?.key ?? null },
+          data: {
+            status: "completed",
+            finishedAt: new Date(),
+            score: 0,
+            rank: archetype?.key ?? null,
+          },
         });
       }
       return {
@@ -301,7 +315,11 @@ export class SimulatorService {
       statDefs: statDefsLoc, // [FIX-7/O4]
       score,
       rank: rank
-        ? { name: pickI18n(rank.name, lang), emoji: rank.emoji ?? "", desc: pickI18n(rank.desc, lang) }
+        ? {
+            name: pickI18n(rank.name, lang),
+            emoji: rank.emoji ?? "",
+            desc: pickI18n(rank.desc, lang),
+          }
         : null,
       status: "completed",
     };
@@ -355,7 +373,9 @@ export class SimulatorService {
       // [psycho] `rank` arxetip kalitini saqlaydi → tarixда lokalizatsiyalangan nom.
       let rankLabel = a.rank;
       if (mode === "psycho") {
-        const def = parseJson<ArchetypeDef[]>(a.simulator?.archetypes, []).find((x) => x.key === a.rank);
+        const def = parseJson<ArchetypeDef[]>(a.simulator?.archetypes, []).find(
+          (x) => x.key === a.rank,
+        );
         rankLabel = def ? pickI18n(def.name, lang) : a.rank;
       }
       return {

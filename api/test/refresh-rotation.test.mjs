@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { evaluateRefresh, refreshExpiry } from "../dist/auth/refresh-rotation.js";
 

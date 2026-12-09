@@ -22,7 +22,12 @@ const TIER_I18N: Record<string, Record<"free" | "standart" | "pro", TierText>> =
     standart: { name: "Standart", features: ["Barcha testlar", "Simulyatorlar", "Kurslar"] },
     pro: {
       name: "Pro",
-      features: ["Standart barcha imkoniyatlari", "Premium materiallar", "Live + Duel", "Sertifikat"],
+      features: [
+        "Standart barcha imkoniyatlari",
+        "Premium materiallar",
+        "Live + Duel",
+        "Sertifikat",
+      ],
     },
   },
   ru: {
@@ -44,14 +49,16 @@ const TIER_I18N: Record<string, Record<"free" | "standart" | "pro", TierText>> =
 };
 
 /** Tarif ro'yxati (narxlar PaymentSettings'дан dinamik keladi; bu yerda default 0). */
-export function tierCatalog(
-  prices: { standart: number; pro: number },
-  lang = "uz",
-): TierInfo[] {
+export function tierCatalog(prices: { standart: number; pro: number }, lang = "uz"): TierInfo[] {
   const L = TIER_I18N[lang] ?? TIER_I18N.uz;
   return [
     { tier: "free", name: L.free.name, price: 0, features: L.free.features },
-    { tier: "standart", name: L.standart.name, price: prices.standart, features: L.standart.features },
+    {
+      tier: "standart",
+      name: L.standart.name,
+      price: prices.standart,
+      features: L.standart.features,
+    },
     { tier: "pro", name: L.pro.name, price: prices.pro, features: L.pro.features },
   ];
 }
@@ -60,11 +67,7 @@ export function tierCatalog(
  * Foydalanuvchi `userTier` bilan `requiredTier` kontentga kira oladimi?
  * Admin/superadmin hamma narsaga kiradi.
  */
-export function canAccessTier(
-  requiredTier: string,
-  userTier: string,
-  role = "user",
-): boolean {
+export function canAccessTier(requiredTier: string, userTier: string, role = "user"): boolean {
   if (role === "admin" || role === "superadmin") return true;
   const need = TIER_RANK[requiredTier] ?? 0;
   const have = TIER_RANK[userTier] ?? 0;

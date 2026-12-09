@@ -76,18 +76,27 @@ export function PdfView({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, zoom]);
 
   return (
     <div style={{ width: "100%", overflowX: "auto" }}>
       {status === "loading" && (
-        <div style={{ display: "grid", placeItems: "center", minHeight: 440, color: "var(--faint)", fontSize: 13 }}>
+        <div
+          style={{
+            display: "grid",
+            placeItems: "center",
+            minHeight: 440,
+            color: "var(--faint)",
+            fontSize: 13,
+          }}
+        >
           {t(lang, "loading")}
         </div>
       )}
       {status === "error" && (
-        <div style={{ textAlign: "center", padding: "36px 20px", color: "var(--muted)", fontSize: 13 }}>
+        <div
+          style={{ textAlign: "center", padding: "36px 20px", color: "var(--muted)", fontSize: 13 }}
+        >
           {t(lang, "file_load_err")}
         </div>
       )}

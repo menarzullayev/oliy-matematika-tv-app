@@ -1,7 +1,17 @@
 /** [workstream F] share helpers: watermark, share url/button, story caption (pure). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
-import { botHandle, DEFAULT_BOT_USERNAME, referralLink, shareButton, shareToStoryCaption, shareUrl, STORY_CAPTION_MAX, watermarkLine, withWatermark } from "../dist/ai/ai-share.js";
+import {
+  botHandle,
+  DEFAULT_BOT_USERNAME,
+  referralLink,
+  shareButton,
+  shareToStoryCaption,
+  shareUrl,
+  STORY_CAPTION_MAX,
+  watermarkLine,
+  withWatermark,
+} from "../dist/ai/ai-share.js";
 
 const UID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -18,7 +28,11 @@ test("botHandle: noto'g'ri/bo'sh username -> standart bot (xavfli belgilar URLga
   assert.equal(botHandle(undefined), DEFAULT_BOT_USERNAME);
   assert.equal(botHandle("bad name&x=1"), DEFAULT_BOT_USERNAME);
   assert.equal(botHandle("@abc_bot"), "abc_bot");
-  assert.equal(watermarkLine("x"), "🤖 @" + DEFAULT_BOT_USERNAME, "3 belgidan qisqa username yaroqsiz");
+  assert.equal(
+    watermarkLine("x"),
+    "🤖 @" + DEFAULT_BOT_USERNAME,
+    "3 belgidan qisqa username yaroqsiz",
+  );
 });
 
 test("shareUrl / shareButton: t.me/share/url, ichki havola kodlangan, ref_<userId>", () => {

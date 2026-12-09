@@ -27,7 +27,10 @@ export function makePythonClassifier(exec: ExecFn): ClassifyFn {
   return async ({ text }) => {
     let r: any;
     try {
-      r = await exec(["-m", "aisolver.product", "--route", `--text=${String(text ?? "").slice(0, 2000)}`], ROUTER_PROCESS_TIMEOUT_MS);
+      r = await exec(
+        ["-m", "aisolver.product", "--route", `--text=${String(text ?? "").slice(0, 2000)}`],
+        ROUTER_PROCESS_TIMEOUT_MS,
+      );
     } catch {
       return null;
     }
@@ -41,11 +44,18 @@ export function makePythonClassifier(exec: ExecFn): ClassifyFn {
 /** Personal dose / personal medical question (mirror of explain.DOSE_RE): redirected before any job or model call. */
 const DOSE_RE =
   /(necha\s*(mg|mkg|tabletka|dona|ml)|qancha\s*(mg|mkg|tabletka|ichay|ichsam)|dozasi?\s*(qancha|necha)|(mg|tabletka|dori)\w*\s*(ichsam|ichay|ichishim)|сколько\s*(мг|таблет|капел|мл)|дозировк\w*\s*(для|мне|ребен)|какую\s*дозу|how\s*(many|much)\s*(mg|pills|tablets|ml)|what\s*dose\s*(should|do)\s*i|dosage\s*for\s*(me|my))/i;
-export const isPersonalDose = (text: string): boolean => DOSE_RE.test(String(text ?? "").normalize("NFKC").replace(/[ʻʼ’‘`´]/g, "'"));
+export const isPersonalDose = (text: string): boolean =>
+  DOSE_RE.test(
+    String(text ?? "")
+      .normalize("NFKC")
+      .replace(/[ʻʼ’‘`´]/g, "'"),
+  );
 
 export const DOSE_REDIRECT: Record<ReplyLang, string> = {
-  uz_latn: "Bu shaxsiy tibbiy savol: dori dozasi yoki davolashni faqat shifokor yoki dorixonadagi mutaxassis aytishi mumkin. Iltimos, unga murojaat qiling. Men dorining umumiy ishlash tamoyilini tushuntirib bera olaman.",
-  uz_cyrl: "Бу шахсий тиббий савол: дори дозаси ёки даволашни фақат шифокор ёки дорихонадаги мутахассис айтиши мумкин. Илтимос, унга мурожаат қилинг. Мен дорининг умумий ишлаш тамойилини тушунтириб бера оламан.",
+  uz_latn:
+    "Bu shaxsiy tibbiy savol: dori dozasi yoki davolashni faqat shifokor yoki dorixonadagi mutaxassis aytishi mumkin. Iltimos, unga murojaat qiling. Men dorining umumiy ishlash tamoyilini tushuntirib bera olaman.",
+  uz_cyrl:
+    "Бу шахсий тиббий савол: дори дозаси ёки даволашни фақат шифокор ёки дорихонадаги мутахассис айтиши мумкин. Илтимос, унга мурожаат қилинг. Мен дорининг умумий ишлаш тамойилини тушунтириб бера оламан.",
   ru: "Это личный медицинский вопрос: дозу лекарства или лечение может назначить только врач или фармацевт. Пожалуйста, обратитесь к специалисту. Могу объяснить общий принцип действия лекарства.",
 };
 
@@ -70,11 +80,14 @@ const RESTRICTED_RX =
   /diplom|bitiruv\s*(malakaviy)?|\bbmi\b|magistr|dissertats|дипломн|диссертац|выпускн|thesis|dissertation|kurs\s*ish|kursovoy|курсов|coursework|term\s*paper|maqola|мақола|статья|научн\w*\s*стат|research\s*paper|journal\s*article|\barticle\b/i;
 export const RESTRICTED_KINDS: readonly string[] = ["diplom", "kurs_ishi", "maqola"];
 export const RESTRICTED_MAX_PAGES = 5;
-export const isRestrictedRequest = (text: string): boolean => RESTRICTED_RX.test(String(text ?? ""));
+export const isRestrictedRequest = (text: string): boolean =>
+  RESTRICTED_RX.test(String(text ?? ""));
 
 /** "8 bet", "10 sahifa", "12 стр", "15 slayd" -> pages (clamped 1..20); no number -> 5. */
 export function parsePages(text: string, fallback = 5): number {
-  const m = String(text ?? "").match(/(\d{1,4})\s*[-–]?\s*(bet\w*|sahifa\w*|varaq\w*|slayd\w*|slide\w*|page\w*|стр\w*|страниц\w*|слайд\w*|бет\w*)/i);
+  const m = String(text ?? "").match(
+    /(\d{1,4})\s*[-–]?\s*(bet\w*|sahifa\w*|varaq\w*|slayd\w*|slide\w*|page\w*|стр\w*|страниц\w*|слайд\w*|бет\w*)/i,
+  );
   return clampPages(m ? Number(m[1]) : fallback);
 }
 export function clampPages(n: unknown): number {
@@ -115,16 +128,21 @@ export function checkCreateResult(request: string, res: CreateResult, outDir: st
   if (!existsSync(abs)) return { ok: false, reason: "file_missing" };
   const restricted = isRestrictedRequest(request) || RESTRICTED_KINDS.includes(String(res.kind));
   if (restricted) {
-    if (res.restricted !== true || !RESTRICTED_KINDS.includes(String(res.kind)) || ext !== ".docx") return { ok: false, reason: "not_draft" };
-    if (typeof res.pages === "number" && res.pages > RESTRICTED_MAX_PAGES + 1) return { ok: false, reason: "draft_too_long" };
+    if (res.restricted !== true || !RESTRICTED_KINDS.includes(String(res.kind)) || ext !== ".docx")
+      return { ok: false, reason: "not_draft" };
+    if (typeof res.pages === "number" && res.pages > RESTRICTED_MAX_PAGES + 1)
+      return { ok: false, reason: "draft_too_long" };
   }
-  if (typeof res.pages === "number" && res.pages > CREATE_MAX_PAGES) return { ok: false, reason: "too_long" };
+  if (typeof res.pages === "number" && res.pages > CREATE_MAX_PAGES)
+    return { ok: false, reason: "too_long" };
   return { ok: true, path: abs };
 }
 
 export const CREATE_REFUSED: Record<ReplyLang, string> = {
-  uz_latn: "Diplom, kurs ishi va maqolani tayyor ish qilib yozib bermayman, faqat o'quv qoralama (reja va bo'limlar) tayyorlayman. Bu safar hujjat chiqmadi, bepul urinishing qaytarildi. Qayta yuboring.",
-  uz_cyrl: "Диплом, курс иши ва мақолани тайёр иш қилиб ёзиб бермайман, фақат ўқув қоралама (режа ва бўлимлар) тайёрлайман. Бу сафар ҳужжат чиқмади, бепул уринишинг қайтарилди. Қайта юбор.",
+  uz_latn:
+    "Diplom, kurs ishi va maqolani tayyor ish qilib yozib bermayman, faqat o'quv qoralama (reja va bo'limlar) tayyorlayman. Bu safar hujjat chiqmadi, bepul urinishing qaytarildi. Qayta yuboring.",
+  uz_cyrl:
+    "Диплом, курс иши ва мақолани тайёр иш қилиб ёзиб бермайман, фақат ўқув қоралама (режа ва бўлимлар) тайёрлайман. Бу сафар ҳужжат чиқмади, бепул уринишинг қайтарилди. Қайта юбор.",
   ru: "Диплом, курсовую и статью как готовую работу я не пишу, только учебный черновик (план и разделы). В этот раз документ не вышел, попытка возвращена. Отправь запрос ещё раз.",
 };
 
@@ -196,16 +214,23 @@ export interface IntentHost {
     fail(jobId: string, error: string, cost?: number): Promise<void>;
   };
   runExplain(text: string, onStage?: (s: string) => void): Promise<ExplainResult>;
-  runCreate(text: string, o: { pages: number; outDir: string }, onStage?: (s: string) => void): Promise<CreateResult>;
+  runCreate(
+    text: string,
+    o: { pages: number; outDir: string },
+    onStage?: (s: string) => void,
+  ): Promise<CreateResult>;
   sendText(chatId: number, text: string, replyTo?: number): Promise<void>;
   sendRich(chatId: number, markdown: string, replyTo?: number): Promise<unknown>; // [workstream F2] resolves to the sent message id
   sendDocument(chatId: number, path: string, caption: string, replyTo?: number): Promise<void>;
   startProgress(chatId: number, jobId: string): { set: (stage: string) => void; stop: () => void };
 }
 
-const FAILED = "Kechirasiz, bu safar javob chiqmadi. Bepul urinishingiz qaytarildi, qayta yuboring.";
-const langOf = (job: IntentJob): ReplyLang => (job.meta.lang === "uz_cyrl" || job.meta.lang === "ru" ? job.meta.lang : "uz_latn");
-const costOf = (r: { cost_usd?: number }): number => (typeof r.cost_usd === "number" && Number.isFinite(r.cost_usd) && r.cost_usd > 0 ? r.cost_usd : 0);
+const FAILED =
+  "Kechirasiz, bu safar javob chiqmadi. Bepul urinishingiz qaytarildi, qayta yuboring.";
+const langOf = (job: IntentJob): ReplyLang =>
+  job.meta.lang === "uz_cyrl" || job.meta.lang === "ru" ? job.meta.lang : "uz_latn";
+const costOf = (r: { cost_usd?: number }): number =>
+  typeof r.cost_usd === "number" && Number.isFinite(r.cost_usd) && r.cost_usd > 0 ? r.cost_usd : 0;
 
 export const docsDirOf = (dir: string): string => join(dir, "docs");
 
@@ -284,7 +309,9 @@ export async function runCreateJob(host: IntentHost, job: IntentJob): Promise<vo
     await host.sendText(chatId, CREATE_REFUSED[langOf(job)], replyTo);
     return;
   }
-  const caption = (res.restricted ? String(res.message ?? "") : `📄 ${String(res.title ?? "Hujjat").slice(0, 100)}`).slice(0, 1000);
+  const caption = (
+    res.restricted ? String(res.message ?? "") : `📄 ${String(res.title ?? "Hujjat").slice(0, 100)}`
+  ).slice(0, 1000);
   try {
     await host.sendDocument(chatId, check.path, caption, replyTo);
   } catch (e) {

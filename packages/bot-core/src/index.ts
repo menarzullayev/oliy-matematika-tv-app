@@ -24,7 +24,9 @@ export interface HandlerConfig {
    * Inline tugma bosildi (masalan ko'p masalali rasmda tanlov). `toast` — bosgan odamga qisqa bildirishnoma,
    * `edit` — tugmali xabarning yangi matni (tugmalar olib tashlanadi).
    */
-  onCallback?: (cb: CallbackRequest) => Promise<{ toast?: string; edit?: string; markup?: InlineMarkup } | void>;
+  onCallback?: (
+    cb: CallbackRequest,
+  ) => Promise<{ toast?: string; edit?: string; markup?: InlineMarkup } | void>;
   // [workstream F2]
   /** Reaction added/changed on a message (Bot API 7.0 `message_reaction`; the webhook's allowed_updates must include it). */
   onReaction?: (r: ReactionRequest) => Promise<void>;
@@ -50,7 +52,14 @@ export interface HandlerConfig {
   /** message.successful_payment (first payment and recurring renewals). */
   onPayment?: (p: StarsPaymentRequest) => Promise<void>;
   /** message.refunded_payment. */
-  onRefund?: (r: { from?: TgFrom; chatId?: number; chargeId: string; invoicePayload: string; totalAmount: number; currency: string }) => Promise<void>;
+  onRefund?: (r: {
+    from?: TgFrom;
+    chatId?: number;
+    chargeId: string;
+    invoicePayload: string;
+    totalAmount: number;
+    currency: string;
+  }) => Promise<void>;
   /** Update.subscription (BotSubscriptionUpdated, Bot API 10.2): state canceled | active | failed. */
   onSubscription?: (u: { from: TgFrom; invoicePayload: string; state: string }) => Promise<void>;
   // [/workstream P]
@@ -78,12 +87,20 @@ export interface StarsPaymentRequest {
 }
 /** pre_checkout_query must be answered within 10 s: answer at most this late, whatever the hook does. */
 export const PRECHECKOUT_DEADLINE_MS = 8000;
-export const PRECHECKOUT_BUSY_TEXT = "Hozir to'lovni qabul qila olmadik. Birozdan keyin qayta urinib ko'ring.";
+export const PRECHECKOUT_BUSY_TEXT =
+  "Hozir to'lovni qabul qila olmadik. Birozdan keyin qayta urinib ko'ring.";
 
 /** Pure: raw pre_checkout_query -> PreCheckoutRequest (null when malformed). */
 export function extractPreCheckout(q: any): PreCheckoutRequest | null {
-  if (!q || typeof q.id !== "string" || !q.from || typeof q.from.id !== "number" || q.from.is_bot) return null;
-  return { id: q.id, from: q.from, currency: String(q.currency ?? ""), totalAmount: Number(q.total_amount), invoicePayload: String(q.invoice_payload ?? "") };
+  if (!q || typeof q.id !== "string" || !q.from || typeof q.from.id !== "number" || q.from.is_bot)
+    return null;
+  return {
+    id: q.id,
+    from: q.from,
+    currency: String(q.currency ?? ""),
+    totalAmount: Number(q.total_amount),
+    invoicePayload: String(q.invoice_payload ?? ""),
+  };
 }
 // [/workstream P]
 
@@ -139,19 +156,27 @@ export function extractGuestRequest(msg: any, botUsername?: string): GuestReques
   const queryId = typeof msg?.guest_query_id === "string" ? msg.guest_query_id : "";
   const caller = msg?.guest_bot_caller_user ?? msg?.from;
   if (!queryId || !caller || typeof caller.id !== "number" || caller.is_bot) return null;
-  const own = stripMention(String(msg.text ?? msg.caption ?? ""), botUsername).replace(/\s+/g, " ").trim();
+  const own = stripMention(String(msg.text ?? msg.caption ?? ""), botUsername)
+    .replace(/\s+/g, " ")
+    .trim();
   const replied = String(msg.reply_to_message?.text ?? msg.reply_to_message?.caption ?? "").trim();
   // the summon text is an instruction ("yech") when it holds no digit; then the replied-to message is the task
   const text = (replied && !/\d/.test(own) ? replied : own).slice(0, 4000);
   const hasPhoto = Array.isArray(msg.photo) || Array.isArray(msg.reply_to_message?.photo);
-  return { queryId, caller, text, hasPhoto, chatId: typeof msg.chat?.id === "number" ? msg.chat.id : undefined };
+  return {
+    queryId,
+    caller,
+    text,
+    hasPhoto,
+    chatId: typeof msg.chat?.id === "number" ? msg.chat.id : undefined,
+  };
 }
 // [/workstream F]
 
 // [workstream U] stop button, colored buttons, richer solve replies
 /** Inline keyboard as plain JSON (Bot API 9.4 `style` / `icon_custom_emoji_id` and 10.3 `disabled` live on the buttons). */
 export interface InlineMarkup {
-  inline_keyboard: Array<Array<Record<string, unknown>>>;
+  inline_keyboard: Record<string, unknown>[][];
 }
 
 /** `onSolve` may return a plain HTML string, or this when the reply needs a keyboard (stop / "Pro'ga o'tish"). */
@@ -173,14 +198,24 @@ export interface StopRequest {
 /** True if any button carries a style / custom emoji (the colored-button fields that old clients or Telegram may reject). */
 export function markupHasStyle(markup: unknown): boolean {
   const rows = (markup as InlineMarkup | undefined)?.inline_keyboard;
-  return Array.isArray(rows) && rows.some((r) => Array.isArray(r) && r.some((b) => b && ("style" in b || "icon_custom_emoji_id" in b)));
+  return (
+    Array.isArray(rows) &&
+    rows.some(
+      (r) => Array.isArray(r) && r.some((b) => b && ("style" in b || "icon_custom_emoji_id" in b)),
+    )
+  );
 }
 
 /** Copy of the keyboard without `style` / `icon_custom_emoji_id` (the retry path when Telegram rejects colored buttons). */
 export function stripButtonStyle<T extends { inline_keyboard?: unknown }>(markup: T): T {
   const rows = (markup as unknown as InlineMarkup).inline_keyboard;
   if (!Array.isArray(rows)) return markup;
-  return { ...markup, inline_keyboard: rows.map((r) => r.map(({ style: _s, icon_custom_emoji_id: _i, ...rest }) => rest)) } as T;
+  return {
+    ...markup,
+    inline_keyboard: rows.map((r) =>
+      r.map(({ style: _s, icon_custom_emoji_id: _i, ...rest }) => rest),
+    ),
+  } as T;
 }
 // [/workstream U]
 
@@ -236,14 +271,15 @@ export interface SolveRequest {
 
 // [workstream A] /til: javob yozuvini tanlash (callback_data "lang:<kod>" onCallback orqali boradi)
 export const LANG_PROMPT = "Tilni tanlang / Тилни танланг / Выберите язык";
-export const LANG_OPTIONS: ReadonlyArray<[string, string]> = [
+export const LANG_OPTIONS: readonly [string, string][] = [
   ["uz_latn", "🇺🇿 O'zbekcha (lotin)"],
   ["uz_cyrl", "🇺🇿 Ўзбекча (кирилл)"],
   ["ru", "🇷🇺 Русский"],
 ];
 // [/workstream A]
 
-export const SOLVE_ERROR_TEXT = "Kechirasiz, hozir masalani qabul qila olmadim. Birozdan keyin qayta urinib ko'ring.";
+export const SOLVE_ERROR_TEXT =
+  "Kechirasiz, hozir masalani qabul qila olmadim. Birozdan keyin qayta urinib ko'ring.";
 export const SOLVE_TEXT_MIN = 3;
 /** Admin rasmi file_id emas, yechim uchun ishlatilishi kerakligini bildiradi. */
 export const ADMIN_SOLVE_PREFIX = /^\/solve\b/i;
@@ -274,7 +310,8 @@ export const REFERRAL_TEXT = `🎁 Do'stingiz sizni <b>${BRAND}</b>'ga taklif qi
 ${BENEFITS}
 
 Boshlash uchun tugmani bosing 👇`;
-export const TARGET_TEXT = "Davom etamizmi? Quyidagi tugma sizni to'g'ridan-to'g'ri kerakli bo'limga olib boradi 👇";
+export const TARGET_TEXT =
+  "Davom etamizmi? Quyidagi tugma sizni to'g'ridan-to'g'ri kerakli bo'limga olib boradi 👇";
 
 /**
  * Deep-link payloadlari: `/start <target>`. `?startapp=` ISHLATILMAYDI — u BotFather'da "Main Mini App"
@@ -297,7 +334,8 @@ function withParam(base: string, key: string, value: string): string {
   }
 }
 
-export const appUrlWith = (base: string, target: string): string => (target ? withParam(base, "p", target) : base);
+export const appUrlWith = (base: string, target: string): string =>
+  target ? withParam(base, "p", target) : base;
 export const appUrlWithRef = (base: string, ref: string): string => withParam(base, "ref", ref);
 
 /** Telegram start-payload: A-Z a-z 0-9 _ - (max 64). `ref_<id>` formatini tekshiradi. */
@@ -319,29 +357,45 @@ export interface StartReply {
 }
 
 /** Haqiqatan mavjud bo'limlar (yangi bo'lim qo'shilganda shu yerga qo'shiladi). */
-const SECTION_BUTTONS: ReadonlyArray<[string, string]> = [
+const SECTION_BUTTONS: readonly [string, string][] = [
   ["tests", "📝 Testlar"],
   ["live", "⚡️ Jonli test"],
   ["review", "🔁 Takrorlash"],
   ["psycho", "🧭 Profil o'yini"],
 ];
 
-const esc = (v: string): string => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (v: string): string =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** /start javobini hisoblaydi (sof funksiya — Telegram'siz sinaladi). `name` berilsa salomga qo'shiladi (HTML-escape). */
 export function buildStartReply(payload: string, webAppUrl: string, name?: string): StartReply {
   const p = (payload ?? "").trim();
-  const hello = name?.trim() ? `Salom, <b>${esc(name.trim().slice(0, 64))}</b>! 👋
+  const hello = name?.trim()
+    ? `Salom, <b>${esc(name.trim().slice(0, 64))}</b>! 👋
 
-` : "";
+`
+    : "";
   if (isRefPayload(p)) {
     // referral har bir tugmada saqlanadi — foydalanuvchi qaysi tugmani bossa ham taklif yo'qolmasin
-    const extra = SECTION_BUTTONS.map(([t, label]) => ({ label, url: appUrlWithRef(appUrlWith(webAppUrl, t), p) }));
-    return { text: hello + REFERRAL_TEXT, label: OPEN_LABEL, url: appUrlWithRef(webAppUrl, p), extra };
+    const extra = SECTION_BUTTONS.map(([t, label]) => ({
+      label,
+      url: appUrlWithRef(appUrlWith(webAppUrl, t), p),
+    }));
+    return {
+      text: hello + REFERRAL_TEXT,
+      label: OPEN_LABEL,
+      url: appUrlWithRef(webAppUrl, p),
+      extra,
+    };
   }
   const target = Object.hasOwn(START_TARGETS, p) ? p : "";
   if (target) {
-    return { text: TARGET_TEXT, label: START_TARGETS[target], url: appUrlWith(webAppUrl, target), extra: [] };
+    return {
+      text: TARGET_TEXT,
+      label: START_TARGETS[target],
+      url: appUrlWith(webAppUrl, target),
+      extra: [],
+    };
   }
   return {
     text: hello ? hello + WELCOME_BODY : WELCOME_TEXT, // ism bo'lsa salom bitta
@@ -351,7 +405,13 @@ export function buildStartReply(payload: string, webAppUrl: string, name?: strin
   };
 }
 
-const MEDIA = ["message:video", "message:audio", "message:voice", "message:photo", "message:document"] as const;
+const MEDIA = [
+  "message:video",
+  "message:audio",
+  "message:voice",
+  "message:photo",
+  "message:document",
+] as const;
 
 export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
   bot.command("start", async (ctx) => {
@@ -366,7 +426,8 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     const payload = String(ctx.match ?? "").trim();
     if (cfg.onGuestOpen && ctx.from && !ctx.from.is_bot && GUEST_PAYLOAD.test(payload)) {
       try {
-        if (await cfg.onGuestOpen({ from: ctx.from, chatId: ctx.chat.id, jobId: payload.slice(2) })) return;
+        if (await cfg.onGuestOpen({ from: ctx.from, chatId: ctx.chat.id, jobId: payload.slice(2) }))
+          return;
       } catch (e) {
         console.error("bot_guest_open_failed", e instanceof Error ? e.message : String(e));
       }
@@ -432,12 +493,24 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
 
   // [workstream U] stopped_message_generation is not in grammY's typed filters: read it from the raw update
   bot.use(async (ctx, next) => {
-    const s = (ctx.update as unknown as { stopped_message_generation?: { chat?: { id?: unknown; type?: string }; message_thread_id?: unknown; draft_id?: unknown } }).stopped_message_generation;
+    const s = (
+      ctx.update as unknown as {
+        stopped_message_generation?: {
+          chat?: { id?: unknown; type?: string };
+          message_thread_id?: unknown;
+          draft_id?: unknown;
+        };
+      }
+    ).stopped_message_generation;
     if (!s) return next();
     if (!cfg.onStop) return;
     if (typeof s.chat?.id !== "number" || typeof s.draft_id !== "number") return;
     try {
-      await cfg.onStop({ chatId: s.chat.id, draftId: s.draft_id, threadId: typeof s.message_thread_id === "number" ? s.message_thread_id : undefined });
+      await cfg.onStop({
+        chatId: s.chat.id,
+        draftId: s.draft_id,
+        threadId: typeof s.message_thread_id === "number" ? s.message_thread_id : undefined,
+      });
     } catch (e) {
       console.error("bot_onstop_failed", e instanceof Error ? e.message : String(e));
     }
@@ -468,17 +541,27 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     }
   });
   bot.use(async (ctx, next) => {
-    const u = ctx.update as unknown as { pre_checkout_query?: unknown; subscription?: any; message?: any };
+    const u = ctx.update as unknown as {
+      pre_checkout_query?: unknown;
+      subscription?: any;
+      message?: any;
+    };
     if (u.pre_checkout_query !== undefined) {
       const q = extractPreCheckout(u.pre_checkout_query);
       if (!q) return;
       // ALWAYS answer, ALWAYS in time, NEVER throw: a missing answer cancels the payment after 10 s
-      let res: { ok: true } | { ok: false; error: string } = { ok: false, error: PRECHECKOUT_BUSY_TEXT };
+      let res: { ok: true } | { ok: false; error: string } = {
+        ok: false,
+        error: PRECHECKOUT_BUSY_TEXT,
+      };
       if (cfg.onPreCheckout) {
         try {
           let timer: ReturnType<typeof setTimeout> | undefined;
           const deadline = new Promise<{ ok: false; error: string }>((r) => {
-            timer = setTimeout(() => r({ ok: false, error: PRECHECKOUT_BUSY_TEXT }), PRECHECKOUT_DEADLINE_MS);
+            timer = setTimeout(
+              () => r({ ok: false, error: PRECHECKOUT_BUSY_TEXT }),
+              PRECHECKOUT_DEADLINE_MS,
+            );
           });
           res = await Promise.race([cfg.onPreCheckout(q), deadline]);
           clearTimeout(timer);
@@ -487,7 +570,11 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         }
       }
       try {
-        await ctx.api.answerPreCheckoutQuery(q.id, res.ok, res.ok ? undefined : { error_message: String(res.error).slice(0, 200) });
+        await ctx.api.answerPreCheckoutQuery(
+          q.id,
+          res.ok,
+          res.ok ? undefined : { error_message: String(res.error).slice(0, 200) },
+        );
       } catch (e) {
         console.error("bot_precheckout_answer_failed", e instanceof Error ? e.message : String(e));
       }
@@ -497,7 +584,11 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     if (sub !== undefined) {
       if (cfg.onSubscription && sub?.user && typeof sub.user.id === "number" && !sub.user.is_bot) {
         try {
-          await cfg.onSubscription({ from: sub.user, invoicePayload: String(sub.invoice_payload ?? ""), state: String(sub.state ?? "") });
+          await cfg.onSubscription({
+            from: sub.user,
+            invoicePayload: String(sub.invoice_payload ?? ""),
+            state: String(sub.state ?? ""),
+          });
         } catch (e) {
           console.error("bot_onsubscription_failed", e instanceof Error ? e.message : String(e));
         }
@@ -516,7 +607,10 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
             totalAmount: Number(sp.total_amount),
             invoicePayload: String(sp.invoice_payload ?? ""),
             chargeId: String(sp.telegram_payment_charge_id ?? ""),
-            subscriptionExpirationDate: typeof sp.subscription_expiration_date === "number" ? sp.subscription_expiration_date : undefined,
+            subscriptionExpirationDate:
+              typeof sp.subscription_expiration_date === "number"
+                ? sp.subscription_expiration_date
+                : undefined,
             isRecurring: sp.is_recurring === true,
             isFirstRecurring: sp.is_first_recurring === true,
           });
@@ -530,7 +624,14 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     if (rp) {
       if (cfg.onRefund) {
         try {
-          await cfg.onRefund({ from: m.from, chatId: m.chat?.id, chargeId: String(rp.telegram_payment_charge_id ?? ""), invoicePayload: String(rp.invoice_payload ?? ""), totalAmount: Number(rp.total_amount), currency: String(rp.currency ?? "") });
+          await cfg.onRefund({
+            from: m.from,
+            chatId: m.chat?.id,
+            chargeId: String(rp.telegram_payment_charge_id ?? ""),
+            invoicePayload: String(rp.invoice_payload ?? ""),
+            totalAmount: Number(rp.total_amount),
+            currency: String(rp.currency ?? ""),
+          });
         } catch (e) {
           console.error("bot_onrefund_failed", e instanceof Error ? e.message : String(e));
         }
@@ -561,15 +662,28 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     const isAdmin = cfg.adminIds.has(String(ctx.from?.id));
     const msg = ctx.message;
     // Masala rasmi (photo yoki image/* hujjat): oddiy foydalanuvchi uchun yechish; admin uchun faqat "/solve" izohi bilan
-    const imgSize = msg?.photo?.length ? msg.photo[msg.photo.length - 1].file_size : msg?.document?.file_size;
+    const imgSize = msg?.photo?.length
+      ? msg.photo[msg.photo.length - 1].file_size
+      : msg?.document?.file_size;
     const imgFileId = msg?.photo?.length
       ? msg.photo[msg.photo.length - 1].file_id
       : msg?.document?.mime_type?.startsWith("image/")
         ? msg.document.file_id
         : "";
     const caption = String(msg?.caption ?? "").trim();
-    if (imgFileId && cfg.onSolve && ctx.from && !ctx.from.is_bot && (!isAdmin || ADMIN_SOLVE_PREFIX.test(caption))) {
-      await dispatchSolve(ctx, cfg, { kind: "photo", fileId: imgFileId, fileSize: imgSize, caption: caption.replace(ADMIN_SOLVE_PREFIX, "").trim() });
+    if (
+      imgFileId &&
+      cfg.onSolve &&
+      ctx.from &&
+      !ctx.from.is_bot &&
+      (!isAdmin || ADMIN_SOLVE_PREFIX.test(caption))
+    ) {
+      await dispatchSolve(ctx, cfg, {
+        kind: "photo",
+        fileId: imgFileId,
+        fileSize: imgSize,
+        caption: caption.replace(ADMIN_SOLVE_PREFIX, "").trim(),
+      });
       return;
     }
     if (!isAdmin) return;
@@ -590,7 +704,13 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     } else if (msg?.document) {
       fileId = msg.document.file_id;
       const m = msg.document.mime_type ?? "";
-      type = m.startsWith("video/") ? "video" : m.startsWith("audio/") ? "audio" : m.startsWith("image/") ? "image" : "document";
+      type = m.startsWith("video/")
+        ? "video"
+        : m.startsWith("audio/")
+          ? "audio"
+          : m.startsWith("image/")
+            ? "image"
+            : "document";
     }
     if (!fileId) return;
     await ctx.reply(
@@ -623,7 +743,8 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
         chatId: ctx.chat?.id ?? ctx.from.id,
         messageId: ctx.callbackQuery.message?.message_id,
         data: ctx.callbackQuery.data,
-        replyMarkup: (ctx.callbackQuery.message as { reply_markup?: InlineMarkup } | undefined)?.reply_markup, // [workstream F2]
+        replyMarkup: (ctx.callbackQuery.message as { reply_markup?: InlineMarkup } | undefined)
+          ?.reply_markup, // [workstream F2]
       });
     } catch (e) {
       console.error("bot_oncallback_failed", e instanceof Error ? e.message : String(e));
@@ -631,9 +752,11 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
     }
     try {
       await ctx.answerCallbackQuery({ text: r?.toast });
-      if (r?.edit && ctx.callbackQuery.message) await ctx.editMessageText(r.edit, { parse_mode: "HTML" });
+      if (r?.edit && ctx.callbackQuery.message)
+        await ctx.editMessageText(r.edit, { parse_mode: "HTML" });
       // [workstream F2] keyboard-only edit (the message text stays)
-      else if (r?.markup && ctx.callbackQuery.message) await ctx.editMessageReplyMarkup({ reply_markup: r.markup as never });
+      else if (r?.markup && ctx.callbackQuery.message)
+        await ctx.editMessageReplyMarkup({ reply_markup: r.markup as never });
     } catch (e) {
       console.error("bot_callback_reply_failed", e instanceof Error ? e.message : String(e));
     }
@@ -642,20 +765,37 @@ export function registerHandlers(bot: Bot, cfg: HandlerConfig): void {
   /** Oddiy matn (buyruq emas): matnli masala sifatida qabul qilinadi. */
   bot.on("message:text", async (ctx) => {
     const text = ctx.message.text.trim();
-    if (!cfg.onSolve || !ctx.from || ctx.from.is_bot || text.startsWith("/") || text.length < SOLVE_TEXT_MIN) return;
+    if (
+      !cfg.onSolve ||
+      !ctx.from ||
+      ctx.from.is_bot ||
+      text.startsWith("/") ||
+      text.length < SOLVE_TEXT_MIN
+    )
+      return;
     await dispatchSolve(ctx, cfg, { kind: "text", caption: text });
   });
 }
 
 async function dispatchSolve(
-  ctx: { from?: TgFrom; chat: { id: number }; message?: { message_id: number }; reply: (t: string, o?: object) => Promise<unknown> },
+  ctx: {
+    from?: TgFrom;
+    chat: { id: number };
+    message?: { message_id: number };
+    reply: (t: string, o?: object) => Promise<unknown>;
+  },
   // (`reply` resolves to the sent Message in grammY)
   cfg: HandlerConfig,
   part: { kind: "photo" | "text"; fileId?: string; fileSize?: number; caption: string },
 ): Promise<void> {
   let reply: string | SolveReply | void;
   try {
-    reply = await cfg.onSolve!({ from: ctx.from!, chatId: ctx.chat.id, messageId: ctx.message!.message_id, ...part });
+    reply = await cfg.onSolve!({
+      from: ctx.from!,
+      chatId: ctx.chat.id,
+      messageId: ctx.message!.message_id,
+      ...part,
+    });
   } catch (e) {
     console.error("bot_onsolve_failed", e instanceof Error ? e.message : String(e));
     reply = SOLVE_ERROR_TEXT;
@@ -664,7 +804,10 @@ async function dispatchSolve(
   // [workstream U] a reply may carry a keyboard; colored buttons are retried once without style if Telegram rejects them
   const r: SolveReply = typeof reply === "string" ? { text: reply } : reply;
   if (!r.text) return;
-  const base = { parse_mode: "HTML" as const, reply_parameters: { message_id: ctx.message!.message_id } };
+  const base = {
+    parse_mode: "HTML" as const,
+    reply_parameters: { message_id: ctx.message!.message_id },
+  };
   let sent: unknown;
   try {
     sent = await ctx.reply(r.text, r.keyboard ? { ...base, reply_markup: r.keyboard } : base);
@@ -683,5 +826,10 @@ async function dispatchSolve(
 }
 
 export function parseAdminIds(raw: string | undefined): Set<string> {
-  return new Set((raw ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+  return new Set(
+    (raw ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
 }

@@ -91,7 +91,9 @@ export function PsychoIntro({
           </button>
 
           {phase === "loading" && (
-            <div style={{ textAlign: "center", color: "var(--muted)", padding: "40px 0" }}>{t(lang, "loading")}</div>
+            <div style={{ textAlign: "center", color: "var(--muted)", padding: "40px 0" }}>
+              {t(lang, "loading")}
+            </div>
           )}
 
           {phase === "empty" && (
@@ -138,7 +140,9 @@ export function PsychoIntro({
                 >
                   <Icon name="sparkle" color="#fff" size={34} />
                 </div>
-                <div style={{ position: "relative", fontSize: 23, fontWeight: 850, marginTop: 16 }}>{info.name}</div>
+                <div style={{ position: "relative", fontSize: 23, fontWeight: 850, marginTop: 16 }}>
+                  {info.name}
+                </div>
                 <p
                   style={{
                     position: "relative",
@@ -151,7 +155,16 @@ export function PsychoIntro({
                 >
                   {info.introText}
                 </p>
-                <div style={{ position: "relative", display: "flex", gap: 10, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    gap: 10,
+                    justifyContent: "center",
+                    marginTop: 16,
+                    flexWrap: "wrap",
+                  }}
+                >
                   <span style={chip}>
                     <Icon name="help" color="var(--muted)" size={13} />
                     {info.situationCount} {t(lang, "psycho_q_word")}
@@ -186,21 +199,69 @@ export function PsychoIntro({
 
               {/* Mumkin bo'lgan arxetiplar */}
               {info.archetypes.length > 0 && (
-                <div style={{ marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 14, boxShadow: "var(--shadow)" }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 6, color: "var(--text)" }}>{t(lang, "psycho_possible")}</div>
+                <div
+                  style={{
+                    marginTop: 16,
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 16,
+                    padding: 14,
+                    boxShadow: "var(--shadow)",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 800,
+                      marginBottom: 6,
+                      color: "var(--text)",
+                    }}
+                  >
+                    {t(lang, "psycho_possible")}
+                  </div>
                   {info.archetypes.map((a) => (
-                    <div key={a.key} style={{ display: "flex", gap: 11, alignItems: "flex-start", padding: "9px 0", borderTop: "1px solid var(--border)" }}>
-                      <span style={{ fontSize: 24, flex: "none", lineHeight: 1 }}>{a.emoji || "•"}</span>
+                    <div
+                      key={a.key}
+                      style={{
+                        display: "flex",
+                        gap: 11,
+                        alignItems: "flex-start",
+                        padding: "9px 0",
+                        borderTop: "1px solid var(--border)",
+                      }}
+                    >
+                      <span style={{ fontSize: 24, flex: "none", lineHeight: 1 }}>
+                        {a.emoji || "•"}
+                      </span>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 800, color: "var(--text)" }}>{a.name}</div>
-                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.4 }}>{a.desc}</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: "var(--text)" }}>
+                          {a.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: "var(--muted)",
+                            marginTop: 2,
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {a.desc}
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              <p style={{ fontSize: 11.5, color: "var(--muted)", textAlign: "center", marginTop: 14, lineHeight: 1.5 }}>
+              <p
+                style={{
+                  fontSize: 11.5,
+                  color: "var(--muted)",
+                  textAlign: "center",
+                  marginTop: 14,
+                  lineHeight: 1.5,
+                }}
+              >
                 {t(lang, "psycho_disclaimer")}
               </p>
             </>

@@ -72,7 +72,9 @@ function metaQuestionIds(meta: string | null): string[] {
   if (!meta) return [];
   try {
     const parsed = JSON.parse(meta) as { questionIds?: unknown };
-    return Array.isArray(parsed.questionIds) ? parsed.questionIds.filter((x): x is string => typeof x === "string") : [];
+    return Array.isArray(parsed.questionIds)
+      ? parsed.questionIds.filter((x): x is string => typeof x === "string")
+      : [];
   } catch {
     return [];
   }
@@ -272,7 +274,13 @@ export class TestsService {
     }
     const attempt = await this.prisma.attempt.create({
       // [T8] per-attempt seed — savol/variant tartibi serverda fiksatsiya qilinadi
-      data: { userId, testId, kind, status: "in_progress", meta: JSON.stringify({ seed: Math.floor(Math.random() * 2 ** 31) }) },
+      data: {
+        userId,
+        testId,
+        kind,
+        status: "in_progress",
+        meta: JSON.stringify({ seed: Math.floor(Math.random() * 2 ** 31) }),
+      },
     });
     // [T10] Mashqda taymer bosimi yo'q
     return this.attemptPayload(attempt, kind === "practice" ? 0 : test.timeLimit, lang, false);
@@ -283,7 +291,13 @@ export class TestsService {
    * Javoblarda faqat allaqachon submit paytida oshkor bo'lgan isCorrect bor — adolatga mos.
    */
   private async attemptPayload(
-    attempt: { id: string; testId: string | null; startedAt: Date; kind: string; meta: string | null },
+    attempt: {
+      id: string;
+      testId: string | null;
+      startedAt: Date;
+      kind: string;
+      meta: string | null;
+    },
     timeLimit: number | null | undefined,
     lang: string,
     resumed: boolean,
@@ -304,7 +318,7 @@ export class TestsService {
         .filter((a) => a.optionId)
         .map((a) => ({
           questionId: a.questionId,
-          optionId: a.optionId as string,
+          optionId: a.optionId!,
           isCorrect: reveal ? a.isCorrect : null,
         }));
     }
@@ -342,7 +356,11 @@ export class TestsService {
     const open = await this.prisma.attempt.findMany({
       where: { userId, status: "in_progress", testId: { not: null } },
       orderBy: { startedAt: "desc" },
-      include: { test: { select: { timeLimit: true, isDeleted: true, isActive: true, tier: true, isDemo: true } } },
+      include: {
+        test: {
+          select: { timeLimit: true, isDeleted: true, isActive: true, tier: true, isDemo: true },
+        },
+      },
       take: 10,
     });
     for (const a of open) {
@@ -521,7 +539,13 @@ export class TestsService {
   }
 
   /** Javob — server to'g'ri/xatoni HISOBLAYDI (client is_correct yubormaydi) */
-  async answer(userId: string, attemptId: string, questionId: string, optionId: string, lang = "uz") {
+  async answer(
+    userId: string,
+    attemptId: string,
+    questionId: string,
+    optionId: string,
+    lang = "uz",
+  ) {
     const attempt = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
       include: { test: { select: { timeLimit: true } } },
@@ -570,7 +594,10 @@ export class TestsService {
       if (prev.optionId === optionId) {
         return cbt
           ? { isCorrect: null, explanation: null }
-          : { isCorrect: prev.isCorrect, explanation: await this.explanationOf(attempt.kind, questionId, lang) };
+          : {
+              isCorrect: prev.isCorrect,
+              explanation: await this.explanationOf(attempt.kind, questionId, lang),
+            };
       }
       if (!cbt) throw new BadRequestException("Bu savolga allaqachon javob berilgan");
       await this.prisma.answerLog.update({
@@ -594,11 +621,18 @@ export class TestsService {
 
     // [T13] CBT: to'g'rilik YAKUNGACHA yashirin — javob qabul qilindi, xolos
     if (cbt) return { isCorrect: null, explanation: null };
-    return { isCorrect: option.isCorrect, explanation: await this.explanationOf(attempt.kind, questionId, lang) };
+    return {
+      isCorrect: option.isCorrect,
+      explanation: await this.explanationOf(attempt.kind, questionId, lang),
+    };
   }
 
   /** [T10] Izoh faqat mashq rejimlarida darhol oshkor bo'ladi (imtihonda — review'da). */
-  private async explanationOf(kind: string, questionId: string, lang: string): Promise<string | null> {
+  private async explanationOf(
+    kind: string,
+    questionId: string,
+    lang: string,
+  ): Promise<string | null> {
     if (!isPracticeKind(kind)) return null;
     const qt = await this.prisma.questionTranslation.findMany({ where: { questionId } });
     return tr(qt, lang)?.explanation ?? null;
@@ -746,22 +780,30 @@ export class TestsService {
         explanation: qtr?.explanation ?? null,
         // [T17] mavzu (bo'lsa)
         topicId: q.topicId,
-        topicName: q.topic ? tr(q.topic.translations, lang)?.name ?? null : null,
+        topicName: q.topic ? (tr(q.topic.translations, lang)?.name ?? null) : null,
         order: attempt.testId ? q.order : ix + 1,
         points: q.points,
         skipped: !log,
         yourOptionId: log?.optionId ?? null,
-        yourText: yourOption ? tr(yourOption.translations, lang)?.text ?? "" : null,
+        yourText: yourOption ? (tr(yourOption.translations, lang)?.text ?? "") : null,
         isCorrect: log?.isCorrect ?? false,
         correctOptionId: correctOption?.id ?? null,
-        correctText: correctOption ? tr(correctOption.translations, lang)?.text ?? "" : null,
+        correctText: correctOption ? (tr(correctOption.translations, lang)?.text ?? "") : null,
       };
     });
     // [T17] Mavzu kesimida natija — faqat REAL topic biriktirilgan savollar (fabrikatsiya yo'q)
-    const topicAgg = new Map<string, { topicId: string; name: string; total: number; correct: number }>();
+    const topicAgg = new Map<
+      string,
+      { topicId: string; name: string; total: number; correct: number }
+    >();
     for (const q of questions) {
       if (!q.topicId || !q.topicName) continue;
-      const agg = topicAgg.get(q.topicId) ?? { topicId: q.topicId, name: q.topicName, total: 0, correct: 0 };
+      const agg = topicAgg.get(q.topicId) ?? {
+        topicId: q.topicId,
+        name: q.topicName,
+        total: 0,
+        correct: 0,
+      };
       agg.total += 1;
       if (q.isCorrect) agg.correct += 1;
       topicAgg.set(q.topicId, agg);
@@ -802,7 +844,10 @@ export class TestsService {
   async shareResult(userId: string, attemptId: string, lang: string) {
     const attempt = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
-      include: { test: { include: { translations: true } }, user: { select: { telegramId: true } } },
+      include: {
+        test: { include: { translations: true } },
+        user: { select: { telegramId: true } },
+      },
     });
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "completed") throw new BadRequestException("Urinish yakunlanmagan");
@@ -833,7 +878,11 @@ export class TestsService {
         allow_channel_chats: true,
       }),
     });
-    const json = (await resp.json()) as { ok: boolean; result?: { id: string }; description?: string };
+    const json = (await resp.json()) as {
+      ok: boolean;
+      result?: { id: string };
+      description?: string;
+    };
     if (!json.ok || !json.result) {
       throw new BadRequestException("Ulashish kartasini tayyorlab bo'lmadi");
     }
@@ -845,13 +894,15 @@ export class TestsService {
       where: { userId },
       orderBy: { startedAt: "desc" },
       take: 50,
-      include: { test: { include: { translations: true, _count: { select: { questions: true } } } } },
+      include: {
+        test: { include: { translations: true, _count: { select: { questions: true } } } },
+      },
     });
     return attempts.map((a) => ({
       attemptId: a.id,
       kind: a.kind, // [T12] client mashq qatorlarini belgilashi uchun
       // [PAST] testId=null (mistakes/review) → bo'sh: client i18n nomini qo'yadi
-      testTitle: a.test ? tr(a.test.translations, "uz")?.title ?? "" : "",
+      testTitle: a.test ? (tr(a.test.translations, "uz")?.title ?? "") : "",
       score: a.score,
       total: a.test?._count.questions ?? 0,
       percentage: a.percentage,

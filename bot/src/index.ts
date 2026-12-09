@@ -5,7 +5,10 @@ config({ path: resolve(__dirname, "../../.env") });
 import { closeSync, openSync, utimesSync } from "fs";
 import { Bot } from "grammy";
 import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
-import { TELEGRAM_ALLOWED_UPDATES, publishBotCommands } from "@malakapro/bot-core/dist/telegram-config";
+import {
+  TELEGRAM_ALLOWED_UPDATES,
+  publishBotCommands,
+} from "@malakapro/bot-core/dist/telegram-config";
 
 /**
  * Heartbeat — jarayon PID-namespace tufayli jaildan `ps` bilan ko'rinmaydi.
@@ -27,17 +30,14 @@ function beat(): void {
 
 // Jim o'lishning oldini olamiz: sabab HAR DOIM logga tushsin.
 process.on("unhandledRejection", (e) => {
-  // eslint-disable-next-line no-console
   console.error("[malakapro-bot] unhandledRejection", e);
 });
 process.on("uncaughtException", (e) => {
-  // eslint-disable-next-line no-console
   console.error("[malakapro-bot] uncaughtException", e);
 });
 
 const token = process.env.BOT_TOKEN;
 if (!token) {
-  // eslint-disable-next-line no-console
   console.error("[malakapro-bot] BOT_TOKEN yo'q");
   process.exit(1);
 }
@@ -49,7 +49,6 @@ const bot = new Bot(token);
 registerHandlers(bot, { webAppUrl, adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS) });
 
 bot.catch((err) => {
-  // eslint-disable-next-line no-console
   console.error("[malakapro-bot] error", err.error);
 });
 
@@ -67,9 +66,10 @@ async function startWithRetry(): Promise<void> {
     try {
       await bot.start({
         // Same list as the webhook (single constant in bot-core).
-        allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] as unknown as NonNullable<Parameters<typeof bot.start>[0]>["allowed_updates"],
+        allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] as unknown as NonNullable<
+          Parameters<typeof bot.start>[0]
+        >["allowed_updates"],
         onStart: () => {
-          // eslint-disable-next-line no-console
           console.log("[malakapro-bot] polling ishga tushdi");
         },
       });
@@ -78,8 +78,10 @@ async function startWithRetry(): Promise<void> {
       const code = (e as { error_code?: number }).error_code;
       const fatal = code != null && code !== 409;
       if (fatal || i === MAX_TRIES) throw e;
-      // eslint-disable-next-line no-console
-      console.warn(`[malakapro-bot] ${code ?? "tarmoq"} — 5s dan keyin qayta urinish (${i}/${MAX_TRIES})`);
+
+      console.warn(
+        `[malakapro-bot] ${code ?? "tarmoq"} — 5s dan keyin qayta urinish (${i}/${MAX_TRIES})`,
+      );
       await sleep(5000);
     }
   }
@@ -101,7 +103,6 @@ async function main(): Promise<void> {
   if (mode === "polling") {
     await startWithRetry();
   } else {
-    // eslint-disable-next-line no-console
     console.log("[malakapro-bot] webhook rejimi — update'lar api orqali qabul qilinadi");
   }
 }
@@ -110,7 +111,6 @@ async function main(): Promise<void> {
 export { bot };
 
 void main().catch((e) => {
-  // eslint-disable-next-line no-console
   console.error("[malakapro-bot] ishga tushmadi", e);
   process.exit(1);
 });

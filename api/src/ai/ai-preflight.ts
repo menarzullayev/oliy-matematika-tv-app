@@ -29,9 +29,19 @@ export interface PreflightRequest {
 
 export type PreflightResult =
   | { done: true; reply: string } // reply "" = stay silent
-  | { done: false; intent: Intent; source: "model" | "heuristic"; lang: ReplyLang; costUsd: number }; // [workstream E] costUsd: router cost of a task message
+  | {
+      done: false;
+      intent: Intent;
+      source: "model" | "heuristic";
+      lang: ReplyLang;
+      costUsd: number;
+    }; // [workstream E] costUsd: router cost of a task message
 
-export async function runPreflight(deps: PreflightDeps, user: PreflightUser, req: PreflightRequest): Promise<PreflightResult> {
+export async function runPreflight(
+  deps: PreflightDeps,
+  user: PreflightUser,
+  req: PreflightRequest,
+): Promise<PreflightResult> {
   const now = deps.now ?? Date.now();
   const { prisma } = deps;
 
@@ -41,25 +51,50 @@ export async function runPreflight(deps: PreflightDeps, user: PreflightUser, req
     const detected = detectReplyLang(req.caption);
     if (detected) {
       lang = detected;
-      await prisma.user.update({ where: { id: user.id }, data: { replyLang: detected } }).catch(() => {});
+      await prisma.user
+        .update({ where: { id: user.id }, data: { replyLang: detected } })
+        .catch(() => {});
     }
   }
 
   // 2) abuse guard: no model call, no quota, no job when blocked
-  const activeJobs = await prisma.aiJob.count({ where: { userId: user.id, status: { in: ["queued", "running"] } } });
-  const verdict = deps.guard.check(user.id, { now, activeJobs, imageBytes: req.kind === "photo" ? req.fileSize : undefined });
+  const activeJobs = await prisma.aiJob.count({
+    where: { userId: user.id, status: { in: ["queued", "running"] } },
+  });
+  const verdict = deps.guard.check(user.id, {
+    now,
+    activeJobs,
+    imageBytes: req.kind === "photo" ? req.fileSize : undefined,
+  });
   if (!verdict.allow) {
     logger.info("ai_guard_blocked", { reason: verdict.reason, notify: verdict.notify });
-    return { done: true, reply: verdict.notify ? guardReply(verdict.reason, lang, { retryAfterSec: verdict.retryAfterSec }) : "" };
+    return {
+      done: true,
+      reply: verdict.notify
+        ? guardReply(verdict.reason, lang, { retryAfterSec: verdict.retryAfterSec })
+        : "",
+    };
   }
 
   // 3) intent routing (photos are always problems; text goes through the router)
   const route = await routeMessage(
     { text: req.caption, hasImage: req.kind === "photo" },
     deps.modelAllowed ? deps.classifier : null,
-    { onError: (e) => logger.warn("ai_router_failed", { message: String((e as Error)?.message ?? e).slice(0, 120) }) },
+    {
+      onError: (e) =>
+        logger.warn("ai_router_failed", {
+          message: String((e as Error)?.message ?? e).slice(0, 120),
+        }),
+    },
   );
-  if (isTaskIntent(route.intent)) return { done: false, intent: route.intent, source: route.source, lang, costUsd: route.costUsd };
+  if (isTaskIntent(route.intent))
+    return {
+      done: false,
+      intent: route.intent,
+      source: route.source,
+      lang,
+      costUsd: route.costUsd,
+    };
 
   // non-task: friendly reply, NO quota. Recorded as a "failed" router row (not counted in the daily quota,
   // but its model cost lands in the monthly budget).
@@ -76,5 +111,8 @@ export async function runPreflight(deps: PreflightDeps, user: PreflightUser, req
       },
     })
     .catch(() => {});
-  return { done: true, reply: nonTaskReply(route.intent as "chat" | "unclear" | "off_topic", lang, route.chatKind) };
+  return {
+    done: true,
+    reply: nonTaskReply(route.intent as "chat" | "unclear" | "off_topic", lang, route.chatKind),
+  };
 }

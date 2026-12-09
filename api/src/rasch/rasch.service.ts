@@ -25,7 +25,13 @@ export class RaschService {
   async forAttempt(userId: string, attemptId: string): Promise<RaschAttemptResult> {
     const attempt = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
-      select: { id: true, userId: true, status: true, kind: true, answers: { select: { questionId: true, isCorrect: true } } },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        kind: true,
+        answers: { select: { questionId: true, isCorrect: true } },
+      },
     });
     // egalik: boshqa foydalanuvchining urinishi — 403 (mavjudligi ham oshkor qilinmaydi)
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
@@ -47,7 +53,8 @@ export class RaschService {
         }),
       ]);
       const cmap = new Map(corrects.map((c) => [c.questionId, c._count._all]));
-      for (const t of totals) stats[t.questionId] = { correct: cmap.get(t.questionId) ?? 0, total: t._count._all };
+      for (const t of totals)
+        stats[t.questionId] = { correct: cmap.get(t.questionId) ?? 0, total: t._count._all };
     }
 
     const items = calibrateItems(stats, MIN_N);

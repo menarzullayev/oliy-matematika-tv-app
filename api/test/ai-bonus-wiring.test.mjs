@@ -1,5 +1,5 @@
 /** [merge] Referral bonus attempts feed the quota through AiSolveService's constructor wiring (real SQLite). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import { ensureAiSchema } from "./_ai-schema.mjs";
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 let dir, prisma, queue, uid;
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aibonus-"));
   const db = join(dir, "t.db");
@@ -26,15 +26,29 @@ before(async () => {
   prisma = new PrismaClient(prismaOptions("file:" + db.split("\\").join("/")));
   queue = new AiQueueService(prisma);
   new AiSolveService(prisma, queue); // constructor wires queue.bonus
-  await prisma.aiConfig.upsert({ where: { id: "singleton" }, create: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 }, update: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 } });
+  await prisma.aiConfig.upsert({
+    where: { id: "singleton" },
+    create: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 },
+    update: { enabled: true, dailyFreeLimit: 1, monthlyBudgetUsd: 50 },
+  });
   uid = (await prisma.user.create({ data: { telegramId: "930001", fullName: "B" } })).id;
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-const grant = (n, expiresAt) => prisma.aiBonusAttempt.create({ data: { userId: uid, source: "referral_referrer", referralId: "r-" + Math.random(), amount: n, remaining: n, expiresAt } });
+const grant = (n, expiresAt) =>
+  prisma.aiBonusAttempt.create({
+    data: {
+      userId: uid,
+      source: "referral_referrer",
+      referralId: "r-" + Math.random(),
+      amount: n,
+      remaining: n,
+      expiresAt,
+    },
+  });
 
 test("bonus kunlik limit tugagach sarflanadi; bonus tugagach daily_limit", { skip }, async () => {
   const future = new Date(Date.now() + 86400_000);

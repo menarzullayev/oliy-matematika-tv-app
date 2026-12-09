@@ -1,5 +1,5 @@
 // Run with: node --experimental-strip-types --test test/*.test.ts  (see package.json "test")
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   MAX_KEY_LEN,
@@ -33,7 +33,8 @@ function fakeCloud(opts: { failWith?: string; neverCallback?: boolean; throwSync
   const calls: string[] = [];
   const guard = (key: string, value?: string) => {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(key)) throw new Error("WebAppCloudStorageParamInvalid");
-    if (value !== undefined && value.length > 4096) throw new Error("WebAppCloudStorageParamInvalid");
+    if (value !== undefined && value.length > 4096)
+      throw new Error("WebAppCloudStorageParamInvalid");
   };
   const api = {
     setItem(key: string, value: string, cb?: (e: unknown, r?: boolean) => void) {
@@ -71,7 +72,9 @@ function fakeCloud(opts: { failWith?: string; neverCallback?: boolean; throwSync
   return { api, store, calls };
 }
 
-function fakeLocal(opts: { throwOnSet?: boolean } = {}): StorageLike & { map: Map<string, string> } {
+function fakeLocal(
+  opts: { throwOnSet?: boolean } = {},
+): StorageLike & { map: Map<string, string> } {
   const map = new Map<string, string>();
   return {
     map,
@@ -91,7 +94,14 @@ function fakeLocal(opts: { throwOnSet?: boolean } = {}): StorageLike & { map: Ma
 const AID = "11111111-2222-3333-4444-555555555555";
 const NOW = 1_800_000_000_000;
 const ctx = { attemptId: AID, total: 30, now: NOW };
-const state = (over: Partial<AttemptState> = {}): AttemptState => ({ v: 1, aid: AID, i: 4, fl: [2, 7], t: NOW - 1000, ...over });
+const state = (over: Partial<AttemptState> = {}): AttemptState => ({
+  v: 1,
+  aid: AID,
+  i: 4,
+  fl: [2, 7],
+  t: NOW - 1000,
+  ...over,
+});
 
 // ───────── key schema / limits ─────────
 
@@ -142,9 +152,15 @@ test("cloud backend: invalid key/oversized value never reach Telegram", async ()
 });
 
 test("cloud backend: callback error, sync throw and missing callback all settle safely", async () => {
-  assert.equal(await cloudBackend(fakeCloud({ failWith: "UNSUPPORTED" }).api, 200).set("mp1_a", "1"), false);
+  assert.equal(
+    await cloudBackend(fakeCloud({ failWith: "UNSUPPORTED" }).api, 200).set("mp1_a", "1"),
+    false,
+  );
   assert.equal(await cloudBackend(fakeCloud({ failWith: "X" }).api, 200).get("mp1_a"), null);
-  assert.equal(await cloudBackend(fakeCloud({ throwSync: true }).api, 200).set("mp1_a", "1"), false);
+  assert.equal(
+    await cloudBackend(fakeCloud({ throwSync: true }).api, 200).set("mp1_a", "1"),
+    false,
+  );
   assert.equal(await cloudBackend(fakeCloud({ throwSync: true }).api, 200).get("mp1_a"), null);
   const t0 = Date.now();
   assert.equal(await cloudBackend(fakeCloud({ neverCallback: true }).api, 60).get("mp1_a"), null);
@@ -172,10 +188,18 @@ test("fallback: CloudStorage unavailable -> localStorage only", async () => {
 
 test("fallback: cloud failing still stores locally; both stores failing returns false", async () => {
   const ls = fakeLocal();
-  const kv = createKv({ getCloud: () => fakeCloud({ failWith: "E" }).api, getLocal: () => ls, timeoutMs: 100 });
+  const kv = createKv({
+    getCloud: () => fakeCloud({ failWith: "E" }).api,
+    getLocal: () => ls,
+    timeoutMs: 100,
+  });
   assert.equal(await kv.set("mp1_a", "1"), true);
   assert.equal(ls.map.get("mp1_a"), "1");
-  const kv2 = createKv({ getCloud: () => fakeCloud({ failWith: "E" }).api, getLocal: () => fakeLocal({ throwOnSet: true }), timeoutMs: 100 });
+  const kv2 = createKv({
+    getCloud: () => fakeCloud({ failWith: "E" }).api,
+    getLocal: () => fakeLocal({ throwOnSet: true }),
+    timeoutMs: 100,
+  });
   assert.equal(await kv2.set("mp1_a", "1"), false);
 });
 
@@ -209,7 +233,15 @@ test("facade: write-through writes both stores; invalid input writes nothing", a
 test("attempt state: encode/decode roundtrip keeps cursor, flags, draft, rem", () => {
   const s = state({ dr: { q: 4, o: "opt_1-A" }, rem: 321.7 });
   const out = decodeAttemptState(encodeAttemptState(s), ctx);
-  assert.deepEqual(out, { v: 1, aid: AID, i: 4, fl: [2, 7], dr: { q: 4, o: "opt_1-A" }, rem: 321, t: NOW - 1000 });
+  assert.deepEqual(out, {
+    v: 1,
+    aid: AID,
+    i: 4,
+    fl: [2, 7],
+    dr: { q: 4, o: "opt_1-A" },
+    rem: 321,
+    t: NOW - 1000,
+  });
 });
 
 test("attempt state contains no answers or correctness (server is the source of truth)", () => {
@@ -239,7 +271,10 @@ test("attempt state (negative): corrupt JSON, wrong version, wrong attempt, bad 
 });
 
 test("attempt state (negative): stale, from the future, cursor out of range", () => {
-  assert.equal(decodeAttemptState(JSON.stringify(state({ t: NOW - ATTEMPT_TTL_MS - 1 })), ctx), null);
+  assert.equal(
+    decodeAttemptState(JSON.stringify(state({ t: NOW - ATTEMPT_TTL_MS - 1 })), ctx),
+    null,
+  );
   assert.equal(decodeAttemptState(JSON.stringify(state({ t: NOW + 3_600_000 })), ctx), null);
   assert.equal(decodeAttemptState(JSON.stringify(state({ i: 30 })), ctx), null);
   assert.equal(decodeAttemptState(JSON.stringify(state({ i: -1 })), ctx), null);
@@ -288,7 +323,11 @@ test("persistence: newest copy wins between cloud and local", async () => {
 
 test("persistence: cloud down -> localStorage resume still works", async () => {
   const ls = fakeLocal();
-  const kv = createKv({ getCloud: () => fakeCloud({ failWith: "E" }).api, getLocal: () => ls, timeoutMs: 100 });
+  const kv = createKv({
+    getCloud: () => fakeCloud({ failWith: "E" }).api,
+    getLocal: () => ls,
+    timeoutMs: 100,
+  });
   assert.equal(await saveAttemptState(kv, state({ i: 6 })), true);
   assert.equal((await loadAttemptState(kv, ctx))?.i, 6);
 });
@@ -319,7 +358,7 @@ test("prune removes other attempts' states but keeps current one and unrelated k
   await kv.set("mp1_att_old2", "{}");
   await kv.set(PREFS_KEY, "{}");
   await saveAttemptState(kv, state());
-  await ls.setItem("access_token", "not-ours");
+  ls.setItem("access_token", "not-ours"); // synchronous fake
   const removed = await pruneStaleAttemptStates(kv, AID);
   assert.ok(removed >= 2);
   assert.ok(c.store.has(attemptKey(AID)!));
@@ -333,7 +372,10 @@ test("prune removes other attempts' states but keeps current one and unrelated k
 test("prefs: roundtrip and sanitising", () => {
   const raw = encodePrefs({ v: 1, t: NOW, lang: "ru", theme: "dark", haptics: false });
   assert.deepEqual(decodePrefs(raw), { v: 1, t: NOW, lang: "ru", theme: "dark", haptics: false });
-  assert.deepEqual(decodePrefs(JSON.stringify({ v: 1, t: NOW, lang: "<b>", theme: "pink", haptics: "yes" })), { v: 1, t: NOW });
+  assert.deepEqual(
+    decodePrefs(JSON.stringify({ v: 1, t: NOW, lang: "<b>", theme: "pink", haptics: "yes" })),
+    { v: 1, t: NOW },
+  );
 });
 
 test("prefs (negative): corrupt / wrong version / missing timestamp", () => {

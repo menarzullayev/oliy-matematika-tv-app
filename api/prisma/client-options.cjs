@@ -11,7 +11,9 @@ function sqliteUrl(url = process.env.DATABASE_URL) {
   if (!url) throw new Error("DATABASE_URL o'rnatilmagan");
   if (!url.startsWith("file:")) {
     // never echo the value: a server URL contains a password
-    throw new Error("DATABASE_URL: faqat SQLite (file:) qo'llanadi; PostgreSQL uchun @prisma/adapter-pg ulash kerak");
+    throw new Error(
+      "DATABASE_URL: faqat SQLite (file:) qo'llanadi; PostgreSQL uchun @prisma/adapter-pg ulash kerak",
+    );
   }
   const path = url.slice("file:".length).split("?")[0];
   if (!path) throw new Error("DATABASE_URL: fayl yo'li bo'sh");
@@ -20,7 +22,9 @@ function sqliteUrl(url = process.env.DATABASE_URL) {
 
 /** Options for `new PrismaClient(...)`. */
 function prismaOptions(url) {
-  return { adapter: new PrismaBetterSqlite3({ url: sqliteUrl(url) }, { timestampFormat: "unixepoch-ms" }) };
+  return {
+    adapter: new PrismaBetterSqlite3({ url: sqliteUrl(url) }, { timestampFormat: "unixepoch-ms" }),
+  };
 }
 
 module.exports = { sqliteUrl, prismaOptions };

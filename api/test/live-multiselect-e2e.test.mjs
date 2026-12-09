@@ -4,7 +4,7 @@
  * yuborilganda har doim qayd etiladi, to'liq mos = ball, qisman/ortiqcha = 0, takroriy javob
  * qayta ballanmaydi, bitta variant bilan multi savolni "yutib" bo'lmaydi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -46,7 +46,17 @@ test("Live multi_select: atomik to'plam, to'liq mos = ball, qisman = 0, idempote
       const test = await prisma.test.findFirst({ where: { isDeleted: false } });
       const q = await prisma.question.create({ data: { testId: test.id, type } });
       const opts = [];
-      for (let i = 0; i < nOpts; i++) opts.push(await prisma.option.create({ data: { ...(tag ? { id: `${tag}-${'abcdefghij'[i]}` } : {}), questionId: q.id, isCorrect: correctIdx.includes(i), order: i } }));
+      for (let i = 0; i < nOpts; i++)
+        opts.push(
+          await prisma.option.create({
+            data: {
+              ...(tag ? { id: `${tag}-${"abcdefghij"[i]}` } : {}),
+              questionId: q.id,
+              isCorrect: correctIdx.includes(i),
+              order: i,
+            },
+          }),
+        );
       return { q, opts };
     };
     const M1 = await mk("multi_select", 4, [0, 2]);
@@ -54,7 +64,9 @@ test("Live multi_select: atomik to'plam, to'liq mos = ball, qisman = 0, idempote
     const M3 = await mk("multi_select", 4, [0, 1]);
     const S1 = await mk("single_choice", 3, [1]);
     const ids = [M1, M2, M3, S1].map((x) => x.q.id);
-    const lt = await prisma.liveTest.create({ data: { questionIds: JSON.stringify(ids), basePoints: 100, tier: "free", isActive: true } });
+    const lt = await prisma.liveTest.create({
+      data: { questionIds: JSON.stringify(ids), basePoints: 100, tier: "free", isActive: true },
+    });
 
     const u = await login(BASE, { id: 999000600, first_name: "L", language_code: "uz" });
     c1 = connect(io, BASE, u.access);
@@ -68,7 +80,13 @@ test("Live multi_select: atomik to'plam, to'liq mos = ball, qisman = 0, idempote
       return (async () => {
         const t0 = Date.now();
         while (Date.now() - t0 < 4000) {
-          const e = c1.events.slice(before).find((x) => (x.name === "answer_result" && x.payload.questionId === q.q.id) || x.name === "live_error");
+          const e = c1.events
+            .slice(before)
+            .find(
+              (x) =>
+                (x.name === "answer_result" && x.payload.questionId === q.q.id) ||
+                x.name === "live_error",
+            );
           if (e) return e;
           await sleep(25);
         }
@@ -112,7 +130,7 @@ test("Live multi_select: atomik to'plam, to'liq mos = ball, qisman = 0, idempote
     // (gateway FIX-6 keshi eski natijani qaytaradi — haqiqat DB'da)
     const part = await prisma.liveParticipant.findFirst({ where: { sessionId: sid } });
     assert.equal(part.score, 200, "takroriy javob ballni o'zgartirdi");
-    assert.equal((await prisma.liveAnswer.count({ where: { sessionId: sid } })), 4);
+    assert.equal(await prisma.liveAnswer.count({ where: { sessionId: sid } }), 4);
   } finally {
     c1?.s.disconnect();
     await api.stop();

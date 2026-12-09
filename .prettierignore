@@ -1,0 +1,11 @@
+coverage
+*.md
+pnpm-lock.yaml
+dist
+node_modules
+graphify-out
+.design-sync
+claude-design
+content
+api/prisma/migrations
+.pnpm-store

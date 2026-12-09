@@ -26,7 +26,13 @@ import {
   getPath,
   getReadiness,
 } from "../api";
-import { getTelegram, haptic, checkHomeScreenStatus, addToHomeScreen, shareViaTelegram } from "../telegram";
+import {
+  getTelegram,
+  haptic,
+  checkHomeScreenStatus,
+  addToHomeScreen,
+  shareViaTelegram,
+} from "../telegram";
 import { UserAvatar } from "../UserAvatar";
 import { fmtCountdown } from "./LiveList";
 import type {
@@ -71,13 +77,22 @@ function initialsOf(name?: string): string {
 }
 
 /** Skeleton (shimmer) blok — faqat real so'rov davomida ko'rsatiladi (soxta data emas). */
-function Shimmer({ height, radius = 16, style }: { height: number; radius?: number; style?: CSSProperties }) {
+function Shimmer({
+  height,
+  radius = 16,
+  style,
+}: {
+  height: number;
+  radius?: number;
+  style?: CSSProperties;
+}) {
   return (
     <div
       style={{
         height,
         borderRadius: radius,
-        background: "linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 37%, var(--surface-2) 63%)",
+        background:
+          "linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 37%, var(--surface-2) 63%)",
         backgroundSize: "400% 100%",
         animation: "mpShimmer 1.4s ease infinite",
         ...style,
@@ -147,23 +162,24 @@ export function Home(props: HomeProps) {
     let alive = true;
     void (async () => {
       try {
-        const [st, wk, all, dc, atts, ref, exam, wt, rd, ps, an, qs, fz, cl, pth] = await Promise.all([
-          getUserStats(),
-          getLeaderboard("week"),
-          getLeaderboard("all"),
-          getDailyChallenge(),
-          getMyAttempts(),
-          getReferral(),
-          getExamDate(),
-          getWeakTopics(lang),
-          getReadiness(),
-          getPracticeSummary().catch(() => null), // [TF-4]
-          getAnnouncements(lang).catch(() => []), // [№21]
-          getQuests().catch(() => null), // [№15]
-          getFreezeStatus().catch(() => null), // [№20]
-          getActivityCalendar().catch(() => null), // [№23]
-          getPath(lang).catch(() => null), // [№17]
-        ]);
+        const [st, wk, all, dc, atts, ref, exam, wt, rd, ps, an, qs, fz, cl, pth] =
+          await Promise.all([
+            getUserStats(),
+            getLeaderboard("week"),
+            getLeaderboard("all"),
+            getDailyChallenge(),
+            getMyAttempts(),
+            getReferral(),
+            getExamDate(),
+            getWeakTopics(lang),
+            getReadiness(),
+            getPracticeSummary().catch(() => null), // [TF-4]
+            getAnnouncements(lang).catch(() => []), // [№21]
+            getQuests().catch(() => null), // [№15]
+            getFreezeStatus().catch(() => null), // [№20]
+            getActivityCalendar().catch(() => null), // [№23]
+            getPath(lang).catch(() => null), // [№17]
+          ]);
         if (!alive) return;
         setStats(st);
         setWeekly(wk.leaderboard);
@@ -172,7 +188,8 @@ export function Home(props: HomeProps) {
         // [Y1] Mashq (practice/mistakes/review) urinishi "oxirgi test natijasi" EMAS —
         // aks holda Home eng ko'rinadigan joyda mashqni baholangan natija deb ko'rsatardi.
         setLastAttempt(
-          atts.find((a) => a.status === "completed" && a.finishedAt && !isPracticeKind(a.kind)) ?? null,
+          atts.find((a) => a.status === "completed" && a.finishedAt && !isPracticeKind(a.kind)) ??
+            null,
         );
         setRefCount(ref.count);
         setRefLink(ref.link);
@@ -197,7 +214,6 @@ export function Home(props: HomeProps) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, refreshTick]);
 
   // ── №13: o'tgan live'дагi REAL o'rin (faqat qatnashgan bo'lsa) ──
@@ -273,7 +289,9 @@ export function Home(props: HomeProps) {
 
   // ── №13: live banner uchun jonli countdown (faqat kelgusi live bo'lsa tick) ──
   const upcomingLive = liveTests[0];
-  const upcomingStart = upcomingLive?.scheduledTime ? new Date(upcomingLive.scheduledTime).getTime() : null;
+  const upcomingStart = upcomingLive?.scheduledTime
+    ? new Date(upcomingLive.scheduledTime).getTime()
+    : null;
   const [nowTs, setNowTs] = useState(() => Date.now());
   useEffect(() => {
     if (!upcomingStart || upcomingStart <= Date.now()) return;
@@ -298,11 +316,36 @@ export function Home(props: HomeProps) {
     stats === null
       ? []
       : [
-          { key: "test", label: t(lang, "h_cta_first_test"), done: stats.testsCompleted > 0, go: props.onGoTests },
-          { key: "sim", label: t(lang, "cl_sim"), done: stats.simulatorsCompleted > 0, go: props.onGoSim },
-          { key: "lesson", label: t(lang, "cl_lesson"), done: stats.lessonsCompleted > 0, go: props.onGoCourses },
-          { key: "cert", label: t(lang, "get_cert"), done: stats.certificates > 0, go: props.onGoTests },
-          { key: "ref", label: t(lang, "cl_ref"), done: (refCount ?? 0) > 0, go: props.onGoProfile },
+          {
+            key: "test",
+            label: t(lang, "h_cta_first_test"),
+            done: stats.testsCompleted > 0,
+            go: props.onGoTests,
+          },
+          {
+            key: "sim",
+            label: t(lang, "cl_sim"),
+            done: stats.simulatorsCompleted > 0,
+            go: props.onGoSim,
+          },
+          {
+            key: "lesson",
+            label: t(lang, "cl_lesson"),
+            done: stats.lessonsCompleted > 0,
+            go: props.onGoCourses,
+          },
+          {
+            key: "cert",
+            label: t(lang, "get_cert"),
+            done: stats.certificates > 0,
+            go: props.onGoTests,
+          },
+          {
+            key: "ref",
+            label: t(lang, "cl_ref"),
+            done: (refCount ?? 0) > 0,
+            go: props.onGoProfile,
+          },
         ];
   const clDone = clSteps.filter((s) => s.done).length;
   const showChecklist = !clDismissed && clSteps.length > 0 && clDone < clSteps.length;
@@ -335,7 +378,6 @@ export function Home(props: HomeProps) {
     } catch {
       /* localStorage yo'q */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats]);
 
   // ── №5: attestatsiya sanasi — foydalanuvchi O'ZI kiritadi (countdown yoki taklif) ──
@@ -370,16 +412,40 @@ export function Home(props: HomeProps) {
       : [
           ...tests
             .filter((x) => x.title.toLowerCase().includes(q))
-            .map((x) => ({ type: "test" as const, id: x.id, title: x.title, icon: "tests", color: "#2AABEE" })),
+            .map((x) => ({
+              type: "test" as const,
+              id: x.id,
+              title: x.title,
+              icon: "tests",
+              color: "#2AABEE",
+            })),
           ...courses
             .filter((x) => x.title.toLowerCase().includes(q))
-            .map((x) => ({ type: "course" as const, id: x.id, title: x.title, icon: "courses", color: "#22c55e" })),
+            .map((x) => ({
+              type: "course" as const,
+              id: x.id,
+              title: x.title,
+              icon: "courses",
+              color: "#22c55e",
+            })),
           ...materials
             .filter((x) => x.name.toLowerCase().includes(q))
-            .map((x) => ({ type: "material" as const, id: x.id, title: x.name, icon: "materials", color: "#14b8a6" })),
+            .map((x) => ({
+              type: "material" as const,
+              id: x.id,
+              title: x.name,
+              icon: "materials",
+              color: "#14b8a6",
+            })),
           ...simulators
             .filter((x) => x.name.toLowerCase().includes(q))
-            .map((x) => ({ type: "sim" as const, id: x.id, title: x.name, icon: "sim", color: "#8b5cf6" })),
+            .map((x) => ({
+              type: "sim" as const,
+              id: x.id,
+              title: x.name,
+              icon: "sim",
+              color: "#8b5cf6",
+            })),
         ].slice(0, 8);
   function openSearchResult(r: (typeof searchResults)[number]) {
     haptic("light");
@@ -419,7 +485,8 @@ export function Home(props: HomeProps) {
   // backend 403 qaytarar, tugma "ishlamayotgandek" ko'rinardi. Endi FAQAT
   // haqiqatan kira oladigan (bepul/demo yoki premium huquqi bor) testni
   // taklif qilamiz — backend'ning xuddi shu paywall mantig'i bilan mos.
-  const canAccessPremium = user?.isPremium === true || user?.role === "admin" || user?.role === "superadmin";
+  const canAccessPremium =
+    user?.isPremium === true || user?.role === "admin" || user?.role === "superadmin";
   const firstTest = tests.find((tst) => canAccessPremium || tst.tier === "free" || tst.isDemo);
   const dailyDone = daily?.done === true;
   const heroIsTest = !dailyDone && !!firstTest;
@@ -469,7 +536,12 @@ export function Home(props: HomeProps) {
     { key: "live", label: t(lang, "m_live"), color: "#ef4444", onOpen: props.onGoLive },
     { key: "duel", label: t(lang, "m_duel"), color: "#6366f1", onOpen: props.onGoDuel },
     { key: "courses", label: t(lang, "m_courses"), color: "#22c55e", onOpen: props.onGoCourses },
-    { key: "materials", label: t(lang, "m_materials"), color: "#14b8a6", onOpen: props.onGoMaterials },
+    {
+      key: "materials",
+      label: t(lang, "m_materials"),
+      color: "#14b8a6",
+      onOpen: props.onGoMaterials,
+    },
     { key: "reyting", label: t(lang, "m_reyting"), color: "#f59e0b", onOpen: props.onGoReyting },
     { key: "premium", label: t(lang, "m_premium"), color: "#f59e0b", onOpen: props.onGoPremium },
   ];
@@ -519,7 +591,15 @@ export function Home(props: HomeProps) {
     >
       {/* ── №12: pull-to-refresh indikatori ── */}
       {(pull > 0 || refreshing) && (
-        <div style={{ height: refreshing ? 40 : pull, display: "grid", placeItems: "center", overflow: "hidden", transition: refreshing ? "height .2s ease" : undefined }}>
+        <div
+          style={{
+            height: refreshing ? 40 : pull,
+            display: "grid",
+            placeItems: "center",
+            overflow: "hidden",
+            transition: refreshing ? "height .2s ease" : undefined,
+          }}
+        >
           <div
             style={{
               width: 22,
@@ -535,7 +615,15 @@ export function Home(props: HomeProps) {
         </div>
       )}
       {/* ── profile hero ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 14px", animation: "mpRise .4s ease both" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          margin: "4px 0 14px",
+          animation: "mpRise .4s ease both",
+        }}
+      >
         <div
           style={{
             width: 58,
@@ -564,7 +652,16 @@ export function Home(props: HomeProps) {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{t(lang, greetKey)}</div>
-          <div style={{ fontSize: 18, fontWeight: 750, lineHeight: 1.15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div
+            style={{
+              fontSize: 18,
+              fontWeight: 750,
+              lineHeight: 1.15,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
             {name}
           </div>
           <div style={{ fontSize: 11.5, color: "var(--muted)" }}>{role}</div>
@@ -581,7 +678,9 @@ export function Home(props: HomeProps) {
             flexDirection: "column",
             alignItems: "center",
             gap: 1,
-            background: streakAtRisk ? "linear-gradient(135deg,#fee2e2,#fecaca)" : "linear-gradient(135deg,#fff4e0,#ffe6c2)",
+            background: streakAtRisk
+              ? "linear-gradient(135deg,#fee2e2,#fecaca)"
+              : "linear-gradient(135deg,#fff4e0,#ffe6c2)",
             border: streakAtRisk ? "1px solid #fca5a5" : "1px solid #ffd699",
             borderRadius: 14,
             padding: "7px 11px",
@@ -589,13 +688,46 @@ export function Home(props: HomeProps) {
             animation: streakAtRisk ? "mpPulse 1.6s infinite" : undefined,
           }}
         >
-          <div style={{ animation: "mpFlame 1.6s ease-in-out infinite", height: 20, display: "grid", placeItems: "center" }}>
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke={streakAtRisk ? "#b91c1c" : "#b45309"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <div
+            style={{
+              animation: "mpFlame 1.6s ease-in-out infinite",
+              height: 20,
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke={streakAtRisk ? "#b91c1c" : "#b45309"}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-1.6.6-3 1.6-4 .3 1.2 1 2 2 2.3C10.4 8 10.8 5.6 12 3z" />
             </svg>
           </div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: streakAtRisk ? "#b91c1c" : "#b45309", lineHeight: 1 }}>{streak}</div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: streakAtRisk ? "#b91c1c" : "#b45309", textTransform: "uppercase", letterSpacing: ".3px" }}>
+          <div
+            style={{
+              fontSize: 15,
+              fontWeight: 800,
+              color: streakAtRisk ? "#b91c1c" : "#b45309",
+              lineHeight: 1,
+            }}
+          >
+            {streak}
+          </div>
+          <div
+            style={{
+              fontSize: 9,
+              fontWeight: 700,
+              color: streakAtRisk ? "#b91c1c" : "#b45309",
+              textTransform: "uppercase",
+              letterSpacing: ".3px",
+            }}
+          >
             {t(lang, "h_days")}
           </div>
         </button>
@@ -623,7 +755,14 @@ export function Home(props: HomeProps) {
           <button
             onClick={() => setMilestone(null)}
             aria-label="Yopish"
-            style={{ border: "none", background: "none", color: "rgba(255,255,255,.85)", fontSize: 15, cursor: "pointer", padding: 2 }}
+            style={{
+              border: "none",
+              background: "none",
+              color: "rgba(255,255,255,.85)",
+              fontSize: 15,
+              cursor: "pointer",
+              padding: 2,
+            }}
           >
             ✕
           </button>
@@ -675,7 +814,17 @@ export function Home(props: HomeProps) {
                 boxShadow: "var(--shadow)",
               }}
             >
-              <div style={{ width: 38, height: 38, flex: "none", borderRadius: 12, background: "color-mix(in srgb, var(--duel) 14%, transparent)", display: "grid", placeItems: "center" }}>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  flex: "none",
+                  borderRadius: 12,
+                  background: "color-mix(in srgb, var(--duel) 14%, transparent)",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
                 <Icon name="clock" color="var(--duel)" size={20} />
               </div>
               <div style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>
@@ -686,7 +835,14 @@ export function Home(props: HomeProps) {
                   setExamInput(examDate.slice(0, 10));
                   setExamEditing(true);
                 }}
-                style={{ border: "none", background: "none", color: "var(--brand)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                style={{
+                  border: "none",
+                  background: "none",
+                  color: "var(--brand)",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
               >
                 {t(lang, "ex_change")}
               </button>
@@ -704,7 +860,9 @@ export function Home(props: HomeProps) {
               }}
             >
               <Icon name="clock" color="var(--muted)" size={18} />
-              <span style={{ flex: 1, fontSize: 12.5, color: "var(--muted)", fontWeight: 650 }}>{t(lang, "ex_set_title")}</span>
+              <span style={{ flex: 1, fontSize: 12.5, color: "var(--muted)", fontWeight: 650 }}>
+                {t(lang, "ex_set_title")}
+              </span>
               <input
                 type="date"
                 value={examInput}
@@ -742,24 +900,36 @@ export function Home(props: HomeProps) {
 
       {/* ── stat strip (№11: yuklanish davomida skeleton) ── */}
       {loading ? (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}
+        >
           <Shimmer height={56} radius={14} />
           <Shimmer height={56} radius={14} />
           <Shimmer height={56} radius={14} />
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}
+        >
           <div style={statCell}>
-            <div style={{ fontSize: 19, fontWeight: 800, color: "var(--brand)" }}>{pointsLabel}</div>
-            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>{t(lang, "h_points")}</div>
+            <div style={{ fontSize: 19, fontWeight: 800, color: "var(--brand)" }}>
+              {pointsLabel}
+            </div>
+            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>
+              {t(lang, "h_points")}
+            </div>
           </div>
           <div style={statCell}>
             <div style={{ fontSize: 19, fontWeight: 800, color: "var(--gold)" }}>{rankLabel}</div>
-            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>{t(lang, "h_rank")}</div>
+            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>
+              {t(lang, "h_rank")}
+            </div>
           </div>
           <div style={statCell}>
             <div style={{ fontSize: 19, fontWeight: 800, color: "var(--sim)" }}>{avgLabel}</div>
-            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>{t(lang, "h_avg")}</div>
+            <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 1 }}>
+              {t(lang, "h_avg")}
+            </div>
           </div>
         </div>
       )}
@@ -782,19 +952,35 @@ export function Home(props: HomeProps) {
                 <span style={{ fontSize: 13.5, fontWeight: 800 }}>{t(lang, "rd_title")}</span>
                 <span style={{ fontSize: 10, color: "var(--faint)" }}>{t(lang, "rd_formula")}</span>
               </div>
-              <div style={{ height: 7, borderRadius: 999, background: "var(--surface-2)", marginTop: 8, overflow: "hidden" }}>
+              <div
+                style={{
+                  height: 7,
+                  borderRadius: 999,
+                  background: "var(--surface-2)",
+                  marginTop: 8,
+                  overflow: "hidden",
+                }}
+              >
                 <div
                   style={{
                     height: "100%",
                     width: `${readiness.score}%`,
-                    background: readiness.score >= 70 ? "var(--green)" : readiness.score >= 40 ? "var(--gold)" : "var(--live)",
+                    background:
+                      readiness.score >= 70
+                        ? "var(--green)"
+                        : readiness.score >= 40
+                          ? "var(--gold)"
+                          : "var(--live)",
                     borderRadius: 999,
                     transition: "width .4s ease",
                   }}
                 />
               </div>
               <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 6 }}>
-                {t(lang, "rd_coverage", { covered: readiness.modulesCovered ?? 0, total: readiness.modulesTotal ?? 0 })}
+                {t(lang, "rd_coverage", {
+                  covered: readiness.modulesCovered ?? 0,
+                  total: readiness.modulesTotal ?? 0,
+                })}
                 {" · "}
                 {t(lang, "avg_accuracy")}: {readiness.accuracy}%
               </div>
@@ -804,7 +990,12 @@ export function Home(props: HomeProps) {
                 flex: "none",
                 fontSize: 26,
                 fontWeight: 900,
-                color: readiness.score >= 70 ? "var(--green-d)" : readiness.score >= 40 ? "var(--gold)" : "var(--live)",
+                color:
+                  readiness.score >= 70
+                    ? "var(--green-d)"
+                    : readiness.score >= 40
+                      ? "var(--gold)"
+                      : "var(--live)",
               }}
             >
               {readiness.score}%
@@ -857,7 +1048,16 @@ export function Home(props: HomeProps) {
           }}
         >
           {t(lang, "h_cta_first_test")}
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </button>
@@ -867,54 +1067,69 @@ export function Home(props: HomeProps) {
       {loading ? (
         <Shimmer height={150} radius={20} />
       ) : (
-      <div style={{ borderRadius: 20, padding: 16, cursor: "pointer", ...hero.style }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
-          <span
+        <div style={{ borderRadius: 20, padding: 16, cursor: "pointer", ...hero.style }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: ".4px",
+                textTransform: "uppercase",
+                background: "rgba(255,255,255,.22)",
+                color: "#fff",
+                padding: "3px 9px",
+                borderRadius: 999,
+              }}
+            >
+              {hero.badge}
+            </span>
+          </div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#fff", lineHeight: 1.15 }}>
+            {hero.title}
+          </div>
+          {hero.sub && (
+            <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.85)", marginTop: 3 }}>
+              {hero.sub}
+            </div>
+          )}
+          <button
+            onClick={() => {
+              haptic("light");
+              hero.onCta();
+            }}
             style={{
-              fontSize: 11,
+              marginTop: 13,
+              width: "100%",
+              border: "none",
+              borderRadius: 13,
+              background: "#fff",
+              color: hero.accent,
               fontWeight: 800,
-              letterSpacing: ".4px",
-              textTransform: "uppercase",
-              background: "rgba(255,255,255,.22)",
-              color: "#fff",
-              padding: "3px 9px",
-              borderRadius: 999,
+              fontSize: 14.5,
+              padding: 12,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 7,
+              boxShadow: "0 6px 16px rgba(0,0,0,.14)",
             }}
           >
-            {hero.badge}
-          </span>
+            {hero.cta}
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
         </div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: "#fff", lineHeight: 1.15 }}>{hero.title}</div>
-        {hero.sub && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.85)", marginTop: 3 }}>{hero.sub}</div>}
-        <button
-          onClick={() => {
-            haptic("light");
-            hero.onCta();
-          }}
-          style={{
-            marginTop: 13,
-            width: "100%",
-            border: "none",
-            borderRadius: 13,
-            background: "#fff",
-            color: hero.accent,
-            fontWeight: 800,
-            fontSize: 14.5,
-            padding: 12,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 7,
-            boxShadow: "0 6px 16px rgba(0,0,0,.14)",
-          }}
-        >
-          {hero.cta}
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
-      </div>
       )}
 
       {/* ── №1: chala kursni davom ettirish (REAL backend progress) ── */}
@@ -939,21 +1154,65 @@ export function Home(props: HomeProps) {
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ width: 44, height: 44, flex: "none", borderRadius: 13, background: "color-mix(in srgb, var(--course) 14%, transparent)", display: "grid", placeItems: "center" }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              flex: "none",
+              borderRadius: 13,
+              background: "color-mix(in srgb, var(--course) 14%, transparent)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="courses" color="var(--course)" size={22} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 750, color: "var(--muted)", textTransform: "uppercase", letterSpacing: 0.3 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 750,
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                letterSpacing: 0.3,
+              }}
+            >
               {t(lang, "resume_lesson")}
             </div>
-            <div style={{ fontSize: 13.5, fontWeight: 750, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
+            <div
+              style={{
+                fontSize: 13.5,
+                fontWeight: 750,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                marginTop: 2,
+              }}
+            >
               {continueCourse.title}
             </div>
-            <div style={{ height: 5, borderRadius: 999, background: "var(--surface-2)", marginTop: 7, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${continueCourse.percentage}%`, background: "var(--course)", borderRadius: 999 }} />
+            <div
+              style={{
+                height: 5,
+                borderRadius: 999,
+                background: "var(--surface-2)",
+                marginTop: 7,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  height: "100%",
+                  width: `${continueCourse.percentage}%`,
+                  background: "var(--course)",
+                  borderRadius: 999,
+                }}
+              />
             </div>
           </div>
-          <span style={{ flex: "none", fontSize: 14, fontWeight: 850, color: "var(--course)" }}>{continueCourse.percentage}%</span>
+          <span style={{ flex: "none", fontSize: 14, fontWeight: 850, color: "var(--course)" }}>
+            {continueCourse.percentage}%
+          </span>
         </button>
       )}
 
@@ -977,13 +1236,36 @@ export function Home(props: HomeProps) {
             <button
               onClick={dismissChecklist}
               aria-label="Yopish"
-              style={{ border: "none", background: "none", color: "var(--faint)", fontSize: 14, cursor: "pointer", padding: 2 }}
+              style={{
+                border: "none",
+                background: "none",
+                color: "var(--faint)",
+                fontSize: 14,
+                cursor: "pointer",
+                padding: 2,
+              }}
             >
               ✕
             </button>
           </div>
-          <div style={{ height: 5, borderRadius: 999, background: "var(--surface-2)", marginBottom: 10, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${(clDone / clSteps.length) * 100}%`, background: "var(--brand)", borderRadius: 999, transition: "width .3s ease" }} />
+          <div
+            style={{
+              height: 5,
+              borderRadius: 999,
+              background: "var(--surface-2)",
+              marginBottom: 10,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${(clDone / clSteps.length) * 100}%`,
+                background: "var(--brand)",
+                borderRadius: 999,
+                transition: "width .3s ease",
+              }}
+            />
           </div>
           {clSteps.map((s) => (
             <button
@@ -1018,7 +1300,16 @@ export function Home(props: HomeProps) {
                 }}
               >
                 {s.done && (
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 )}
@@ -1035,7 +1326,16 @@ export function Home(props: HomeProps) {
                 {s.label}
               </span>
               {!s.done && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--faint)"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               )}
@@ -1046,7 +1346,15 @@ export function Home(props: HomeProps) {
 
       {/* ── №8: global qidiruv v1 (mavjud ro'yxatlar bo'ylab sarlavha filtri) ── */}
       <div style={{ position: "relative", marginTop: 18 }}>
-        <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
+        <div
+          style={{
+            position: "absolute",
+            left: 12,
+            top: "50%",
+            transform: "translateY(-50%)",
+            pointerEvents: "none",
+          }}
+        >
           <Icon name="search" color="var(--faint)" size={17} />
         </div>
         <input
@@ -1068,9 +1376,27 @@ export function Home(props: HomeProps) {
         />
       </div>
       {q.length >= 2 && (
-        <div style={{ marginTop: 8, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", boxShadow: "var(--shadow)" }}>
+        <div
+          style={{
+            marginTop: 8,
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
+            borderRadius: 14,
+            overflow: "hidden",
+            boxShadow: "var(--shadow)",
+          }}
+        >
           {searchResults.length === 0 && (
-            <div style={{ textAlign: "center", padding: "14px 12px", color: "var(--faint)", fontSize: 12.5 }}>{t(lang, "no_results")}</div>
+            <div
+              style={{
+                textAlign: "center",
+                padding: "14px 12px",
+                color: "var(--faint)",
+                fontSize: 12.5,
+              }}
+            >
+              {t(lang, "no_results")}
+            </div>
           )}
           {searchResults.map((r) => (
             <button
@@ -1090,11 +1416,38 @@ export function Home(props: HomeProps) {
               }}
             >
               <Icon name={r.icon} color={r.color} size={17} />
-              <span style={{ flex: 1, fontSize: 13, fontWeight: 650, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span
+                style={{
+                  flex: 1,
+                  fontSize: 13,
+                  fontWeight: 650,
+                  color: "var(--text)",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 {r.title}
               </span>
-              <span style={{ flex: "none", fontSize: 10.5, fontWeight: 700, color: r.color, textTransform: "uppercase" }}>
-                {t(lang, r.type === "test" ? "m_tests" : r.type === "course" ? "m_courses" : r.type === "material" ? "m_materials" : "m_sim")}
+              <span
+                style={{
+                  flex: "none",
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  color: r.color,
+                  textTransform: "uppercase",
+                }}
+              >
+                {t(
+                  lang,
+                  r.type === "test"
+                    ? "m_tests"
+                    : r.type === "course"
+                      ? "m_courses"
+                      : r.type === "material"
+                        ? "m_materials"
+                        : "m_sim",
+                )}
               </span>
             </button>
           ))}
@@ -1102,7 +1455,14 @@ export function Home(props: HomeProps) {
       )}
 
       {/* ── quick access grid ── */}
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "20px 2px 11px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          margin: "20px 2px 11px",
+        }}
+      >
         <div style={{ fontSize: 15, fontWeight: 750 }}>{t(lang, "h_quick")}</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 9 }}>
@@ -1128,7 +1488,17 @@ export function Home(props: HomeProps) {
             }}
           >
             <Icon name={m.key} color={m.color} size={26} />
-            <span style={{ fontSize: 10.5, fontWeight: 600, color: "var(--text)", lineHeight: 1.05, textAlign: "center" }}>{m.label}</span>
+            <span
+              style={{
+                fontSize: 10.5,
+                fontWeight: 600,
+                color: "var(--text)",
+                lineHeight: 1.05,
+                textAlign: "center",
+              }}
+            >
+              {m.label}
+            </span>
           </button>
         ))}
       </div>
@@ -1156,22 +1526,58 @@ export function Home(props: HomeProps) {
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ width: 44, height: 44, flex: "none", borderRadius: 13, background: "color-mix(in srgb, var(--sim) 14%, transparent)", display: "grid", placeItems: "center" }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              flex: "none",
+              borderRadius: 13,
+              background: "color-mix(in srgb, var(--sim) 14%, transparent)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="natijalar" color="var(--sim)" size={22} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 750, color: "var(--muted)", textTransform: "uppercase", letterSpacing: 0.3 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 750,
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                letterSpacing: 0.3,
+              }}
+            >
               {t(lang, "h_last_result")}
             </div>
-            <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
+            <div
+              style={{
+                fontSize: 13.5,
+                fontWeight: 750,
+                color: "var(--text)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                marginTop: 2,
+              }}
+            >
               {lastAttempt.testTitle}
             </div>
           </div>
           <div style={{ flex: "none", textAlign: "right" }}>
-            <div style={{ fontSize: 18, fontWeight: 850, color: lastAttempt.percentage >= 60 ? "var(--green-d)" : "var(--live)" }}>
+            <div
+              style={{
+                fontSize: 18,
+                fontWeight: 850,
+                color: lastAttempt.percentage >= 60 ? "var(--green-d)" : "var(--live)",
+              }}
+            >
               {lastAttempt.percentage}%
             </div>
-            <div style={{ fontSize: 10.5, color: "var(--brand)", fontWeight: 700 }}>{t(lang, "review_answers")} →</div>
+            <div style={{ fontSize: 10.5, color: "var(--brand)", fontWeight: 700 }}>
+              {t(lang, "review_answers")} →
+            </div>
           </div>
         </button>
       )}
@@ -1201,15 +1607,45 @@ export function Home(props: HomeProps) {
               }}
               style={{ marginBottom: 9, cursor: "pointer" }}
             >
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ fontSize: 12.5, fontWeight: 650, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 650,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
                   {w.name}
                 </span>
-                <span style={{ flex: "none", fontSize: 12.5, fontWeight: 800, color: w.accuracy < 60 ? "var(--live)" : "var(--gold)" }}>
+                <span
+                  style={{
+                    flex: "none",
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    color: w.accuracy < 60 ? "var(--live)" : "var(--gold)",
+                  }}
+                >
                   {w.accuracy}% ›
                 </span>
               </div>
-              <div style={{ height: 5, borderRadius: 999, background: "var(--surface-2)", marginTop: 4, overflow: "hidden" }}>
+              <div
+                style={{
+                  height: 5,
+                  borderRadius: 999,
+                  background: "var(--surface-2)",
+                  marginTop: 4,
+                  overflow: "hidden",
+                }}
+              >
                 <div
                   style={{
                     height: "100%",
@@ -1263,17 +1699,27 @@ export function Home(props: HomeProps) {
               display: "flex",
               gap: 11,
               alignItems: "flex-start",
-              background: "linear-gradient(120deg, color-mix(in srgb, var(--brand) 14%, var(--surface)), var(--surface))",
+              background:
+                "linear-gradient(120deg, color-mix(in srgb, var(--brand) 14%, var(--surface)), var(--surface))",
               border: "1px solid color-mix(in srgb, var(--brand) 30%, var(--border))",
               borderRadius: 16,
               padding: "13px 14px",
               boxShadow: "var(--shadow)",
             }}
           >
-            <Icon name="bell" color="var(--brand)" size={20} style={{ flex: "none", marginTop: 2 }} />
+            <Icon
+              name="bell"
+              color="var(--brand)"
+              size={20}
+              style={{ flex: "none", marginTop: 2 }}
+            />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 800 }}>{ann.title}</div>
-              {ann.body && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, lineHeight: 1.5 }}>{ann.body}</div>}
+              {ann.body && (
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, lineHeight: 1.5 }}>
+                  {ann.body}
+                </div>
+              )}
             </div>
             <button
               onClick={() => {
@@ -1286,7 +1732,15 @@ export function Home(props: HomeProps) {
                 setAnns((prev) => prev.filter((x) => x.id !== ann.id));
               }}
               aria-label="dismiss"
-              style={{ flex: "none", border: "none", background: "transparent", color: "var(--faint)", fontSize: 16, cursor: "pointer", padding: 2 }}
+              style={{
+                flex: "none",
+                border: "none",
+                background: "transparent",
+                color: "var(--faint)",
+                fontSize: 16,
+                cursor: "pointer",
+                padding: 2,
+              }}
             >
               ✕
             </button>
@@ -1308,41 +1762,85 @@ export function Home(props: HomeProps) {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
             <Icon name="cap" color="var(--brand)" size={17} />
-            <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>{t(lang, "path_title")}</span>
-            <span style={{ fontSize: 11.5, fontWeight: 800, color: "var(--brand)" }}>{path.progress}%</span>
+            <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>
+              {t(lang, "path_title")}
+            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 800, color: "var(--brand)" }}>
+              {path.progress}%
+            </span>
           </div>
-          <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 12 }}>{path.module.name}</div>
+          <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 12 }}>
+            {path.module.name}
+          </div>
           <div style={{ position: "relative" }}>
             {path.nodes.map((n, ix) => {
               const done = n.state === "done";
               const active = n.state === "active";
               const clickable = done || active;
               const color = done ? "var(--green)" : active ? "var(--brand)" : "var(--faint)";
-              const icon = n.kind === "material" ? "materials" : n.kind === "lesson" ? "book" : n.kind === "test" ? "tests" : "sim";
+              const icon =
+                n.kind === "material"
+                  ? "materials"
+                  : n.kind === "lesson"
+                    ? "book"
+                    : n.kind === "test"
+                      ? "tests"
+                      : "sim";
               return (
-                <div key={n.kind + n.id} style={{ display: "flex", gap: 11, alignItems: "stretch" }}>
+                <div
+                  key={n.kind + n.id}
+                  style={{ display: "flex", gap: 11, alignItems: "stretch" }}
+                >
                   {/* Vertikal chiziq + tugun */}
-                  <div style={{ flex: "none", width: 30, display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <div
+                    style={{
+                      flex: "none",
+                      width: 30,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                    }}
+                  >
                     <div
                       style={{
                         width: 30,
                         height: 30,
                         borderRadius: 999,
-                        background: done ? "var(--green)" : active ? "var(--brand)" : "var(--surface-2)",
-                        border: active ? "2px solid color-mix(in srgb, var(--brand) 40%, transparent)" : "none",
+                        background: done
+                          ? "var(--green)"
+                          : active
+                            ? "var(--brand)"
+                            : "var(--surface-2)",
+                        border: active
+                          ? "2px solid color-mix(in srgb, var(--brand) 40%, transparent)"
+                          : "none",
                         display: "grid",
                         placeItems: "center",
-                        boxShadow: active ? "0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent)" : "none",
+                        boxShadow: active
+                          ? "0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent)"
+                          : "none",
                       }}
                     >
                       {n.state === "premium" ? (
                         <Icon name="lock" color="var(--muted)" size={14} />
                       ) : (
-                        <Icon name={done ? "check" : icon} color={done || active ? "#fff" : "var(--faint)"} size={14} />
+                        <Icon
+                          name={done ? "check" : icon}
+                          color={done || active ? "#fff" : "var(--faint)"}
+                          size={14}
+                        />
                       )}
                     </div>
                     {ix < path.nodes.length - 1 && (
-                      <div style={{ flex: 1, width: 2, minHeight: 16, background: done ? "var(--green)" : "var(--border)", opacity: 0.65 }} />
+                      <div
+                        style={{
+                          flex: 1,
+                          width: 2,
+                          minHeight: 16,
+                          background: done ? "var(--green)" : "var(--border)",
+                          opacity: 0.65,
+                        }}
+                      />
                     )}
                   </div>
                   {/* Matn */}
@@ -1366,7 +1864,16 @@ export function Home(props: HomeProps) {
                       opacity: done ? 0.72 : n.state === "locked" ? 0.5 : 1,
                     }}
                   >
-                    <div style={{ fontSize: 13, fontWeight: 750, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 750,
+                        color: "var(--text)",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {n.title}
                     </div>
                     <div style={{ fontSize: 10.5, color, fontWeight: 700, marginTop: 2 }}>
@@ -1399,11 +1906,16 @@ export function Home(props: HomeProps) {
             <Icon name="target" color="var(--brand)" size={16} />
             <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>{t(lang, "q_title")}</span>
             {quests.streak > 0 && (
-              <span style={{ fontSize: 11, fontWeight: 800, color: "var(--gold)" }}>🔥 {quests.streak}</span>
+              <span style={{ fontSize: 11, fontWeight: 800, color: "var(--gold)" }}>
+                🔥 {quests.streak}
+              </span>
             )}
           </div>
           {quests.quests.map((q) => (
-            <div key={q.key} style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8 }}>
+            <div
+              key={q.key}
+              style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8 }}
+            >
               <span
                 style={{
                   flex: "none",
@@ -1421,11 +1933,33 @@ export function Home(props: HomeProps) {
                 {q.done ? "✓" : ""}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 650, color: q.done ? "var(--muted)" : "var(--text)", textDecoration: q.done ? "line-through" : "none" }}>
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 650,
+                    color: q.done ? "var(--muted)" : "var(--text)",
+                    textDecoration: q.done ? "line-through" : "none",
+                  }}
+                >
                   {t(lang, `q_${q.key}`)}
                 </div>
-                <div style={{ height: 4, borderRadius: 999, background: "var(--surface-2)", marginTop: 4, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${Math.min(100, Math.round((q.progress / q.target) * 100))}%`, background: q.done ? "var(--green)" : "var(--brand)", borderRadius: 999 }} />
+                <div
+                  style={{
+                    height: 4,
+                    borderRadius: 999,
+                    background: "var(--surface-2)",
+                    marginTop: 4,
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${Math.min(100, Math.round((q.progress / q.target) * 100))}%`,
+                      background: q.done ? "var(--green)" : "var(--brand)",
+                      borderRadius: 999,
+                    }}
+                  />
                 </div>
               </div>
               <span style={{ flex: "none", fontSize: 11, fontWeight: 800, color: "var(--muted)" }}>
@@ -1449,13 +1983,33 @@ export function Home(props: HomeProps) {
                 }
               }}
               disabled={claiming}
-              style={{ width: "100%", marginTop: 6, border: "none", borderRadius: 11, background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: 13, padding: 10, cursor: "pointer", opacity: claiming ? 0.7 : 1 }}
+              style={{
+                width: "100%",
+                marginTop: 6,
+                border: "none",
+                borderRadius: 11,
+                background: "var(--green)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 13,
+                padding: 10,
+                cursor: "pointer",
+                opacity: claiming ? 0.7 : 1,
+              }}
             >
               ✓ {t(lang, "q_claim")}
             </button>
           )}
           {quests.claimed && (
-            <div style={{ marginTop: 6, fontSize: 11.5, color: "var(--muted)", textAlign: "center", fontWeight: 650 }}>
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 11.5,
+                color: "var(--muted)",
+                textAlign: "center",
+                fontWeight: 650,
+              }}
+            >
               {t(lang, "q_claimed")} · {t(lang, "q_reward_in", { n: String(quests.rewardIn) })}
             </div>
           )}
@@ -1481,7 +2035,17 @@ export function Home(props: HomeProps) {
               {t(lang, "cal_active", { n: String(cal.activeDays) })}
             </span>
           </div>
-          <div className="noscroll" style={{ display: "grid", gridTemplateRows: "repeat(7, 11px)", gridAutoFlow: "column", gap: 3, overflowX: "auto", paddingBottom: 2 }}>
+          <div
+            className="noscroll"
+            style={{
+              display: "grid",
+              gridTemplateRows: "repeat(7, 11px)",
+              gridAutoFlow: "column",
+              gap: 3,
+              overflowX: "auto",
+              paddingBottom: 2,
+            }}
+          >
             {cal.days.map((d) => {
               const lvl = d.count === 0 ? 0 : d.count === 1 ? 1 : d.count <= 3 ? 2 : 3;
               const bg = d.frozen
@@ -1493,12 +2057,36 @@ export function Home(props: HomeProps) {
                     : lvl === 2
                       ? "color-mix(in srgb, var(--green) 65%, var(--surface-2))"
                       : "var(--green)";
-              return <div key={d.day} title={`${d.day}${d.frozen ? " ❄" : ""} · ${d.count}`} style={{ width: 11, height: 11, borderRadius: 3, background: bg }} />;
+              return (
+                <div
+                  key={d.day}
+                  title={`${d.day}${d.frozen ? " ❄" : ""} · ${d.count}`}
+                  style={{ width: 11, height: 11, borderRadius: 3, background: bg }}
+                />
+              );
             })}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 9, fontSize: 10.5, color: "var(--muted)" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              marginTop: 9,
+              fontSize: 10.5,
+              color: "var(--muted)",
+            }}
+          >
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <i style={{ width: 9, height: 9, borderRadius: 2, background: "color-mix(in srgb, #38bdf8 55%, var(--surface-2))", display: "inline-block" }} /> {t(lang, "cal_frozen")}
+              <i
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: 2,
+                  background: "color-mix(in srgb, #38bdf8 55%, var(--surface-2))",
+                  display: "inline-block",
+                }}
+              />{" "}
+              {t(lang, "cal_frozen")}
             </span>
             <span style={{ flex: 1 }} />
             {freeze && (freeze.weeklyLeft > 0 || freeze.bonus > 0) && (
@@ -1517,7 +2105,16 @@ export function Home(props: HomeProps) {
                   }
                 }}
                 disabled={freezing}
-                style={{ border: "1px solid var(--border)", borderRadius: 9, background: "var(--surface-2)", color: "var(--text)", fontWeight: 800, fontSize: 11, padding: "6px 10px", cursor: "pointer" }}
+                style={{
+                  border: "1px solid var(--border)",
+                  borderRadius: 9,
+                  background: "var(--surface-2)",
+                  color: "var(--text)",
+                  fontWeight: 800,
+                  fontSize: 11,
+                  padding: "6px 10px",
+                  cursor: "pointer",
+                }}
               >
                 ❄ {t(lang, "frz_use")} ({freeze.weeklyLeft + freeze.bonus})
               </button>
@@ -1541,25 +2138,55 @@ export function Home(props: HomeProps) {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 4 }}>
             <Icon name="tests" color="var(--brand)" size={16} />
-            <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>{t(lang, "prac_center")}</span>
+            <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>
+              {t(lang, "prac_center")}
+            </span>
           </div>
           {prac.due === 0 && prac.nextDueAt && (
-            <div style={{ fontSize: 11.5, color: "var(--muted)", padding: "7px 0", lineHeight: 1.45 }}>
-              🗓 {t(lang, "rev_next", { d: new Date(prac.nextDueAt).toLocaleDateString(bcp47(lang), { day: "numeric", month: "short" }) })}
+            <div
+              style={{ fontSize: 11.5, color: "var(--muted)", padding: "7px 0", lineHeight: 1.45 }}
+            >
+              🗓{" "}
+              {t(lang, "rev_next", {
+                d: new Date(prac.nextDueAt).toLocaleDateString(bcp47(lang), {
+                  day: "numeric",
+                  month: "short",
+                }),
+              })}
             </div>
           )}
           {prac.due > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: prac.mistakes > 0 ? "1px solid var(--border-2)" : "none" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "9px 0",
+                borderBottom: prac.mistakes > 0 ? "1px solid var(--border-2)" : "none",
+              }}
+            >
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 700 }}>{t(lang, "rev_row")}</div>
-                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{t(lang, "rev_due", { n: String(prac.due) })}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                  {t(lang, "rev_due", { n: String(prac.due) })}
+                </div>
               </div>
               <button
                 onClick={() => {
                   haptic("light");
                   props.onStartReview();
                 }}
-                style={{ flex: "none", border: "none", borderRadius: 10, background: "var(--brand)", color: "#fff", fontWeight: 800, fontSize: 12, padding: "8px 14px", cursor: "pointer" }}
+                style={{
+                  flex: "none",
+                  border: "none",
+                  borderRadius: 10,
+                  background: "var(--brand)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                }}
               >
                 {t(lang, "prac_start")}
               </button>
@@ -1572,17 +2199,39 @@ export function Home(props: HomeProps) {
                   haptic("light");
                   props.onOpenMistakes();
                 }}
-                style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", textAlign: "left", cursor: "pointer", padding: 0 }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  border: "none",
+                  background: "transparent",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
               >
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text)" }}>{t(lang, "mist_row")} ›</div>
-                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>{t(lang, "mist_count", { n: String(prac.mistakes) })}</div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text)" }}>
+                  {t(lang, "mist_row")} ›
+                </div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                  {t(lang, "mist_count", { n: String(prac.mistakes) })}
+                </div>
               </button>
               <button
                 onClick={() => {
                   haptic("light");
                   props.onStartMistakes();
                 }}
-                style={{ flex: "none", border: "1.5px solid var(--brand)", borderRadius: 10, background: "var(--surface)", color: "var(--brand)", fontWeight: 800, fontSize: 12, padding: "7px 14px", cursor: "pointer" }}
+                style={{
+                  flex: "none",
+                  border: "1.5px solid var(--brand)",
+                  borderRadius: 10,
+                  background: "var(--surface)",
+                  color: "var(--brand)",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  padding: "7px 14px",
+                  cursor: "pointer",
+                }}
               >
                 {t(lang, "prac_start")}
               </button>
@@ -1652,19 +2301,50 @@ export function Home(props: HomeProps) {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontSize: 9, fontWeight: 800, background: "#fff", color: "#ef4444", padding: "1px 6px", borderRadius: 999, letterSpacing: ".4px" }}>
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 800,
+                  background: "#fff",
+                  color: "#ef4444",
+                  padding: "1px 6px",
+                  borderRadius: 999,
+                  letterSpacing: ".4px",
+                }}
+              >
                 LIVE
               </span>
-              <span style={{ fontSize: 14, fontWeight: 750, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span
+                style={{
+                  fontSize: 14,
+                  fontWeight: 750,
+                  color: "#fff",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 {liveItem.name}
               </span>
             </div>
             {/* ishtirokchilar soni server ro'yxatida yo'q — soxta son ko'rsatmaymiz */}
             {liveWhen && (
-              <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.9)", marginTop: 2 }}>{liveWhen}</div>
+              <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.9)", marginTop: 2 }}>
+                {liveWhen}
+              </div>
             )}
           </div>
-          <span style={{ flex: "none", background: "#fff", color: "#ef4444", fontWeight: 800, fontSize: 12.5, padding: "8px 13px", borderRadius: 11 }}>
+          <span
+            style={{
+              flex: "none",
+              background: "#fff",
+              color: "#ef4444",
+              fontWeight: 800,
+              fontSize: 12.5,
+              padding: "8px 13px",
+              borderRadius: 11,
+            }}
+          >
             {t(lang, "h_join")}
           </span>
         </button>
@@ -1692,14 +2372,42 @@ export function Home(props: HomeProps) {
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ width: 44, height: 44, flex: "none", borderRadius: 13, background: "color-mix(in srgb, var(--gold) 16%, transparent)", display: "grid", placeItems: "center" }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              flex: "none",
+              borderRadius: 13,
+              background: "color-mix(in srgb, var(--gold) 16%, transparent)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="trophy" color="var(--gold)" size={22} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 750, color: "var(--muted)", textTransform: "uppercase", letterSpacing: 0.3 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 750,
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                letterSpacing: 0.3,
+              }}
+            >
               {t(lang, "h_past_live")}
             </div>
-            <div style={{ fontSize: 13.5, fontWeight: 750, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
+            <div
+              style={{
+                fontSize: 13.5,
+                fontWeight: 750,
+                color: "var(--text)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                marginTop: 2,
+              }}
+            >
               {pastLive.name}
             </div>
           </div>
@@ -1710,66 +2418,131 @@ export function Home(props: HomeProps) {
       )}
 
       {/* ── weekly rank ── */}
-      <div style={{ marginTop: 16, display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 9, padding: "0 2px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15, fontWeight: 750 }}>
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <div
+        style={{
+          marginTop: 16,
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          marginBottom: 9,
+          padding: "0 2px",
+        }}
+      >
+        <div
+          style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15, fontWeight: 750 }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="var(--gold)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
             <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
           </svg>
           {t(lang, "h_weekly")}
         </div>
-        <button onClick={props.onGoReyting} style={{ border: "none", background: "none", color: "var(--brand)", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
+        <button
+          onClick={props.onGoReyting}
+          style={{
+            border: "none",
+            background: "none",
+            color: "var(--brand)",
+            fontSize: 12.5,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
           {t(lang, "h_seeall")}
         </button>
       </div>
       {loading ? (
         <Shimmer height={120} radius={16} />
       ) : (
-      <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 6, boxShadow: "var(--shadow)" }}>
-        {topRows.length === 0 && (
-          <div style={{ textAlign: "center", padding: "18px 12px", color: "var(--faint)", fontSize: 12.5 }}>
-            {t(lang, "h_weekly_empty")}
-            <button
-              onClick={() => {
-                haptic("light");
-                props.onGoTests();
-              }}
+        <div
+          style={{
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 6,
+            boxShadow: "var(--shadow)",
+          }}
+        >
+          {topRows.length === 0 && (
+            <div
               style={{
-                display: "block",
-                margin: "10px auto 2px",
-                border: "none",
-                background: "var(--brand)",
-                color: "#fff",
-                borderRadius: 999,
-                padding: "7px 16px",
-                fontSize: 12,
-                fontWeight: 750,
-                cursor: "pointer",
+                textAlign: "center",
+                padding: "18px 12px",
+                color: "var(--faint)",
+                fontSize: 12.5,
               }}
             >
-              {t(lang, "h_cta_first_test")}
-            </button>
-          </div>
-        )}
-        {topRows.map((r) => (
-          <div
-            key={r.rank}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              padding: "8px 8px",
-              borderRadius: 11,
-              background: r.rank === 1 ? "rgba(245,158,11,.1)" : "transparent",
-            }}
-          >
-            <span style={{ width: 26, flex: "none", textAlign: "center", fontSize: 15 }}>{MEDALS[r.rank - 1] ?? r.rank}</span>
-            <UserAvatar userId={r.userId} size={30} fallback={r.ini} style={{ background: r.av, fontSize: 12 }} />
-            <span style={{ flex: 1, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
-            <span style={{ flex: "none", fontSize: 13, fontWeight: 800, color: "var(--gold)" }}>{fmt(r.score)}</span>
-          </div>
-        ))}
-      </div>
+              {t(lang, "h_weekly_empty")}
+              <button
+                onClick={() => {
+                  haptic("light");
+                  props.onGoTests();
+                }}
+                style={{
+                  display: "block",
+                  margin: "10px auto 2px",
+                  border: "none",
+                  background: "var(--brand)",
+                  color: "#fff",
+                  borderRadius: 999,
+                  padding: "7px 16px",
+                  fontSize: 12,
+                  fontWeight: 750,
+                  cursor: "pointer",
+                }}
+              >
+                {t(lang, "h_cta_first_test")}
+              </button>
+            </div>
+          )}
+          {topRows.map((r) => (
+            <div
+              key={r.rank}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 9,
+                padding: "8px 8px",
+                borderRadius: 11,
+                background: r.rank === 1 ? "rgba(245,158,11,.1)" : "transparent",
+              }}
+            >
+              <span style={{ width: 26, flex: "none", textAlign: "center", fontSize: 15 }}>
+                {MEDALS[r.rank - 1] ?? r.rank}
+              </span>
+              <UserAvatar
+                userId={r.userId}
+                size={30}
+                fallback={r.ini}
+                style={{ background: r.av, fontSize: 12 }}
+              />
+              <span
+                style={{
+                  flex: 1,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {r.name}
+              </span>
+              <span style={{ flex: "none", fontSize: 13, fontWeight: 800, color: "var(--gold)" }}>
+                {fmt(r.score)}
+              </span>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* ── №10: bosh ekranga yorliq taklifi (faqat qo'llab-quvvatlansa va qo'shilmagan bo'lsa) ── */}
@@ -1787,23 +2560,53 @@ export function Home(props: HomeProps) {
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ width: 38, height: 38, flex: "none", borderRadius: 12, background: "color-mix(in srgb, var(--brand) 12%, transparent)", display: "grid", placeItems: "center" }}>
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              flex: "none",
+              borderRadius: 12,
+              background: "color-mix(in srgb, var(--brand) 12%, transparent)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="home" color="var(--brand)" size={20} />
           </div>
-          <div style={{ flex: 1, fontSize: 12.5, fontWeight: 650, lineHeight: 1.4 }}>{t(lang, "a2hs_title")}</div>
+          <div style={{ flex: 1, fontSize: 12.5, fontWeight: 650, lineHeight: 1.4 }}>
+            {t(lang, "a2hs_title")}
+          </div>
           <button
             onClick={() => {
               haptic("light");
               dismissA2hs(true);
             }}
-            style={{ flex: "none", border: "none", background: "var(--brand)", color: "#fff", borderRadius: 999, padding: "7px 14px", fontSize: 12.5, fontWeight: 750, cursor: "pointer" }}
+            style={{
+              flex: "none",
+              border: "none",
+              background: "var(--brand)",
+              color: "#fff",
+              borderRadius: 999,
+              padding: "7px 14px",
+              fontSize: 12.5,
+              fontWeight: 750,
+              cursor: "pointer",
+            }}
           >
             {t(lang, "a2hs_add")}
           </button>
           <button
             onClick={() => dismissA2hs(false)}
             aria-label="Yopish"
-            style={{ flex: "none", border: "none", background: "none", color: "var(--faint)", fontSize: 16, cursor: "pointer", padding: 4 }}
+            style={{
+              flex: "none",
+              border: "none",
+              background: "none",
+              color: "var(--faint)",
+              fontSize: 16,
+              cursor: "pointer",
+              padding: 4,
+            }}
           >
             ✕
           </button>
@@ -1825,13 +2628,25 @@ export function Home(props: HomeProps) {
             boxShadow: "var(--shadow)",
           }}
         >
-          <div style={{ width: 42, height: 42, flex: "none", borderRadius: 13, background: "color-mix(in srgb, var(--brand) 12%, transparent)", display: "grid", placeItems: "center" }}>
+          <div
+            style={{
+              width: 42,
+              height: 42,
+              flex: "none",
+              borderRadius: 13,
+              background: "color-mix(in srgb, var(--brand) 12%, transparent)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
             <Icon name="users" color="var(--brand)" size={21} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 800 }}>{t(lang, "h_ref_title")}</div>
             <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>
-              {(refCount ?? 0) > 0 ? `${refCount} ${t(lang, "referral_invited")}` : t(lang, "referral_reward_hint")}
+              {(refCount ?? 0) > 0
+                ? `${refCount} ${t(lang, "referral_invited")}`
+                : t(lang, "referral_reward_hint")}
             </div>
           </div>
           <button
@@ -1839,7 +2654,17 @@ export function Home(props: HomeProps) {
               haptic("light");
               shareViaTelegram(refLink, t(lang, "ref_invite_msg"));
             }}
-            style={{ flex: "none", border: "none", background: "var(--brand)", color: "#fff", borderRadius: 999, padding: "8px 15px", fontSize: 12.5, fontWeight: 750, cursor: "pointer" }}
+            style={{
+              flex: "none",
+              border: "none",
+              background: "var(--brand)",
+              color: "#fff",
+              borderRadius: 999,
+              padding: "8px 15px",
+              fontSize: 12.5,
+              fontWeight: 750,
+              cursor: "pointer",
+            }}
           >
             {t(lang, "h_invite_cta")}
           </button>
@@ -1868,21 +2693,61 @@ export function Home(props: HomeProps) {
           }}
         >
           <div style={{ position: "absolute", right: -6, top: -8, opacity: 0.2 }}>
-            <svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              width="72"
+              height="72"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M4 18h16M4 18l-1.4-9 5.4 4L12 5l4 8 5.4-4L20 18" />
             </svg>
           </div>
-          <div style={{ width: 46, height: 46, flex: "none", borderRadius: 14, background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }}>
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <div
+            style={{
+              width: 46,
+              height: 46,
+              flex: "none",
+              borderRadius: 14,
+              background: "rgba(255,255,255,.22)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M6 3h12l3 6-9 12L3 9z" />
               <path d="M3 9h18M8.5 3 6 9l6 12 6-12-2.5-6" />
             </svg>
           </div>
           <div style={{ flex: 1, position: "relative" }}>
             <div style={{ fontSize: 15, fontWeight: 800, color: "#fff" }}>{t(lang, "h_gopro")}</div>
-            <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.92)", marginTop: 2 }}>{t(lang, "h_pro_benefit")}</div>
+            <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.92)", marginTop: 2 }}>
+              {t(lang, "h_pro_benefit")}
+            </div>
           </div>
-          <svg style={{ flex: "none", position: "relative" }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            style={{ flex: "none", position: "relative" }}
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M9 6l6 6-6 6" />
           </svg>
         </button>

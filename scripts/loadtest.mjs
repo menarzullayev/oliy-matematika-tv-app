@@ -7,8 +7,15 @@
 // Masalan:
 //   node scripts/loadtest.mjs http://127.0.0.1:8770 /health 50 200
 
-const [, , baseUrl = "http://127.0.0.1:8770", path = "/health", concStr = "50", totalStr = "200", bearer = ""] =
-  process.argv;
+const [
+  ,
+  ,
+  baseUrl = "http://127.0.0.1:8770",
+  path = "/health",
+  concStr = "50",
+  totalStr = "200",
+  bearer = "",
+] = process.argv;
 const concurrency = Number(concStr);
 const total = Number(totalStr);
 const url = baseUrl + path;

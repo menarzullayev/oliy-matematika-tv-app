@@ -28,7 +28,8 @@ export const QZ_TEXT = {
   button: "🎯 Mashq",
   started: "🎯 Mashq tayyorlanmoqda…",
   startedBank: "🎯 Mashq savollari yuborilmoqda…",
-  intro: (n: number) => `🎯 Mashq: ${n} ta o'xshash savol. Javobni tanlang, to'g'risi darhol ko'rinadi.`,
+  intro: (n: number) =>
+    `🎯 Mashq: ${n} ta o'xshash savol. Javobni tanlang, to'g'risi darhol ko'rinadi.`,
   done: "Mashq allaqachon yuborilgan.",
   running: "Mashq tayyorlanmoqda, biroz kuting…",
   stale: "Bu tugma eskirgan. Masalani qayta yuboring.",
@@ -38,19 +39,26 @@ export const QZ_TEXT = {
   busy: "Hozir band, birozdan keyin qayta bosing.",
   disabled: "Xizmat vaqtincha to'xtatilgan. Keyinroq urinib ko'ring.",
   quota: "Bugungi bepul limit tugadi. Ertaga qayta urinib ko'ring.",
-  failed: "Kechirasiz, mashq savollari bu safar chiqmadi. Bepul urinishingiz qaytarildi, tugmani qayta bosing.",
+  failed:
+    "Kechirasiz, mashq savollari bu safar chiqmadi. Bepul urinishingiz qaytarildi, tugmani qayta bosing.",
 };
 
-export const practiceButton = (jobId: string) => ({ text: QZ_TEXT.button, callback_data: `${QZ_PREFIX}${jobId}` });
+export const practiceButton = (jobId: string) => ({
+  text: QZ_TEXT.button,
+  callback_data: `${QZ_PREFIX}${jobId}`,
+});
 
 /** Adds the practice button as its own row under an existing keyboard (the existing rows stay untouched). */
-export function withPracticeButton(markup: { inline_keyboard: unknown[][] } | undefined, jobId: string): { inline_keyboard: unknown[][] } {
+export function withPracticeButton(
+  markup: { inline_keyboard: unknown[][] } | undefined,
+  jobId: string,
+): { inline_keyboard: unknown[][] } {
   return { inline_keyboard: [...(markup?.inline_keyboard ?? []), [practiceButton(jobId)]] };
 }
 
 /** callback_data -> original job id (strict uuid) or null. */
 export function parseQzData(data: string): string | null {
-  const m = String(data).match(/^qz:([0-9a-f-]{36})$/);
+  const m = /^qz:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
 
@@ -82,7 +90,9 @@ export interface QzDecisionInput {
   n?: number;
 }
 
-export type QzDecision = { act: "start"; fromBank: number; generate: number; units: number } | { act: "deny"; toast: string };
+export type QzDecision =
+  | { act: "start"; fromBank: number; generate: number; units: number }
+  | { act: "deny"; toast: string };
 
 /** Decision order: eligibility -> stale -> idempotency -> per-user limit -> source split -> load (only when a model is needed). */
 export function decidePractice(i: QzDecisionInput): QzDecision {
@@ -91,7 +101,8 @@ export function decidePractice(i: QzDecisionInput): QzDecision {
   if (i.status !== "done" || !i.meta.statement) return deny(QZ_TEXT.missing);
   if (i.now - i.createdAt > QZ_TTL_MS) return deny(QZ_TEXT.stale);
   if (i.meta.qzState === "done") return deny(QZ_TEXT.done);
-  if (i.meta.qzState === "running" && i.now - Number(i.meta.qzAt ?? 0) < QZ_RUNNING_STALE_MS) return deny(QZ_TEXT.running);
+  if (i.meta.qzState === "running" && i.now - Number(i.meta.qzAt ?? 0) < QZ_RUNNING_STALE_MS)
+    return deny(QZ_TEXT.running);
   if (i.userDayCount >= QZ_DAILY_PER_USER) return deny(QZ_TEXT.daily);
   const fromBank = Math.min(n, Math.max(0, i.bankAvailable));
   const generate = n - fromBank;
@@ -115,21 +126,54 @@ export interface PollItem {
 export function latexToPlain(input: string): string {
   let s = String(input ?? "");
   s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, "").replace(/\$\$?/g, "");
-  for (let k = 0; k < 4; k++) s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_m, a, b) => `${paren(a)}/${paren(b)}`);
+  for (let k = 0; k < 4; k++)
+    s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_m, a, b) => `${paren(a)}/${paren(b)}`);
   s = s.replace(/\\sqrt\[(\d+)\]\{([^{}]*)\}/g, "$1√($2)").replace(/\\sqrt\{([^{}]*)\}/g, "√($1)");
-  const sup: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
-  s = s.replace(/\^\{?(-?\d)\}?/g, (_m, d: string) => d.split("").map((c) => sup[c] ?? c).join(""));
+  const sup: Record<string, string> = {
+    "0": "⁰",
+    "1": "¹",
+    "2": "²",
+    "3": "³",
+    "4": "⁴",
+    "5": "⁵",
+    "6": "⁶",
+    "7": "⁷",
+    "8": "⁸",
+    "9": "⁹",
+    "-": "⁻",
+  };
+  s = s.replace(/\^\{?(-?\d)\}?/g, (_m, d: string) =>
+    d
+      .split("")
+      .map((c) => sup[c] ?? c)
+      .join(""),
+  );
   const map: [RegExp, string][] = [
-    [/\\cdot|\\times/g, "·"], [/\\div/g, "÷"], [/\\leq?\b/g, "≤"], [/\\geq?\b/g, "≥"], [/\\neq?\b/g, "≠"], [/\\pm/g, "±"],
-    [/\\pi\b/g, "π"], [/\\infty/g, "∞"], [/\\approx/g, "≈"], [/\\to\b|\\rightarrow/g, "→"], [/\\left|\\right/g, ""],
-    [/\\text\{([^{}]*)\}|\\mathrm\{([^{}]*)\}/g, "$1$2"], [/\\[,;:! ]/g, " "], [/\\%/g, "%"],
+    [/\\cdot|\\times/g, "·"],
+    [/\\div/g, "÷"],
+    [/\\leq?\b/g, "≤"],
+    [/\\geq?\b/g, "≥"],
+    [/\\neq?\b/g, "≠"],
+    [/\\pm/g, "±"],
+    [/\\pi\b/g, "π"],
+    [/\\infty/g, "∞"],
+    [/\\approx/g, "≈"],
+    [/\\to\b|\\rightarrow/g, "→"],
+    [/\\left|\\right/g, ""],
+    [/\\text\{([^{}]*)\}|\\mathrm\{([^{}]*)\}/g, "$1$2"],
+    [/\\[,;:! ]/g, " "],
+    [/\\%/g, "%"],
   ];
   for (const [re, to] of map) s = s.replace(re, to);
-  return s.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  return s
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 const paren = (x: string) => (/^[\w.]+$/.test(x.trim()) ? x.trim() : `(${x.trim()})`);
 
-const norm = (s: string) => s.normalize("NFKC").replace(/−/g, "-").toLowerCase().replace(/\s+/g, " ").trim();
+const norm = (s: string) =>
+  s.normalize("NFKC").replace(/−/g, "-").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Same rules as ai-worker/aisolver/quiz.py check_item (bank rows do not pass through Python). Returns problem codes. */
 export function validatePollItem(it: PollItem): string[] {
@@ -141,11 +185,18 @@ export function validatePollItem(it: PollItem): string[] {
   const o = Array.isArray(it.options) ? it.options : [];
   if (o.length < POLL_MIN_OPTIONS || o.length > POLL_MAX_OPTIONS) p.push("option_count");
   if (o.some((x) => typeof x !== "string" || !x.trim())) p.push("option_empty");
-  if (o.some((x) => typeof x === "string" && x.trim().length > POLL_MAX_OPTION)) p.push("option_too_long");
+  if (o.some((x) => typeof x === "string" && x.trim().length > POLL_MAX_OPTION))
+    p.push("option_too_long");
   if (o.some((x) => typeof x === "string" && bad.test(x))) p.push("option_markup");
   if (new Set(o.map((x) => norm(String(x)))).size !== o.length) p.push("duplicate_options");
   const c = it.correctIds;
-  if (!Array.isArray(c) || c.length === 0 || !c.every((x) => Number.isInteger(x) && x >= 0 && x < o.length) || new Set(c).size !== c.length) p.push("correct_invalid");
+  if (
+    !Array.isArray(c) ||
+    c.length === 0 ||
+    !c.every((x) => Number.isInteger(x) && x >= 0 && x < o.length) ||
+    new Set(c).size !== c.length
+  )
+    p.push("correct_invalid");
   else if (c.length >= o.length) p.push("all_correct");
   return p;
 }
@@ -177,9 +228,19 @@ export function toPollParams(chatId: number, it: PollItem): Record<string, unkno
 }
 
 /** Stable identity of a question (dedupe in practice_questions). */
-export function dedupeKey(source: "bank" | "ai", stem: string, options: string[], ref?: string): string {
+export function dedupeKey(
+  source: "bank" | "ai",
+  stem: string,
+  options: string[],
+  ref?: string,
+): string {
   if (source === "bank" && ref) return `bank:${ref}`;
-  return "ai:" + createHash("sha1").update(norm(stem) + "|" + options.map(norm).sort().join("|")).digest("hex");
+  return (
+    "ai:" +
+    createHash("sha1")
+      .update(norm(stem) + "|" + options.map(norm).sort().join("|"))
+      .digest("hex")
+  );
 }
 
 // ───────────── subject / topic guess (deterministic, no model) ─────────────
@@ -191,21 +252,38 @@ export interface TopicGuess {
 }
 
 const TOPICS: { topic: string; stem: string; re: RegExp }[] = [
-  { topic: "kvadrat tenglama", stem: "kvadrat", re: /x\s*(\^2|²)\s*[+\-−]|kvadrat tenglama|квадратн/i },
+  {
+    topic: "kvadrat tenglama",
+    stem: "kvadrat",
+    re: /x\s*(\^2|²)\s*[+\-−]|kvadrat tenglama|квадратн/i,
+  },
   { topic: "hosila", stem: "hosila", re: /hosila|производн|f\s*'\s*\(|\bd\/dx\b/i },
   { topic: "integral", stem: "integral", re: /integral|∫|интеграл|\\int/i },
   { topic: "limit", stem: "limit", re: /\blim\b|limit|предел/i },
   { topic: "logarifm", stem: "logarifm", re: /\blog\b|logarifm|логарифм|\bln\b/i },
-  { topic: "trigonometriya", stem: "trigonometr", re: /\b(sin|cos|tg|ctg|tan)\b|trigonometr|тригонометр/i },
+  {
+    topic: "trigonometriya",
+    stem: "trigonometr",
+    re: /\b(sin|cos|tg|ctg|tan)\b|trigonometr|тригонометр/i,
+  },
   { topic: "progressiya", stem: "progress", re: /progressiya|прогресс/i },
   { topic: "tengsizlik", stem: "tengsizlik", re: /tengsizlik|неравенств|[≤≥]/i },
   { topic: "kasr", stem: "kasr", re: /kasr|дроб/i },
   { topic: "foiz", stem: "foiz", re: /foiz|процент|%/i },
-  { topic: "geometriya", stem: "geometr", re: /uchburchak|doira|aylana|yuza|perimetr|треугольник|площад/i },
-  { topic: "chiziqli tenglama", stem: "tenglama", re: /[a-z]\s*[+\-−]\s*\d+\s*=\s*\d+|tenglama|уравнени/i },
+  {
+    topic: "geometriya",
+    stem: "geometr",
+    re: /uchburchak|doira|aylana|yuza|perimetr|треугольник|площад/i,
+  },
+  {
+    topic: "chiziqli tenglama",
+    stem: "tenglama",
+    re: /[a-z]\s*[+\-−]\s*\d+\s*=\s*\d+|tenglama|уравнени/i,
+  },
 ];
 
 export function guessSubjectTopic(statement: string, subject = "matematika"): TopicGuess {
-  for (const t of TOPICS) if (t.re.test(statement)) return { subject, topic: t.topic, stem: t.stem };
+  for (const t of TOPICS)
+    if (t.re.test(statement)) return { subject, topic: t.topic, stem: t.stem };
   return { subject, topic: null, stem: null };
 }

@@ -20,11 +20,20 @@ export const TOPIC_TITLES: Record<Subject, string> = {
 };
 
 const NAME_ALIASES: Record<string, Subject> = {
-  matematika: "math", математика: "math", algebra: "math", geometriya: "math",
-  fizika: "physics", физика: "physics",
-  kimyo: "chemistry", химия: "chemistry",
-  biologiya: "biology", биология: "biology",
-  informatika: "other", informatics: "other", other: "other", boshqa: "other",
+  matematika: "math",
+  математика: "math",
+  algebra: "math",
+  geometriya: "math",
+  fizika: "physics",
+  физика: "physics",
+  kimyo: "chemistry",
+  химия: "chemistry",
+  biologiya: "biology",
+  биология: "biology",
+  informatika: "other",
+  informatics: "other",
+  other: "other",
+  boshqa: "other",
 };
 
 /** Router / scan subject (`math|physics|chemistry|biology|informatics|other|none`, or a Uzbek/Russian name) -> Subject; undefined = no evidence. */
@@ -35,12 +44,28 @@ export function normalizeSubject(raw: unknown): Subject | undefined {
   return Object.hasOwn(NAME_ALIASES, v) ? NAME_ALIASES[v] : undefined; // "none", garbage => undefined
 }
 
-const nrm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[ʻʼ’‘`´]/g, "'");
-const RX: Array<[Subject, RegExp]> = [
-  ["chemistry", /kimyo|reaksiya|kislota|molyar|\bmol\b|oksid|elektroliz|ion tenglama|valent|davriy jadval|химия|реакци|кислот|молярн|оксид|электролиз|валентн|\bph\b|н2о|h2o|nacl|h2so4/u],
-  ["physics", /fizika|tezlanish|tezlik|kuchlanish|qarshilik|tok kuchi|\bom\b|joul|vatt|nyuton|impuls|energiya|zaryad|magnit|optika|linza|tebranish|физик|ускорени|скорость|напряжени|сопротивлени|ньютон|импульс|энерги|заряд|магнит|линза|колебани/u],
-  ["biology", /biologiya|hujayra|fotosintez|genetika|dnk|xromosoma|organizm|evolyutsiya|ekosistema|ferment|oqsil|bakteriya|virus|биологи|клетк|фотосинтез|генетик|днк|хромосом|эволюци|экосистем|фермент|белок|бактери/u],
-  ["math", /matematika|tenglama|tengsizlik|funksiya|hosila|integral|logarifm|ildiz|kvadrat|uchburchak|aylana|progressiya|matritsa|vektor|kasr|foiz|математик|уравнени|неравенств|функци|производн|интеграл|логарифм|треугольник|окружност|прогресс|матриц|вектор|дроб|процент/u],
+const nrm = (t: string) =>
+  t
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[ʻʼ’‘`´]/g, "'");
+const RX: [Subject, RegExp][] = [
+  [
+    "chemistry",
+    /kimyo|reaksiya|kislota|molyar|\bmol\b|oksid|elektroliz|ion tenglama|valent|davriy jadval|химия|реакци|кислот|молярн|оксид|электролиз|валентн|\bph\b|н2о|h2o|nacl|h2so4/u,
+  ],
+  [
+    "physics",
+    /fizika|tezlanish|tezlik|kuchlanish|qarshilik|tok kuchi|\bom\b|joul|vatt|nyuton|impuls|energiya|zaryad|magnit|optika|linza|tebranish|физик|ускорени|скорость|напряжени|сопротивлени|ньютон|импульс|энерги|заряд|магнит|линза|колебани/u,
+  ],
+  [
+    "biology",
+    /biologiya|hujayra|fotosintez|genetika|dnk|xromosoma|organizm|evolyutsiya|ekosistema|ferment|oqsil|bakteriya|virus|биологи|клетк|фотосинтез|генетик|днк|хромосом|эволюци|экосистем|фермент|белок|бактери/u,
+  ],
+  [
+    "math",
+    /matematika|tenglama|tengsizlik|funksiya|hosila|integral|logarifm|ildiz|kvadrat|uchburchak|aylana|progressiya|matritsa|vektor|kasr|foiz|математик|уравнени|неравенств|функци|производн|интеграл|логарифм|треугольник|окружност|прогресс|матриц|вектор|дроб|процент/u,
+  ],
 ];
 
 /** Keyword evidence only (uz / ru): the subject of a text, or undefined when nothing matches. First strong hit wins (specific sciences before math). */
@@ -52,8 +77,18 @@ export function detectSubject(text: string): Subject | undefined {
 }
 
 /** Subject of a job: router/scan value first, then keyword evidence, then the intent default (solve -> math, else other). */
-export function pickSubject(o: { routerSubject?: unknown; scanSubject?: unknown; text?: string; intent?: string }): Subject {
-  return normalizeSubject(o.routerSubject) ?? normalizeSubject(o.scanSubject) ?? detectSubject(o.text ?? "") ?? (o.intent === "solve" || o.intent === undefined ? "math" : "other");
+export function pickSubject(o: {
+  routerSubject?: unknown;
+  scanSubject?: unknown;
+  text?: string;
+  intent?: string;
+}): Subject {
+  return (
+    normalizeSubject(o.routerSubject) ??
+    normalizeSubject(o.scanSubject) ??
+    detectSubject(o.text ?? "") ??
+    (o.intent === "solve" || o.intent === undefined ? "math" : "other")
+  );
 }
 
 // ───────────── thread plumbing (pure) ─────────────
@@ -62,17 +97,29 @@ export function pickSubject(o: { routerSubject?: unknown; scanSubject?: unknown;
  * Methods that get the topic thread: RESULTS only. sendMessageDraft (progress + its stop button) deliberately stays in
  * the chat where the user just wrote, so the user sees it; the final message then lands in the subject topic.
  */
-export const THREAD_METHODS: ReadonlySet<string> = new Set(["sendMessage", "sendRichMessage", "sendDocument", "sendPoll"]);
+export const THREAD_METHODS: ReadonlySet<string> = new Set([
+  "sendMessage",
+  "sendRichMessage",
+  "sendDocument",
+  "sendPoll",
+]);
 
 /** Body for the call with the topic applied. A reply to a message outside the topic is dropped (it would point across threads). */
-export function withThread<B extends Record<string, unknown>>(method: string, body: B, threadId: number | undefined): B {
+export function withThread<B extends Record<string, unknown>>(
+  method: string,
+  body: B,
+  threadId: number | undefined,
+): B {
   if (!threadId || !THREAD_METHODS.has(method)) return body;
   const { reply_parameters: _drop, ...rest } = body as Record<string, unknown>;
   return { ...rest, message_thread_id: threadId } as unknown as B;
 }
 
 /** Telegram says the topic no longer exists (user deleted it): forget the row and fall back / recreate. */
-export const isThreadGone = (description: unknown): boolean => /thread not found|topic.{0,20}(not found|deleted|closed|invalid)|TOPIC_ID_INVALID|TOPIC_DELETED|message thread/i.test(String(description ?? ""));
+export const isThreadGone = (description: unknown): boolean =>
+  /thread not found|topic.{0,20}(not found|deleted|closed|invalid)|TOPIC_ID_INVALID|TOPIC_DELETED|message thread/i.test(
+    String(description ?? ""),
+  );
 
 // ───────────── the store ─────────────
 
@@ -122,7 +169,9 @@ export class TopicService {
   async threadFor(userId: string, chatId: number, subject: Subject): Promise<number | null> {
     if (!this.enabled()) return null;
     try {
-      const row = await this.prisma.userTopic.findUnique({ where: { userId_subject: { userId, subject } } });
+      const row = await this.prisma.userTopic.findUnique({
+        where: { userId_subject: { userId, subject } },
+      });
       if (row) return row.threadId;
       if ((this.unavailable.get(String(chatId)) ?? 0) > this.now()) return null;
       if (!(await this.botTopicsOn())) return null;
@@ -140,13 +189,21 @@ export class TopicService {
   }
 
   private async create(userId: string, chatId: number, subject: Subject): Promise<number | null> {
-    const again = await this.prisma.userTopic.findUnique({ where: { userId_subject: { userId, subject } } });
+    const again = await this.prisma.userTopic.findUnique({
+      where: { userId_subject: { userId, subject } },
+    });
     if (again) return again.threadId;
     const r = await this.tg("createForumTopic", { chat_id: chatId, name: TOPIC_TITLES[subject] });
     const threadId = (r.result as { message_thread_id?: unknown } | undefined)?.message_thread_id;
     if (!r.ok || typeof threadId !== "number") {
       const d = String(r.description ?? "");
-      this.unavailable.set(String(chatId), this.now() + (/topic|forum|not enabled|method/i.test(d) ? UNAVAILABLE_TTL_MS : SOFT_UNAVAILABLE_TTL_MS));
+      this.unavailable.set(
+        String(chatId),
+        this.now() +
+          (/topic|forum|not enabled|method/i.test(d)
+            ? UNAVAILABLE_TTL_MS
+            : SOFT_UNAVAILABLE_TTL_MS),
+      );
       logger.info("ai_topic_unavailable", { description: d.slice(0, 120) });
       return null;
     }
@@ -155,18 +212,26 @@ export class TopicService {
       return threadId;
     } catch (e) {
       // another process created the row first (unique index): use theirs and remove our duplicate topic
-      const existing = await this.prisma.userTopic.findUnique({ where: { userId_subject: { userId, subject } } }).catch(() => null);
+      const existing = await this.prisma.userTopic
+        .findUnique({ where: { userId_subject: { userId, subject } } })
+        .catch(() => null);
       if (existing) {
-        await this.tg("deleteForumTopic", { chat_id: chatId, message_thread_id: threadId }).catch(() => {});
+        await this.tg("deleteForumTopic", { chat_id: chatId, message_thread_id: threadId }).catch(
+          () => {},
+        );
         return existing.threadId;
       }
-      logger.warn("ai_topic_store_failed", { message: String((e as Error)?.message ?? e).slice(0, 120) });
+      logger.warn("ai_topic_store_failed", {
+        message: String((e as Error)?.message ?? e).slice(0, 120),
+      });
       return threadId;
     }
   }
 
   /** The topic was deleted by the user: forget it so the next result creates it again. */
   async forget(userId: string, subject: Subject, threadId?: number): Promise<void> {
-    await this.prisma.userTopic.deleteMany({ where: { userId, subject, ...(threadId ? { threadId } : {}) } }).catch(() => {});
+    await this.prisma.userTopic
+      .deleteMany({ where: { userId, subject, ...(threadId ? { threadId } : {}) } })
+      .catch(() => {});
   }
 }

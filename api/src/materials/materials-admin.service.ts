@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
@@ -135,8 +130,8 @@ export class MaterialsAdminService {
         category: dto.category ?? undefined,
         order: dto.order ?? undefined,
         tier: flags?.tier ?? undefined,
-        isPremium: flags ? flags.isPremium : dto.isPremium ?? undefined,
-        isDemo: flags ? flags.isDemo : dto.isDemo ?? undefined,
+        isPremium: flags ? flags.isPremium : (dto.isPremium ?? undefined),
+        isDemo: flags ? flags.isDemo : (dto.isDemo ?? undefined),
         isActive: dto.isActive ?? undefined,
       },
     });
@@ -145,7 +140,12 @@ export class MaterialsAdminService {
       if (!trn.lang || !trn.name?.trim()) continue;
       await this.prisma.materialModuleTranslation.upsert({
         where: { moduleId_lang: { moduleId: id, lang: trn.lang } },
-        create: { moduleId: id, lang: trn.lang, name: trn.name.trim(), description: trn.description?.trim() ?? "" },
+        create: {
+          moduleId: id,
+          lang: trn.lang,
+          name: trn.name.trim(),
+          description: trn.description?.trim() ?? "",
+        },
         update: { name: trn.name.trim(), description: trn.description?.trim() ?? undefined },
       });
     }
@@ -254,7 +254,13 @@ export class MaterialsAdminService {
     const fileId = randomUUID();
     const ext =
       dto.ext ??
-      (dto.type === "pdf" ? "pdf" : dto.type === "audio" ? "mp3" : dto.type === "image" ? "jpg" : "mp4");
+      (dto.type === "pdf"
+        ? "pdf"
+        : dto.type === "audio"
+          ? "mp3"
+          : dto.type === "image"
+            ? "jpg"
+            : "mp4");
     const key = LocalStorageProvider.buildKey(topicId, fileId, ext);
     await this.storage.put(key, buffer, dto.mime);
     try {
@@ -284,7 +290,9 @@ export class MaterialsAdminService {
    * yerga joylaydi. deliverVia="telegram"; default gate="channel" (kanal a'zosi YOKI premium).
    */
   async registerTelegram(topicId: string, dto: RegisterTelegramDto) {
-    const topic = await this.prisma.materialTopic.findFirst({ where: { id: topicId, isDeleted: false } });
+    const topic = await this.prisma.materialTopic.findFirst({
+      where: { id: topicId, isDeleted: false },
+    });
     if (!topic) throw new NotFoundException("Mavzu topilmadi");
     if (!ALLOWED_TYPES.includes(dto.type)) {
       throw new BadRequestException("type: pdf | audio | video | image bo'lishi kerak");

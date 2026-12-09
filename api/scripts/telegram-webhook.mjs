@@ -27,7 +27,14 @@ export function webhookUrl(env) {
   return `${String(env.PUBLIC_URL ?? "").replace(/\/+$/, "")}/api/v1/webhook/${env.WEBHOOK_SECRET}`;
 }
 
-const mask = (s, env) => String(s ?? "").split(env.TELEGRAM_WEBHOOK_SECRET_TOKEN || "\u0000").join("***").split(env.WEBHOOK_SECRET || "\u0000").join("***").split(env.BOT_TOKEN || "\u0000").join("<token>");
+const mask = (s, env) =>
+  String(s ?? "")
+    .split(env.TELEGRAM_WEBHOOK_SECRET_TOKEN || "\u0000")
+    .join("***")
+    .split(env.WEBHOOK_SECRET || "\u0000")
+    .join("***")
+    .split(env.BOT_TOKEN || "\u0000")
+    .join("<token>");
 
 export async function run(cmd, env, fetchImpl = fetch) {
   if (!env.BOT_TOKEN) return { ok: false, text: "BOT_TOKEN yo'q" };
@@ -50,19 +57,37 @@ export async function run(cmd, env, fetchImpl = fetch) {
     };
   }
   if (cmd === "set") {
-    if (!/^https:\/\//.test(env.PUBLIC_URL ?? "")) return { ok: false, text: "PUBLIC_URL https bo'lishi shart" };
-    if ((env.WEBHOOK_SECRET ?? "").length < 24) return { ok: false, text: "WEBHOOK_SECRET kamida 24 belgi" };
-    if (!/^[A-Za-z0-9_-]+$/.test(env.WEBHOOK_SECRET)) return { ok: false, text: "WEBHOOK_SECRET faqat A-Z a-z 0-9 _ - (URL yo'liga tushadi)" };
+    if (!/^https:\/\//.test(env.PUBLIC_URL ?? ""))
+      return { ok: false, text: "PUBLIC_URL https bo'lishi shart" };
+    if ((env.WEBHOOK_SECRET ?? "").length < 24)
+      return { ok: false, text: "WEBHOOK_SECRET kamida 24 belgi" };
+    if (!/^[A-Za-z0-9_-]+$/.test(env.WEBHOOK_SECRET))
+      return { ok: false, text: "WEBHOOK_SECRET faqat A-Z a-z 0-9 _ - (URL yo'liga tushadi)" };
     const st = env.TELEGRAM_WEBHOOK_SECRET_TOKEN ?? "";
-    if (st.length < 24) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'q yoki 24 belgidan qisqa" };
-    if (!/^[A-Za-z0-9_-]+$/.test(st) || st.length > 256) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN faqat A-Z a-z 0-9 _ - (<=256)" };
-    if (st === env.WEBHOOK_SECRET) return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'l siridan farq qilishi shart" };
-    const r = await api("setWebhook", { url: webhookUrl(env), max_connections: 20, drop_pending_updates: false, allowed_updates: ALLOWED_UPDATES, secret_token: st });
-    return { ok: !!r.ok, text: mask(r.ok ? "webhook o'rnatildi" : `Telegram xatosi: ${r.description}`, env) };
+    if (st.length < 24)
+      return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'q yoki 24 belgidan qisqa" };
+    if (!/^[A-Za-z0-9_-]+$/.test(st) || st.length > 256)
+      return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN faqat A-Z a-z 0-9 _ - (<=256)" };
+    if (st === env.WEBHOOK_SECRET)
+      return { ok: false, text: "TELEGRAM_WEBHOOK_SECRET_TOKEN yo'l siridan farq qilishi shart" };
+    const r = await api("setWebhook", {
+      url: webhookUrl(env),
+      max_connections: 20,
+      drop_pending_updates: false,
+      allowed_updates: ALLOWED_UPDATES,
+      secret_token: st,
+    });
+    return {
+      ok: !!r.ok,
+      text: mask(r.ok ? "webhook o'rnatildi" : `Telegram xatosi: ${r.description}`, env),
+    };
   }
   if (cmd === "delete") {
     const r = await api("deleteWebhook", { drop_pending_updates: false });
-    return { ok: !!r.ok, text: mask(r.ok ? "webhook o'chirildi" : `Telegram xatosi: ${r.description}`, env) };
+    return {
+      ok: !!r.ok,
+      text: mask(r.ok ? "webhook o'chirildi" : `Telegram xatosi: ${r.description}`, env),
+    };
   }
   return { ok: false, text: "buyruq: info | set | delete" };
 }
@@ -71,7 +96,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const args = process.argv.slice(2);
   const cmd = args[0];
   const ei = args.indexOf("--env");
-  const envPath = ei >= 0 ? args[ei + 1] : resolve(dirname(fileURLToPath(import.meta.url)), "../../.env");
+  const envPath =
+    ei >= 0 ? args[ei + 1] : resolve(dirname(fileURLToPath(import.meta.url)), "../../.env");
   let env;
   try {
     env = parseEnv(readFileSync(envPath, "utf-8"));

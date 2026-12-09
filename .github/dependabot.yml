@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: "main-oliymat"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      node-minor-and-patch:
+        update-types: ["minor", "patch"]
+    # TypeScript stays on 6.0 until NestJS and typescript-eslint support 7.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=6.1"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: "main-oliymat"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions-minor-and-patch:
+        update-types: ["minor", "patch"]
+    # The central workflows are referenced by their major tag on purpose.
+    ignore:
+      - dependency-name: "menarzullayev/.github*"

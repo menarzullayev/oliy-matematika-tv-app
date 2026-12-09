@@ -49,7 +49,9 @@ export function CourseList({
       </p>
 
       {courses.length === 0 && (
-        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>{t(lang, "no_courses")}</p>
+        <p style={{ opacity: 0.6, textAlign: "center", padding: "24px 0" }}>
+          {t(lang, "no_courses")}
+        </p>
       )}
 
       {courses.map((c) => {
@@ -95,7 +97,9 @@ export function CourseList({
 
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 15, fontWeight: 750, color: "var(--text)" }}>{c.title}</span>
+                <span style={{ fontSize: 15, fontWeight: 750, color: "var(--text)" }}>
+                  {c.title}
+                </span>
                 {locked && <span style={{ flex: "none" }}>🔒</span>}
               </div>
               {c.description && (
@@ -104,7 +108,15 @@ export function CourseList({
                 </div>
               )}
 
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 9, flexWrap: "wrap" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  marginTop: 9,
+                  flexWrap: "wrap",
+                }}
+              >
                 <span
                   style={{
                     display: "inline-flex",

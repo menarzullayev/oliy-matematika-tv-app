@@ -1,4 +1,4 @@
-import { test, beforeEach } from "node:test";
+import { test, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import {
   getBottomButton,
@@ -19,14 +19,26 @@ function webApp(version: string, over: Record<string, unknown> = {}) {
       const b = v.split(".").map(Number);
       return a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
     },
-    MainButton: { show: noop, hide: noop, onClick: noop, offClick: noop, setText: noop, enable: noop, disable: noop, showProgress: noop, hideProgress: noop },
+    MainButton: {
+      show: noop,
+      hide: noop,
+      onClick: noop,
+      offClick: noop,
+      setText: noop,
+      enable: noop,
+      disable: noop,
+      showProgress: noop,
+      hideProgress: noop,
+    },
     SettingsButton: { show: noop, hide: noop, onClick: noop, offClick: noop },
     CloudStorage: { setItem: noop, getItem: noop, removeItem: noop, getKeys: noop },
     ...over,
   };
 }
 function install(w: unknown) {
-  (globalThis as unknown as { window: unknown }).window = { Telegram: w === undefined ? undefined : { WebApp: w } };
+  (globalThis as unknown as { window: unknown }).window = {
+    Telegram: w === undefined ? undefined : { WebApp: w },
+  };
 }
 
 beforeEach(() => install(undefined));
@@ -76,7 +88,15 @@ test("feature detection: malformed MainButton (no onClick) -> fallback", () => {
 
 test("haptics preference gates HapticFeedback calls", () => {
   let n = 0;
-  install(webApp("9.0", { HapticFeedback: { impactOccurred: () => n++, notificationOccurred: () => n++, selectionChanged: () => n++ } }));
+  install(
+    webApp("9.0", {
+      HapticFeedback: {
+        impactOccurred: () => n++,
+        notificationOccurred: () => n++,
+        selectionChanged: () => n++,
+      },
+    }),
+  );
   setHapticsEnabled(true);
   haptic("light");
   assert.equal(n, 1);
