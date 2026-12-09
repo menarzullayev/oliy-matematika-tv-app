@@ -7,7 +7,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { composeEntitlements } from "../pricing/pricing";
+import { composeEntitlements } from "../shared/domain/entitlements";
 import {
   MAX_IMAGE_BYTES,
   SOLVER_PROVIDER,

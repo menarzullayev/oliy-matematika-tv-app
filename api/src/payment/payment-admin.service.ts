@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { computeExpiry } from "./subscription";
-import { extendExpiry } from "../pricing/pricing";
+import { extendExpiry } from "../shared/domain/entitlements";
 import { PricingService } from "../pricing/pricing.service";
 
 interface ReviewDto {

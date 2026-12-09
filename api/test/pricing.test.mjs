@@ -5,10 +5,9 @@ import {
   canTransition,
   isPurchasable,
   quote,
-  extendExpiry,
-  composeEntitlements,
   MAX_AMOUNT,
 } from "../dist/pricing/pricing.js";
+import { composeEntitlements, extendExpiry } from "../dist/shared/domain/entitlements.js";
 
 const ok = {
   code: "premium-monthly",

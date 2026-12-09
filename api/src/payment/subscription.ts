@@ -31,13 +31,3 @@ export function isSubscriptionActive(expiresAt: number | null, now: number = Dat
   if (expiresAt === null) return false;
   return expiresAt > now;
 }
-
-/** Referral mukofoti (premium-kun) qo'shilgan yangi muddat. */
-export function extendByDays(
-  expiresAt: number | null,
-  days: number,
-  now: number = Date.now(),
-): number {
-  const base = expiresAt !== null && expiresAt > now ? expiresAt : now;
-  return base + Math.max(0, days) * DAY_MS;
-}
