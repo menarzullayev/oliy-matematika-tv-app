@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { JwtGuard } from "../auth/jwt.guard";
 import { TestsService } from "./tests.service";
-import { RaschService } from "../rasch/rasch.service";
+import { RaschService } from "../rasch/application/rasch.service";
 
 @UseGuards(JwtGuard)
 @Controller()

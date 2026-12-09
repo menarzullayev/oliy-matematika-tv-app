@@ -1,7 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { PRACTICE_KINDS } from "../common/kinds";
-import { calibrateItems, scoreAttempt, type RaschResult } from "./rasch";
+import { BadRequestException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { PRACTICE_KINDS } from "../../common/kinds";
+import { calibrateItems, scoreAttempt, type RaschResult } from "../domain/rasch";
+import { RASCH_REPOSITORY, type RaschRepository } from "./rasch.repository";
 
 /** Kalibrlash uchun savolga kamida shuncha javob kerak (env bilan sozlanadi). */
 const MIN_N = Math.max(5, Number(process.env.RASCH_MIN_N ?? 20) || 20);
@@ -20,19 +20,10 @@ export interface RaschAttemptResult extends RaschResult {
 
 @Injectable()
 export class RaschService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(RASCH_REPOSITORY) private readonly repo: RaschRepository) {}
 
   async forAttempt(userId: string, attemptId: string): Promise<RaschAttemptResult> {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      select: {
-        id: true,
-        userId: true,
-        status: true,
-        kind: true,
-        answers: { select: { questionId: true, isCorrect: true } },
-      },
-    });
+    const attempt = await this.repo.findAttemptForScoring(attemptId);
     // egalik: boshqa foydalanuvchining urinishi — 403 (mavjudligi ham oshkor qilinmaydi)
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "completed") throw new BadRequestException("Urinish hali yakunlanmagan");
@@ -40,21 +31,13 @@ export class RaschService {
     const qids = attempt.answers.map((a) => a.questionId);
     const stats: Record<string, { correct: number; total: number }> = {};
     if (qids.length > 0) {
-      const base = {
-        questionId: { in: qids },
-        attempt: { status: "completed", kind: { notIn: [...PRACTICE_KINDS] } },
-      };
-      const [totals, corrects] = await Promise.all([
-        this.prisma.answerLog.groupBy({ by: ["questionId"], where: base, _count: { _all: true } }),
-        this.prisma.answerLog.groupBy({
-          by: ["questionId"],
-          where: { ...base, isCorrect: true },
-          _count: { _all: true },
-        }),
-      ]);
-      const cmap = new Map(corrects.map((c) => [c.questionId, c._count._all]));
+      const { totals, corrects } = await this.repo.countByQuestion({
+        questionIds: qids,
+        excludedKinds: [...PRACTICE_KINDS],
+      });
+      const cmap = new Map(corrects.map((c) => [c.questionId, c.count]));
       for (const t of totals)
-        stats[t.questionId] = { correct: cmap.get(t.questionId) ?? 0, total: t._count._all };
+        stats[t.questionId] = { correct: cmap.get(t.questionId) ?? 0, total: t.count };
     }
 
     const items = calibrateItems(stats, MIN_N);

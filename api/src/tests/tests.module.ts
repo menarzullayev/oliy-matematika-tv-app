@@ -5,12 +5,12 @@ import { TestsController } from "./tests.controller";
 import { PracticeService } from "./practice.service";
 import { PracticeController } from "./practice.controller";
 import { JwtGuard } from "../auth/jwt.guard";
-import { RaschService } from "../rasch/rasch.service";
+import { RaschModule } from "../rasch/rasch.module";
 import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [JwtModule.register({ secret: jwtSecret() })],
-  providers: [TestsService, PracticeService, RaschService, JwtGuard],
+  imports: [JwtModule.register({ secret: jwtSecret() }), RaschModule],
+  providers: [TestsService, PracticeService, JwtGuard],
   controllers: [TestsController, PracticeController],
 })
 export class TestsModule {}
