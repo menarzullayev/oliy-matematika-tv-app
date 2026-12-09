@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { join } from "path";
 import { PAID_TIERS } from "@malakapro/shared";
-import { PAYMENT_PROVIDER, type PaymentProvider } from "./payment.provider";
+import { PAYMENT_PROVIDER, type PaymentProvider } from "./payment-provider.port";
 import { PAYMENT_REPOSITORY, type PaymentRepository } from "./payment.repository";
 import { RECEIPT_STORE, type ReceiptStore } from "./receipt-store.port";
 import { tierCatalog } from "../domain/tiers";

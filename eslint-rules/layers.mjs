@@ -84,8 +84,6 @@ function allowedRelative(here, target, abs) {
   if (CROSS_CUTTING.includes(target.module))
     return here.layer === "presentation" || here.layer === "module";
   if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";
-  if (target.module === "storage")
-    return here.layer === "infrastructure" || here.layer === "module";
   if (target.layer === "unknown" || target.layer === "root") return false;
   // a module file is the composition root: it may wire its own layers and other features' application and module files
   if (here.layer === "module" && (target.layer === "application" || target.layer === "module"))

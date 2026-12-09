@@ -4,7 +4,7 @@ import type {
   InitiatePaymentResult,
   PaymentInstructions,
   PaymentProvider,
-} from "../application/payment.provider";
+} from "../application/payment-provider.port";
 
 @Injectable()
 export class ManualProvider implements PaymentProvider {

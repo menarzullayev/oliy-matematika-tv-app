@@ -7,7 +7,7 @@ import { LocalStorageProvider } from "../storage/local-storage.provider";
 import { PricingModule } from "../pricing/pricing.module";
 import { PricingService } from "../pricing/application/pricing.service";
 import { jwtSecret } from "../common/jwt-secret";
-import { PAYMENT_PROVIDER } from "./application/payment.provider";
+import { PAYMENT_PROVIDER } from "./application/payment-provider.port";
 import { PAYMENT_REPOSITORY } from "./application/payment.repository";
 import { PRICING_PORT } from "./application/pricing.port";
 import { RECEIPT_STORE } from "./application/receipt-store.port";
