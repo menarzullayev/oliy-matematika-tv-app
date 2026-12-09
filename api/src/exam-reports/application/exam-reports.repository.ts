@@ -15,9 +15,7 @@ export interface ExamReportRow {
 }
 
 export type SubmitOutcome =
-  | { kind: "created"; row: ExamReportRow }
-  | { kind: "limit" }
-  | { kind: "duplicate" };
+  { kind: "created"; row: ExamReportRow } | { kind: "limit" } | { kind: "duplicate" };
 
 export interface ExamReportsRepository {
   /**
@@ -32,7 +30,9 @@ export interface ExamReportsRepository {
     windowStart: Date;
     dailyLimit: number;
   }): Promise<SubmitOutcome>;
-  findMine(userId: string): Promise<Pick<ExamReportRow, "id" | "examName" | "status" | "createdAt">[]>;
+  findMine(
+    userId: string,
+  ): Promise<Pick<ExamReportRow, "id" | "examName" | "status" | "createdAt">[]>;
   /** examName is already cleaned by the service; undefined means no filter. */
   findApprovedPublic(
     examName: string | undefined,

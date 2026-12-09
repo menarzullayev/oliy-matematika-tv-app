@@ -32,7 +32,9 @@ export interface CourseListRow {
 
 export interface CoursesRepository {
   /** course.findUnique by id: the paywall fields only. */
-  findCourseAccess(courseId: string): Promise<{ isPremium: boolean; isDemo: boolean; tier: string } | null>;
+  findCourseAccess(
+    courseId: string,
+  ): Promise<{ isPremium: boolean; isDemo: boolean; tier: string } | null>;
   /** Active, not deleted courses with translations and their active lessons (ids), oldest order first. */
   listActiveWithLessonIds(): Promise<CourseListRow[]>;
   /** Same filter as above, lessons (ids) only. */

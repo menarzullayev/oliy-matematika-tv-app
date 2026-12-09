@@ -44,7 +44,9 @@ function fakeExamRepo(over = {}) {
 test("exam-reports service: submit maps limit to 429, duplicate to 409, created to {id, status}", async () => {
   const day = new Date("2026-01-02T00:00:00Z");
   const ok = fakeExamRepo();
-  expect(await new ExamReportsService(ok.repo).submit("u1", { examName: "Milliy", text: TEXT }, day)).toEqual({
+  expect(
+    await new ExamReportsService(ok.repo).submit("u1", { examName: "Milliy", text: TEXT }, day),
+  ).toEqual({
     id: "r1",
     status: "pending",
   });
@@ -63,8 +65,14 @@ test("exam-reports service: submit maps limit to 429, duplicate to 409, created 
 test("exam-reports service: submit rejects extra keys and short text before the port", async () => {
   const f = fakeExamRepo();
   const svc = new ExamReportsService(f.repo);
-  expect((await errorOf(svc.submit("u1", { examName: "Milliy", text: TEXT, status: "approved" }))).getStatus()).toBe(400);
-  expect((await errorOf(svc.submit("u1", { examName: "Milliy", text: "qisqa" }))).getStatus()).toBe(400);
+  expect(
+    (
+      await errorOf(svc.submit("u1", { examName: "Milliy", text: TEXT, status: "approved" }))
+    ).getStatus(),
+  ).toBe(400);
+  expect((await errorOf(svc.submit("u1", { examName: "Milliy", text: "qisqa" }))).getStatus()).toBe(
+    400,
+  );
   expect(f.calls).toHaveLength(0);
 });
 
@@ -87,11 +95,16 @@ test("exam-reports service: review maps missing, illegal transition, lost race a
   const pending = new ExamReportsService(fakeExamRepo({ cur: { status: "pending" } }).repo);
   expect((await errorOf(pending.review("a", "x", { status: "taken_down" }))).getStatus()).toBe(400);
 
-  const raced = new ExamReportsService(fakeExamRepo({ cur: { status: "pending" }, ok: false }).repo);
+  const raced = new ExamReportsService(
+    fakeExamRepo({ cur: { status: "pending" }, ok: false }).repo,
+  );
   expect((await errorOf(raced.review("a", "x", { status: "approved" }))).getStatus()).toBe(400);
 
   const done = new ExamReportsService(fakeExamRepo({ cur: { status: "pending" } }).repo);
-  expect(await done.review("a", "x", { status: "approved", note: "  ok  " })).toEqual({ id: "x", status: "approved" });
+  expect(await done.review("a", "x", { status: "approved", note: "  ok  " })).toEqual({
+    id: "x",
+    status: "approved",
+  });
 });
 
 function fakePrisma(over = {}) {
@@ -119,7 +132,14 @@ function fakePrisma(over = {}) {
 test("exam-reports adapter: submit runs count, duplicate check and create in one transaction, in that order", async () => {
   const p = fakePrisma();
   const repo = new PrismaExamReportsRepository(p);
-  const input = { userId: "u1", examName: "M", text: TEXT, dedupeKey: "k", windowStart: new Date(0), dailyLimit: 10 };
+  const input = {
+    userId: "u1",
+    examName: "M",
+    text: TEXT,
+    dedupeKey: "k",
+    windowStart: new Date(0),
+    dailyLimit: 10,
+  };
   const out = await repo.submitWithDailyLimit(input);
   expect(out.kind).toBe("created");
   expect(out.row.status).toBe("pending");
@@ -134,17 +154,30 @@ test("exam-reports adapter: submit runs count, duplicate check and create in one
 test("exam-reports adapter: review updates only the status it read; count 1 is success", async () => {
   const p = fakePrisma({ updated: 0 });
   const repo = new PrismaExamReportsRepository(p);
-  const input = { id: "x", fromStatus: "pending", toStatus: "approved", reviewedBy: "a", reviewNote: null, reviewedAt: new Date(0) };
+  const input = {
+    id: "x",
+    fromStatus: "pending",
+    toStatus: "approved",
+    reviewedBy: "a",
+    reviewNote: null,
+    reviewedAt: new Date(0),
+  };
   expect(await repo.reviewIfStatusUnchanged(input)).toBe(false);
   expect(p.log[0][1].where).toEqual({ id: "x", status: "pending" });
-  expect(await new PrismaExamReportsRepository(fakePrisma({ updated: 1 })).reviewIfStatusUnchanged(input)).toBe(true);
+  expect(
+    await new PrismaExamReportsRepository(fakePrisma({ updated: 1 })).reviewIfStatusUnchanged(
+      input,
+    ),
+  ).toBe(true);
 });
 
 // ───────── brand ─────────
 function fakeBrandRepo(over = {}) {
   return {
     listActiveOfficial: async () => [{ kind: "channel", handle: "h", title: "t" }],
-    listActiveForVerify: async () => [{ handle: "oliymatematikatv", kind: "channel", title: "Oliy", active: true }],
+    listActiveForVerify: async () => [
+      { handle: "oliymatematikatv", kind: "channel", title: "Oliy", active: true },
+    ],
     findByHandle: async () => over.existing ?? null,
     create: async (i) => ({ id: "b1", ...i, active: true, createdAt: new Date(0) }),
     setActive: async () => over.count ?? 1,
@@ -154,13 +187,33 @@ function fakeBrandRepo(over = {}) {
 
 test("brand service: create validates kind, handle and title, refuses a duplicate handle", async () => {
   const svc = new BrandService(fakeBrandRepo());
-  expect((await errorOf(svc.create({ kind: "chat", handle: "@OliyMatematikaTV", title: "Oliy" }))).getStatus()).toBe(400);
-  expect((await errorOf(svc.create({ kind: "channel", handle: "a!", title: "Oliy" }))).getStatus()).toBe(400);
-  expect((await errorOf(svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "a" }))).getStatus()).toBe(400);
-  expect((await errorOf(svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: 5 }))).getStatus()).toBe(400);
+  expect(
+    (
+      await errorOf(svc.create({ kind: "chat", handle: "@OliyMatematikaTV", title: "Oliy" }))
+    ).getStatus(),
+  ).toBe(400);
+  expect(
+    (await errorOf(svc.create({ kind: "channel", handle: "a!", title: "Oliy" }))).getStatus(),
+  ).toBe(400);
+  expect(
+    (
+      await errorOf(svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "a" }))
+    ).getStatus(),
+  ).toBe(400);
+  expect(
+    (
+      await errorOf(svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: 5 }))
+    ).getStatus(),
+  ).toBe(400);
   const dup = new BrandService(fakeBrandRepo({ existing: { id: "old" } }));
-  expect((await errorOf(dup.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "Oliy" }))).getStatus()).toBe(409);
-  expect(await svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "Oliy  Matematika" })).toMatchObject({
+  expect(
+    (
+      await errorOf(dup.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "Oliy" }))
+    ).getStatus(),
+  ).toBe(409);
+  expect(
+    await svc.create({ kind: "channel", handle: "@OliyMatematikaTV", title: "Oliy  Matematika" }),
+  ).toMatchObject({
     kind: "channel",
     handle: "oliymatematikatv",
     title: "Oliy Matematika",
@@ -168,9 +221,18 @@ test("brand service: create validates kind, handle and title, refuses a duplicat
 });
 
 test("brand service: setActive maps a missing row to 404; verify uses active assets only", async () => {
-  expect((await errorOf(new BrandService(fakeBrandRepo({ count: 0 })).setActive("x", { active: true }))).getStatus()).toBe(404);
-  expect((await errorOf(new BrandService(fakeBrandRepo()).setActive("x", { active: "no" }))).getStatus()).toBe(400);
-  expect(await new BrandService(fakeBrandRepo()).setActive("x", { active: false })).toEqual({ id: "x", active: false });
+  expect(
+    (
+      await errorOf(new BrandService(fakeBrandRepo({ count: 0 })).setActive("x", { active: true }))
+    ).getStatus(),
+  ).toBe(404);
+  expect(
+    (await errorOf(new BrandService(fakeBrandRepo()).setActive("x", { active: "no" }))).getStatus(),
+  ).toBe(400);
+  expect(await new BrandService(fakeBrandRepo()).setActive("x", { active: false })).toEqual({
+    id: "x",
+    active: false,
+  });
   expect(await new BrandService(fakeBrandRepo()).verify("@OliyMatematikaTV")).toEqual({
     status: "official",
     kind: "channel",
@@ -183,8 +245,18 @@ test("brand adapter: setActive returns the count; create passes the three fields
   const repo = new PrismaBrandRepository(p);
   expect(await repo.setActive("x", true)).toBe(0);
   expect(p.log[0][1]).toEqual({ where: { id: "x" }, data: { active: true } });
-  const created = await new PrismaBrandRepository(fakePrisma()).create({ kind: "bot", handle: "bot1", title: "T" });
-  expect(created).toMatchObject({ id: "b1", kind: "bot", handle: "bot1", title: "T", active: true });
+  const created = await new PrismaBrandRepository(fakePrisma()).create({
+    kind: "bot",
+    handle: "bot1",
+    title: "T",
+  });
+  expect(created).toMatchObject({
+    id: "b1",
+    kind: "bot",
+    handle: "bot1",
+    title: "T",
+    active: true,
+  });
 });
 
 // ───────── courses ─────────
@@ -198,9 +270,31 @@ function fakeCoursesRepo(over = {}) {
     findLessonWithTranslations: async () => over.lesson ?? null,
     findLessonNotDeleted: async () => over.lesson ?? null,
     findLessonAttempt: async () => over.attempt ?? null,
-    upsertInProgress: async (u, l) => (calls.push(["upsert", u, l]), { id: "a1", userId: u, lessonId: l, status: "in_progress", progressPercent: 0, startedAt: new Date(0), finishedAt: null }),
+    upsertInProgress: async (u, l) => (
+      calls.push(["upsert", u, l]),
+      {
+        id: "a1",
+        userId: u,
+        lessonId: l,
+        status: "in_progress",
+        progressPercent: 0,
+        startedAt: new Date(0),
+        finishedAt: null,
+      }
+    ),
     findLessonAttemptById: async () => over.byId ?? null,
-    markLessonCompleted: async (id, at) => (calls.push(["complete", id, at]), { id, userId: "u1", lessonId: "l1", status: "completed", progressPercent: 100, startedAt: new Date(0), finishedAt: at }),
+    markLessonCompleted: async (id, at) => (
+      calls.push(["complete", id, at]),
+      {
+        id,
+        userId: "u1",
+        lessonId: "l1",
+        status: "completed",
+        progressPercent: 100,
+        startedAt: new Date(0),
+        finishedAt: at,
+      }
+    ),
     completedLessonIdsInCourse: async () => over.done ?? [],
     completedLessonIdsIn: async () => over.done ?? [],
     findUserAccess: async () => over.user ?? null,
@@ -211,10 +305,18 @@ function fakeCoursesRepo(over = {}) {
 test("courses domain: paywall rule for lessons and premium access by role", () => {
   expect(lessonRequiresPremium({ tier: "free" }, null)).toBe(false);
   expect(lessonRequiresPremium({ tier: "standart" }, null)).toBe(true);
-  expect(lessonRequiresPremium({ tier: "free" }, { isPremium: true, isDemo: false, tier: "free" })).toBe(true);
-  expect(lessonRequiresPremium({ tier: "free" }, { isPremium: true, isDemo: true, tier: "free" })).toBe(false);
-  expect(lessonRequiresPremium({ tier: "free" }, { isPremium: false, isDemo: false, tier: "pro" })).toBe(true);
-  expect(lessonRequiresPremium({ tier: "free" }, { isPremium: false, isDemo: false, tier: "demo" })).toBe(false);
+  expect(
+    lessonRequiresPremium({ tier: "free" }, { isPremium: true, isDemo: false, tier: "free" }),
+  ).toBe(true);
+  expect(
+    lessonRequiresPremium({ tier: "free" }, { isPremium: true, isDemo: true, tier: "free" }),
+  ).toBe(false);
+  expect(
+    lessonRequiresPremium({ tier: "free" }, { isPremium: false, isDemo: false, tier: "pro" }),
+  ).toBe(true);
+  expect(
+    lessonRequiresPremium({ tier: "free" }, { isPremium: false, isDemo: false, tier: "demo" }),
+  ).toBe(false);
   expect(hasPremiumAccess({ isPremium: false, role: "admin" })).toBe(true);
   expect(hasPremiumAccess({ isPremium: false, role: "superadmin" })).toBe(true);
   expect(hasPremiumAccess({ isPremium: true, role: "user" })).toBe(true);
@@ -223,25 +325,54 @@ test("courses domain: paywall rule for lessons and premium access by role", () =
 });
 
 test("courses service: getLesson and startAttempt apply the paywall before any attempt is written", async () => {
-  const lesson = { id: "l1", courseId: "c1", tier: "free", order: 1, isDeleted: false, isActive: true, translations: [{ lang: "uz", title: "T", body: "B", stepsJson: null }] };
-  const f = fakeCoursesRepo({ lesson, course: { isPremium: true, isDemo: false, tier: "free" }, user: { isPremium: false, role: "user" } });
+  const lesson = {
+    id: "l1",
+    courseId: "c1",
+    tier: "free",
+    order: 1,
+    isDeleted: false,
+    isActive: true,
+    translations: [{ lang: "uz", title: "T", body: "B", stepsJson: null }],
+  };
+  const f = fakeCoursesRepo({
+    lesson,
+    course: { isPremium: true, isDemo: false, tier: "free" },
+    user: { isPremium: false, role: "user" },
+  });
   const svc = new CoursesService(f.repo);
   expect((await errorOf(svc.getLesson("u1", "l1", "uz"))).getStatus()).toBe(403);
   expect((await errorOf(svc.startAttempt("u1", "l1"))).getStatus()).toBe(403);
   expect(f.calls).toHaveLength(0);
-  const paid = fakeCoursesRepo({ lesson, course: { isPremium: true, isDemo: false, tier: "free" }, user: { isPremium: true, role: "user" } });
+  const paid = fakeCoursesRepo({
+    lesson,
+    course: { isPremium: true, isDemo: false, tier: "free" },
+    user: { isPremium: true, role: "user" },
+  });
   expect((await new CoursesService(paid.repo).getLesson("u1", "l1", "uz")).body).toBe("B");
-  expect(await new CoursesService(paid.repo).startAttempt("u1", "l1")).toMatchObject({ attemptId: "a1", status: "in_progress" });
+  expect(await new CoursesService(paid.repo).startAttempt("u1", "l1")).toMatchObject({
+    attemptId: "a1",
+    status: "in_progress",
+  });
 });
 
 test("courses service: complete keeps finishedAt on a completed attempt and refuses other users", async () => {
-  const done = { id: "a1", userId: "u1", lessonId: "l1", status: "completed", progressPercent: 100, startedAt: new Date(0), finishedAt: new Date(5) };
+  const done = {
+    id: "a1",
+    userId: "u1",
+    lessonId: "l1",
+    status: "completed",
+    progressPercent: 100,
+    startedAt: new Date(0),
+    finishedAt: new Date(5),
+  };
   const f = fakeCoursesRepo({ byId: done });
   const res = await new CoursesService(f.repo).complete("u1", "a1");
   expect(res.finishedAt).toEqual(new Date(5));
   expect(f.calls).toHaveLength(0);
   const other = fakeCoursesRepo({ byId: done });
-  expect((await errorOf(new CoursesService(other.repo).complete("u2", "a1"))).getStatus()).toBe(403);
+  expect((await errorOf(new CoursesService(other.repo).complete("u2", "a1"))).getStatus()).toBe(
+    403,
+  );
   const open = fakeCoursesRepo({ byId: { ...done, status: "in_progress", finishedAt: null } });
   await new CoursesService(open.repo).complete("u1", "a1");
   expect(open.calls[0][0]).toBe("complete");
@@ -249,7 +380,10 @@ test("courses service: complete keeps finishedAt on a completed attempt and refu
 
 test("courses service: myProgress computes totals and percentage from the completed ids", async () => {
   const f = fakeCoursesRepo({
-    progressCourses: [{ id: "c1", lessons: [{ id: "l1" }, { id: "l2" }] }, { id: "c2", lessons: [] }],
+    progressCourses: [
+      { id: "c1", lessons: [{ id: "l1" }, { id: "l2" }] },
+      { id: "c2", lessons: [] },
+    ],
     done: ["l1"],
   });
   expect(await new CoursesService(f.repo).myProgress("u1")).toEqual([

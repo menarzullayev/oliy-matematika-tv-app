@@ -148,9 +148,17 @@ test("allowed: the module file wires its own layers, auth guards and @nestjs pac
 
 // L2-1 (exam-reports, brand, courses): the same rule, checked on each feature's real files (0008.123).
 const L21 = {
-  "exam-reports": { infra: "prisma-exam-reports.repository", service: "exam-reports.service", port: "exam-reports.repository" },
+  "exam-reports": {
+    infra: "prisma-exam-reports.repository",
+    service: "exam-reports.service",
+    port: "exam-reports.repository",
+  },
   brand: { infra: "prisma-brand.repository", service: "brand.service", port: "brand.repository" },
-  courses: { infra: "prisma-courses.repository", service: "courses.service", port: "courses.repository" },
+  courses: {
+    infra: "prisma-courses.repository",
+    service: "courses.service",
+    port: "courses.repository",
+  },
 };
 for (const [f, n] of Object.entries(L21)) {
   const APP_F = `api/src/${f}/application/x.ts`;
@@ -187,11 +195,17 @@ for (const [f, n] of Object.entries(L21)) {
 }
 test("forbidden: brand imports exam-reports (another feature)", () => {
   expect(
-    reported(`import { canReview } from "../../exam-reports/domain/moderation";`, "api/src/brand/application/x.ts"),
+    reported(
+      `import { canReview } from "../../exam-reports/domain/moderation";`,
+      "api/src/brand/application/x.ts",
+    ),
   ).toHaveLength(1);
 });
 test("forbidden: courses application imports the paywall of another feature", () => {
   expect(
-    reported(`import { x } from "../../simulator/domain/scoring";`, "api/src/courses/application/x.ts"),
+    reported(
+      `import { x } from "../../simulator/domain/scoring";`,
+      "api/src/courses/application/x.ts",
+    ),
   ).toHaveLength(1);
 });

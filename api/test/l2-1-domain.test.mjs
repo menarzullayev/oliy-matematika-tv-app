@@ -3,7 +3,11 @@
  * C1 imports the current paths; the move commit repoints the imports to domain/ (same assertions).
  */
 import { expect, test } from "vitest";
-import { canReview, validateReport, REPORT_TRANSITIONS } from "../src/exam-reports/domain/moderation.ts";
+import {
+  canReview,
+  validateReport,
+  REPORT_TRANSITIONS,
+} from "../src/exam-reports/domain/moderation.ts";
 import { normalizeHandle, verifyHandle } from "../src/brand/domain/brand.ts";
 import { computeProgress } from "../src/courses/domain/progress.ts";
 
@@ -15,7 +19,12 @@ test("exam-reports: canReview follows the transition table", () => {
   expect(canReview("rejected", "approved")).toBe(false);
   expect(canReview("taken_down", "approved")).toBe(false);
   expect(canReview("x", "approved")).toBe(false);
-  expect(Object.keys(REPORT_TRANSITIONS).sort()).toEqual(["approved", "pending", "rejected", "taken_down"]);
+  expect(Object.keys(REPORT_TRANSITIONS).sort()).toEqual([
+    "approved",
+    "pending",
+    "rejected",
+    "taken_down",
+  ]);
 });
 
 test("exam-reports: validateReport bounds and types", () => {
