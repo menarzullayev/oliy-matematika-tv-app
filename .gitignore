@@ -49,3 +49,7 @@ ds-bundle/
 .pnpm-store/
 .pr1-*.log
 .base-*.log
+
+# e2e test DB built at test time (api/test/global-setup.mjs), and DB backups: never commit
+api/prisma/e2e-*
+*.db.bak*
