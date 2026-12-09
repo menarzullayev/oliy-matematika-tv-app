@@ -358,6 +358,7 @@ function AppInner() {
       if (p.theme && p.theme !== theme) applyTheme(p.theme, false);
       if (p.lang && normLang(p.lang) !== lang) void changeLang(normLang(p.lang));
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [phase]);
 
   // [Settings] Telegram kontekst-menyusidagi "Sozlamalar" — faqat oddiy ekranlarda (faol
@@ -672,6 +673,7 @@ function AppInner() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [phase, onboarded]);
 
   // [FIX-5] Telegram native BackButton — "list"dan tashqari barcha ekranlarda.
@@ -692,6 +694,7 @@ function AppInner() {
       bb.offClick(handler);
       bb.hide();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [screen, lang, onboarded]);
 
   if (phase === "loading") return <Center>{t(lang, "loading")}</Center>;

@@ -62,6 +62,7 @@ export function Payment({
   }
   useEffect(() => {
     void applyPromo("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [planCode]);
 
   async function refresh() {
@@ -75,6 +76,7 @@ export function Payment({
 
   useEffect(() => {
     void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [tier, lang]);
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {

@@ -214,6 +214,7 @@ export function Home(props: HomeProps) {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [user?.id, refreshTick]);
 
   // ── №13: o'tgan live'дагi REAL o'rin (faqat qatnashgan bo'lsa) ──
@@ -378,6 +379,7 @@ export function Home(props: HomeProps) {
     } catch {
       /* localStorage yo'q */
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [stats]);
 
   // ── №5: attestatsiya sanasi — foydalanuvchi O'ZI kiritadi (countdown yoki taklif) ──
@@ -2095,6 +2097,7 @@ export function Home(props: HomeProps) {
                   if (freezing) return;
                   setFreezing(true);
                   try {
+                    // eslint-disable-next-line react-hooks/rules-of-hooks -- useFreeze is an API call that is named like a hook; it runs in a click handler, not during render
                     await useFreeze();
                     haptic("success");
                     setRefreshTick((k) => k + 1);

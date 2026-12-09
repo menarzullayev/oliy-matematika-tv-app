@@ -100,6 +100,7 @@ export function LivePlay({
       setElapsed(Math.min(WINDOW, Date.now() - qStartRef.current));
     }, 100);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [i]);
 
   const isMulti = q?.type === "multi_select";

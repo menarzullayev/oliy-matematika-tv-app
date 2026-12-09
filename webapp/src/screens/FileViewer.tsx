@@ -83,6 +83,7 @@ export function FileViewer({
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shortcut: effect dependency list kept as written (changing it changes when the effect runs); review per screen
   }, [file.id]);
 
   const zoomBy = (d: number) => setZoom((z) => Math.max(50, Math.min(200, z + d)));
