@@ -6,17 +6,17 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { composeEntitlements } from "../shared/domain/entitlements";
+import { composeEntitlements } from "../../shared/domain/entitlements";
 import {
   MAX_IMAGE_BYTES,
-  SOLVER_PROVIDER,
   SolverFailedError,
   SolverUnavailableError,
   detectImage,
   runPipeline,
   type SolverProvider,
-} from "./solver";
-import { SOLVE_QUOTA, type SolveQuotaPort } from "./application/solve-quota.port";
+} from "../domain/solver";
+import { SOLVER_PROVIDER } from "./solver.provider";
+import { SOLVE_QUOTA, type SolveQuotaPort } from "./solve-quota.port";
 
 /** Kunlik limit (tier bo'yicha). Env bilan sozlanadi; yo'q bo'lsa konservativ default. */
 export function dailyLimit(tier: string): number {

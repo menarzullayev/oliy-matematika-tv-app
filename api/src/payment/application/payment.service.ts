@@ -7,14 +7,13 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from "@nestjs/common";
-import { Cron, CronExpression } from "@nestjs/schedule";
 import { join } from "path";
 import { PAID_TIERS } from "@malakapro/shared";
-import { PrismaService } from "../prisma/prisma.service";
-import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
-import { PAYMENT_PROVIDER, PaymentProvider } from "./payment.provider";
-import { tierCatalog } from "./tiers";
-import { PRICING_PORT, type PricingPort } from "./application/pricing.port";
+import { PAYMENT_PROVIDER, type PaymentProvider } from "./payment-provider.port";
+import { PAYMENT_REPOSITORY, type PaymentRepository } from "./payment.repository";
+import { RECEIPT_STORE, type ReceiptStore } from "./receipt-store.port";
+import { tierCatalog } from "../domain/tiers";
+import { PRICING_PORT, type PricingPort } from "./pricing.port";
 
 interface CreateRequestDto {
   tier: string;
@@ -32,8 +31,8 @@ export class PaymentService implements OnModuleInit {
   private readonly logger = new Logger(PaymentService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
-    @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+    @Inject(PAYMENT_REPOSITORY) private readonly repo: PaymentRepository,
+    @Inject(RECEIPT_STORE) private readonly receipts: ReceiptStore,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
   ) {}
@@ -51,33 +50,20 @@ export class PaymentService implements OnModuleInit {
    * Bu cron muddati o'tgan active obunalarni `expired` qiladi va boshqa aktiv obunasi
    * bo'lmagan userlarga `isPremium=false` beradi (admin/superadmin ROL orqali ochiq qoladi).
    */
-  @Cron(CronExpression.EVERY_HOUR, { name: "premium-expiry-reconcile" })
   async reconcileExpiredPremium(): Promise<{ expiredSubs: number; clearedUsers: number }> {
     const now = new Date();
-    const expiring = await this.prisma.subscription.findMany({
-      where: { status: "active", expiresAt: { not: null, lt: now } },
-      select: { id: true, userId: true },
-    });
+    const expiring = await this.repo.expiringSubs(now);
     if (expiring.length === 0) return { expiredSubs: 0, clearedUsers: 0 };
 
-    await this.prisma.subscription.updateMany({
-      where: { id: { in: expiring.map((s) => s.id) } },
-      data: { status: "expired" },
-    });
+    await this.repo.expireSubs(expiring.map((s) => s.id));
 
     const userIds = [...new Set(expiring.map((s) => s.userId))];
     let clearedUsers = 0;
     for (const userId of userIds) {
       // Muddatsiz (expiresAt=null) yoki hali amal qiladigan aktiv obuna qolganmi?
-      const stillActive = await this.prisma.subscription.count({
-        where: { userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-      });
+      const stillActive = await this.repo.countStillActive(userId, now);
       if (stillActive === 0) {
-        const res = await this.prisma.user.updateMany({
-          where: { id: userId, isPremium: true },
-          data: { isPremium: false },
-        });
-        clearedUsers += res.count;
+        clearedUsers += await this.repo.clearPremium(userId);
       }
     }
     if (clearedUsers > 0 || expiring.length > 0) {
@@ -90,11 +76,7 @@ export class PaymentService implements OnModuleInit {
 
   /** Yagona sozlama qatorini (bo'lmasa yaratib) qaytaradi. */
   private async settings() {
-    return this.prisma.paymentSettings.upsert({
-      where: { id: "singleton" },
-      create: { id: "singleton" },
-      update: {},
-    });
+    return this.repo.getSettings();
   }
 
   /** Tarif narxi (so'm) — PaymentSettings'дан. */
@@ -189,26 +171,21 @@ export class PaymentService implements OnModuleInit {
     }
 
     // Avval yozuv (id kerak — chek storage kalitini yasash uchun).
-    const request = await this.prisma.paymentRequest.create({
-      data: {
-        userId,
-        tier,
-        amount,
-        method: this.provider.method,
-        status: "pending",
-        ...(snapshot ?? {}),
-      },
+    const request = await this.repo.createRequest({
+      userId,
+      tier,
+      amount,
+      method: this.provider.method,
+      status: "pending",
+      ...(snapshot ?? {}),
     });
 
     if (receipt) {
       const buffer = receipt;
       const ext = (dto.ext ?? "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8);
       const key = join("receipts", `${request.id}${ext ? "." + ext : ""}`);
-      await this.storage.put(key, buffer, dto.mime);
-      await this.prisma.paymentRequest.update({
-        where: { id: request.id },
-        data: { receiptStorageKey: key },
-      });
+      await this.receipts.put(key, buffer, dto.mime);
+      await this.repo.setReceiptKey(request.id, key);
       request.receiptStorageKey = key;
     }
 
@@ -224,11 +201,7 @@ export class PaymentService implements OnModuleInit {
 
   /** Foydalanuvchining to'lov so'rovlari. */
   async myRequests(userId: string) {
-    const rows = await this.prisma.paymentRequest.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    });
+    const rows = await this.repo.recentRequests(userId);
     return rows.map((r) => ({
       id: r.id,
       tier: r.tier,
@@ -243,12 +216,9 @@ export class PaymentService implements OnModuleInit {
 
   /** Foydalanuvchining joriy obunasi (faol bo'lsa). */
   async myStatus(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.repo.findUser(userId);
     if (!user) throw new NotFoundException("Foydalanuvchi topilmadi");
-    const sub = await this.prisma.subscription.findFirst({
-      where: { userId, status: "active", expiresAt: { gt: new Date() } },
-      orderBy: { expiresAt: "desc" },
-    });
+    const sub = await this.repo.findActiveSub(userId, new Date());
     return {
       isPremium: user.isPremium,
       tier: sub?.tier ?? "free",
@@ -259,9 +229,7 @@ export class PaymentService implements OnModuleInit {
 
   /** Chekni admin ko'rish uchun signed URL (guard controllerда). */
   async receiptUrl(userId: string, requestId: string) {
-    const req = await this.prisma.paymentRequest.findUnique({
-      where: { id: requestId },
-    });
+    const req = await this.repo.findRequest(requestId);
     if (!req) throw new NotFoundException("To'lov so'rovi topilmadi");
     if (req.userId !== userId) throw new ForbiddenException();
     if (!req.receiptStorageKey) {
@@ -269,7 +237,7 @@ export class PaymentService implements OnModuleInit {
     }
     return {
       requestId: req.id,
-      url: this.storage.signedUrl(req.id, userId, Number(process.env.FILE_URL_TTL ?? 300)),
+      url: this.receipts.signedUrl(req.id, userId, Number(process.env.FILE_URL_TTL ?? 300)),
     };
   }
 }

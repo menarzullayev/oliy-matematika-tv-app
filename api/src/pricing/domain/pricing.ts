@@ -8,7 +8,7 @@
  *   • o'tgan to'lovlar o'zgarmaydi (narx snapshot'i to'lov yozuvida) — bu modul faqat kelajak uchun;
  *   • bir xil tarifni qayta sotib olish muddatni UZAYTIRADI (ikki hisoblanmaydi, yo'qolmaydi).
  */
-import { TIER_RANK } from "../shared/domain/tiers";
+import { TIER_RANK } from "../../shared/domain/tiers";
 
 export type PlanKind = "subscription" | "one_time" | "freemium_gate";
 export type PlanStatus = "draft" | "active" | "paused" | "retired";

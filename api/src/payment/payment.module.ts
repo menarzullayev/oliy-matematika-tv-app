@@ -4,21 +4,30 @@ import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { STORAGE_PROVIDER } from "../storage/storage.provider";
 import { LocalStorageProvider } from "../storage/local-storage.provider";
-import { PAYMENT_PROVIDER, ManualProvider } from "./payment.provider";
-import { PaymentService } from "./payment.service";
-import { PaymentAdminService } from "./payment-admin.service";
-import { PaymentController } from "./payment.controller";
 import { PricingModule } from "../pricing/pricing.module";
-import { PricingService } from "../pricing/pricing.service";
-import { PRICING_PORT } from "./application/pricing.port";
-import { PaymentAdminController } from "./payment-admin.controller";
+import { PricingService } from "../pricing/application/pricing.service";
 import { jwtSecret } from "../common/jwt-secret";
+import { PAYMENT_PROVIDER } from "./application/payment-provider.port";
+import { PAYMENT_REPOSITORY } from "./application/payment.repository";
+import { PRICING_PORT } from "./application/pricing.port";
+import { RECEIPT_STORE } from "./application/receipt-store.port";
+import { PaymentService } from "./application/payment.service";
+import { PaymentAdminService } from "./application/payment-admin.service";
+import { ManualProvider } from "./infrastructure/manual.provider";
+import { PrismaPaymentRepository } from "./infrastructure/prisma-payment.repository";
+import { StorageReceiptStore } from "./infrastructure/storage-receipt-store";
+import { PaymentController } from "./presentation/payment.controller";
+import { PaymentAdminController } from "./presentation/payment-admin.controller";
+import { PremiumExpiryJob } from "./presentation/premium-expiry.job";
 
 @Module({
   imports: [PricingModule, JwtModule.register({ secret: jwtSecret() })],
   providers: [
     PaymentService,
     PaymentAdminService,
+    PremiumExpiryJob,
+    { provide: PAYMENT_REPOSITORY, useClass: PrismaPaymentRepository },
+    { provide: RECEIPT_STORE, useClass: StorageReceiptStore },
     { provide: PRICING_PORT, useExisting: PricingService },
     // StorageProvider — chek rasmlari (M5 bilan bir xil token) [ADR-0027].
     { provide: STORAGE_PROVIDER, useClass: LocalStorageProvider },

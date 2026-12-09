@@ -1,13 +1,13 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { JwtGuard } from "../auth/jwt.guard";
-import { SOLVER_PROVIDER } from "./solver";
-import { providerFromEnv } from "./solver.providers";
-import { SolverService } from "./solver.service";
-import { SolverController } from "./solver.controller";
-import { SOLVE_QUOTA } from "./application/solve-quota.port";
-import { PrismaSolveQuota } from "./infrastructure/prisma-solve-quota";
 import { jwtSecret } from "../common/jwt-secret";
+import { SOLVER_PROVIDER } from "./application/solver.provider";
+import { SOLVE_QUOTA } from "./application/solve-quota.port";
+import { SolverService } from "./application/solver.service";
+import { PrismaSolveQuota } from "./infrastructure/prisma-solve-quota";
+import { providerFromEnv } from "./infrastructure/solver.providers";
+import { SolverController } from "./presentation/solver.controller";
 
 @Module({
   imports: [JwtModule.register({ secret: jwtSecret() })],
