@@ -26,7 +26,7 @@ export type VerifyResult =
 
 export function verifyHandle(
   input: unknown,
-  assets: ReadonlyArray<{ handle: string; kind: string; title: string; active: boolean }>,
+  assets: readonly { handle: string; kind: string; title: string; active: boolean }[],
 ): VerifyResult {
   const h = normalizeHandle(input);
   if (!h) return { status: "invalid" };

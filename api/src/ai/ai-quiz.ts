@@ -58,7 +58,7 @@ export function withPracticeButton(
 
 /** callback_data -> original job id (strict uuid) or null. */
 export function parseQzData(data: string): string | null {
-  const m = String(data).match(/^qz:([0-9a-f-]{36})$/);
+  const m = /^qz:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
 

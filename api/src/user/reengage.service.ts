@@ -174,7 +174,7 @@ export class ReengageService {
       orderBy: { finishedAt: "desc" },
       take: 200,
     });
-    const days = new Set(rows.map((r) => utcDay(r.finishedAt as Date)));
+    const days = new Set(rows.map((r) => utcDay(r.finishedAt!)));
     const freezes = await this.prisma.streakFreezeUse.findMany({
       where: { userId },
       select: { day: true },

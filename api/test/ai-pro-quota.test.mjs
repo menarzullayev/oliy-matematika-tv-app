@@ -1,5 +1,5 @@
 /** [workstream P] decideQuota: Pro plan, weekly cap, bonus attempts (pure, no DB). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   decideQuota,

@@ -14,7 +14,7 @@
  *        "Xatolar mashqi"ni ochib, to'g'ri javobni bilib olish mumkin edi.
  *        Endi: bank faqat status='completed' urinishlardan yig'iladi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

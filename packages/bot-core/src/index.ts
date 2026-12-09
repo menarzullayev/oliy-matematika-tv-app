@@ -176,7 +176,7 @@ export function extractGuestRequest(msg: any, botUsername?: string): GuestReques
 // [workstream U] stop button, colored buttons, richer solve replies
 /** Inline keyboard as plain JSON (Bot API 9.4 `style` / `icon_custom_emoji_id` and 10.3 `disabled` live on the buttons). */
 export interface InlineMarkup {
-  inline_keyboard: Array<Array<Record<string, unknown>>>;
+  inline_keyboard: Record<string, unknown>[][];
 }
 
 /** `onSolve` may return a plain HTML string, or this when the reply needs a keyboard (stop / "Pro'ga o'tish"). */
@@ -271,7 +271,7 @@ export interface SolveRequest {
 
 // [workstream A] /til: javob yozuvini tanlash (callback_data "lang:<kod>" onCallback orqali boradi)
 export const LANG_PROMPT = "Tilni tanlang / Тилни танланг / Выберите язык";
-export const LANG_OPTIONS: ReadonlyArray<[string, string]> = [
+export const LANG_OPTIONS: readonly [string, string][] = [
   ["uz_latn", "🇺🇿 O'zbekcha (lotin)"],
   ["uz_cyrl", "🇺🇿 Ўзбекча (кирилл)"],
   ["ru", "🇷🇺 Русский"],
@@ -357,7 +357,7 @@ export interface StartReply {
 }
 
 /** Haqiqatan mavjud bo'limlar (yangi bo'lim qo'shilganda shu yerga qo'shiladi). */
-const SECTION_BUTTONS: ReadonlyArray<[string, string]> = [
+const SECTION_BUTTONS: readonly [string, string][] = [
   ["tests", "📝 Testlar"],
   ["live", "⚡️ Jonli test"],
   ["review", "🔁 Takrorlash"],

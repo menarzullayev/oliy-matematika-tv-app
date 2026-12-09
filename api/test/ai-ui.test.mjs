@@ -1,5 +1,5 @@
 /** [workstream U] colored buttons, brand emoji, Pro upsell keyboard, style-rejected retry (pure, no network). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   btn,

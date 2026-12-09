@@ -2,7 +2,7 @@
  * [workstream P] Pro plan (Telegram Stars): payload signing, pre_checkout, successful_payment (idempotent), subscription
  * updates, refunds, plan-aware enqueue, queue priority. Real SQLite copy + FAKE Telegram: NO real money, no network.
  */
-import { test, before, after, beforeEach } from "node:test";
+import { test, beforeAll, afterAll, beforeEach } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ const DAY = 86_400_000;
 let dir, prisma, queue, svc, pro, calls, alerts, tgReply;
 let u1, u2;
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aipro-"));
   const db = join(dir, "t.db");
@@ -48,7 +48,7 @@ before(async () => {
   u1 = await mk("930001");
   u2 = await mk("930002");
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

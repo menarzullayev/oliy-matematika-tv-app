@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { detectReplyLang, resolveReplyLang, isReplyLang } from "../dist/ai/ai-lang.js";
 

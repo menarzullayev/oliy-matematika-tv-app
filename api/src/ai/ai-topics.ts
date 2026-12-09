@@ -49,7 +49,7 @@ const nrm = (t: string) =>
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[ʻʼ’‘`´]/g, "'");
-const RX: Array<[Subject, RegExp]> = [
+const RX: [Subject, RegExp][] = [
   [
     "chemistry",
     /kimyo|reaksiya|kislota|molyar|\bmol\b|oksid|elektroliz|ion tenglama|valent|davriy jadval|химия|реакци|кислот|молярн|оксид|электролиз|валентн|\bph\b|н2о|h2o|nacl|h2so4/u,

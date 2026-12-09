@@ -9,7 +9,7 @@
  * MUTATSIYA-TASDIQ: user/prize.service.ts `userWeekly` dagi `cnt >= s.activeTests` gate'ini
  * olib tashlansa (har referal sanaladi) F1 yiqiladi (nofaol do'st ham refCount'ga kiradi).
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

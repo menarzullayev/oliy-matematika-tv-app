@@ -1,5 +1,5 @@
 /** "Batafsil" button: pure decision matrix + AiSolveService on a real SQLite copy with fake pipeline/Telegram. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -88,7 +88,7 @@ test("decideBatafsil: yo'l xaritasi va rad etish tartibi", () => {
 
 // ───────── DB ─────────
 let dir, prisma, queue, svc, sent, calls, expandCalls;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aibf-"));
   const db = join(dir, "t.db");
@@ -101,7 +101,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, queue);
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

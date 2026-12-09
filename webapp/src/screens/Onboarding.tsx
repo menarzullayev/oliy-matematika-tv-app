@@ -238,7 +238,6 @@ export default function Onboarding({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, slide]);
 
   function pickSample(optId: string) {
@@ -315,7 +314,6 @@ export default function Onboarding({
       bb.offClick(handler);
       bb.hide();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, slide]);
 
   // Swipe-gesture — welcome karoseli uchun (tugma hamon ishlaydi, bu qo'shimcha kirish).

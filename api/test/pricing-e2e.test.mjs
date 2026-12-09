@@ -3,7 +3,7 @@
  * RBAC (401/403), qat'iy body whitelist (mass-assignment), status hayot sikli,
  * foydalanuvchiga faqat active tarif ko'rinishi, promo yaroqsizligi, stack bo'lmasligi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

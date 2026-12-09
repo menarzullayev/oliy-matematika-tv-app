@@ -102,7 +102,6 @@ export function LiveList({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveTests]);
 
   const statusMeta: Record<LiveStatus, { label: string; color: string }> = {

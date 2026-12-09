@@ -1,5 +1,5 @@
 // Run with: node --experimental-strip-types --test test/*.test.ts  (see package.json "test")
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   MAX_KEY_LEN,

@@ -1,5 +1,5 @@
 /** [workstream U] bot-core: stopped_message_generation, keyboard replies, colored-button retry, style helpers. No Telegram. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { Bot } from "grammy";
 import { registerHandlers, stripButtonStyle, markupHasStyle } from "../dist/index.js";

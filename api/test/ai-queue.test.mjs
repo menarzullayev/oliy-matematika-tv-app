@@ -1,5 +1,5 @@
 /** AiQueueService — haqiqiy SQLite (vaqtinchalik nusxa + migratsiya SQL) ustida. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 let dir, prisma, svc, uid, uid2;
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aiq-"));
   const db = join(dir, "t.db");
@@ -43,7 +43,7 @@ before(async () => {
   uid2 = (await mk("910002")).id;
 });
 
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

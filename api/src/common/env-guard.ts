@@ -45,7 +45,7 @@ export function checkProductionEnv(env: Record<string, string | undefined>): Env
   if (mode === "webhook") {
     if ((env.WEBHOOK_SECRET ?? "").length < 24)
       errors.push("webhook rejimida WEBHOOK_SECRET kamida 24 belgi");
-    if (!/^https:\/\//.test(env.PUBLIC_URL ?? ""))
+    if (!(env.PUBLIC_URL ?? "").startsWith("https://"))
       errors.push("webhook rejimida PUBLIC_URL (https) kerak");
   }
 

@@ -111,7 +111,7 @@ export function decideQuota(i: QuotaInput): QuotaDecision {
   let weeklyLeft = Infinity;
   if (plan === "pro" && (i.intent ?? "solve") === "solve") {
     const cap = Number.isFinite(i.weeklySolveCap)
-      ? Math.max(0, Math.floor(i.weeklySolveCap as number))
+      ? Math.max(0, Math.floor(i.weeklySolveCap!))
       : PRO_WEEKLY_SOLVE_CAP;
     const used = i.usedThisWeek ?? 0;
     if (!Number.isFinite(used) || used >= cap) return { allow: false, reason: "weekly_limit" }; // waiting for tomorrow does not help: checked first
@@ -121,7 +121,7 @@ export function decideQuota(i: QuotaInput): QuotaDecision {
   if (remaining > 0)
     return { allow: true, free: true, remainingFree: Math.min(remaining, weeklyLeft) - 1 };
   // [workstream P] bonus attempts only for the free plan and only once the daily free limit is used up
-  if (plan === "free" && Number.isFinite(i.bonusAttempts) && (i.bonusAttempts as number) > 0)
+  if (plan === "free" && Number.isFinite(i.bonusAttempts) && i.bonusAttempts! > 0)
     return { allow: true, free: false, remainingFree: 0, bonus: true };
   if (i.hasPaidCredit) return { allow: true, free: false, remainingFree: 0 };
   return { allow: false, reason: "daily_limit" };

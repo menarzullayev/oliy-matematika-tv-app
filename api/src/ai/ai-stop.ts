@@ -19,7 +19,7 @@ export const stopData = (jobId: string): string => `${STOP_PREFIX}${jobId}`;
 
 /** callback_data -> job id (strict uuid) or null. */
 export function parseStopData(data: string): string | null {
-  const m = String(data).match(/^stop:([0-9a-f-]{36})$/);
+  const m = /^stop:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
 
@@ -109,7 +109,7 @@ export class AckTracker {
   private m = new Map<string, { chatId: number; messageId: number }>();
   constructor(private readonly max = 2000) {}
   set(jobId: string, chatId: number, messageId: number): void {
-    if (this.m.size >= this.max) this.m.delete(this.m.keys().next().value as string);
+    if (this.m.size >= this.max) this.m.delete(this.m.keys().next().value!);
     this.m.set(jobId, { chatId, messageId });
   }
   take(jobId: string): { chatId: number; messageId: number } | undefined {

@@ -1,5 +1,5 @@
 /** [workstream U] "To'xtatish": registry, guard, stop decision (real SQLite) and the service flow (fake pipeline/Telegram). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -133,7 +133,7 @@ let dir,
   svc,
   sent,
   n = 0;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aistop-"));
   const db = join(dir, "t.db");
@@ -146,7 +146,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, queue);
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

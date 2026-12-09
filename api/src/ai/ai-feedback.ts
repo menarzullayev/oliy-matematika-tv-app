@@ -56,14 +56,16 @@ export const fbData = (jobId: string, code: string): string => `${FB_PREFIX}${jo
 export function parseFbData(
   data: string,
 ): { jobId: string; action: "up" | "down" | FbReason } | null {
-  const m = String(data).match(/^fb:([0-9a-f-]{36}):([a-z])$/);
+  const m = /^fb:([0-9a-f-]{36}):([a-z])$/.exec(String(data));
   if (!m) return null;
   const action = CODE_RATING[m[2]] ?? CODE_REASON[m[2]];
   return action ? { jobId: m[1], action } : null;
 }
 
 type Button = Record<string, unknown>;
-export type Markup = { inline_keyboard: Button[][] };
+export interface Markup {
+  inline_keyboard: Button[][];
+}
 
 /** The compact row under a solution: 👍 👎 + "📤 Ulashish" url button. */
 export function feedbackRow(jobId: string, userId?: string, handle?: string | null): Button[] {

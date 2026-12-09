@@ -318,7 +318,7 @@ export class TestsService {
         .filter((a) => a.optionId)
         .map((a) => ({
           questionId: a.questionId,
-          optionId: a.optionId as string,
+          optionId: a.optionId!,
           isCorrect: reveal ? a.isCorrect : null,
         }));
     }

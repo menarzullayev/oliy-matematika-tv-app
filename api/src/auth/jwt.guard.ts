@@ -7,7 +7,7 @@ export class JwtGuard implements CanActivate {
 
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest();
-    const auth: string | undefined = req.headers["authorization"];
+    const auth: string | undefined = req.headers.authorization;
     if (!auth?.startsWith("Bearer ")) {
       throw new UnauthorizedException("Token yo'q");
     }

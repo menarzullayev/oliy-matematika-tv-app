@@ -3,3 +3,14 @@ packages:
   - "api"
   - "bot"
   - "webapp"
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+  better-sqlite3: true
+overrides:
+  # Audit (pnpm audit --prod, high): the Socket.IO and body-parser packages. Each override stays inside its
+  # major; the same bounds as malakapro (0007 PR1). Remove an entry when the upstream dependency releases the fix.
+  body-parser: ">=2.4.0 <3"
+  engine.io: ">=6.6.12 <7"
+  socket.io-parser: ">=4.2.7 <5"
+  ws: ">=8.23.0 <9"

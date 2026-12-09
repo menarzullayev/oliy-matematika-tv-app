@@ -89,7 +89,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
   /** Seams (replaced in tests). Defaults use the real worker and the Bot API. */
   deps: DailyDeps = {
     // execPython is private in AiSolveService (owned by another workstream): bracket access keeps provider switch + health tracking
-    exec: (args, timeoutMs) => (this.solve as any)["execPython"](args, undefined, timeoutMs),
+    exec: (args, timeoutMs) => (this.solve as any).execPython(args, undefined, timeoutMs),
     tg: async (method, body) => {
       const token = process.env.BOT_TOKEN;
       if (!token) throw new Error("no_bot_token");

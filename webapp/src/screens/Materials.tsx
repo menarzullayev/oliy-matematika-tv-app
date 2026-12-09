@@ -54,7 +54,7 @@ export function Materials({
   materials: MaterialModuleListItem[];
   onOpen: (id: string) => void;
 }) {
-  void user;
+  user;
   // Kategoriyalar — agar modullarda bir nechta xil kategoriya bo'lsa (aks holda omit).
   const cats = useMemo(() => {
     const set = new Set<string>();

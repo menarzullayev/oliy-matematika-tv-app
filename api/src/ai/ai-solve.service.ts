@@ -175,7 +175,7 @@ export function shouldWarm(i: {
 export function parseEnvFile(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
     if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
   }
   return out;
@@ -929,7 +929,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (cb.data.startsWith("bf:")) return this.handleBatafsil(cb); // "Batafsil" button (see the block at the end of the class)
     if (cb.data.startsWith("qz:")) return this.quiz.handleCallback(cb); // [workstream G] "Mashq" button
     if (cb.data.startsWith("pro:")) return this.pro.handleCallback(cb); // [workstream P] "pro:open" upsell button
-    const m = cb.data.match(/^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/);
+    const m = /^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/.exec(cb.data);
     if (!m) return { toast: "Noma'lum tugma" };
     const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
     const job = user

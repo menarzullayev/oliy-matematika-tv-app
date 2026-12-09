@@ -1,5 +1,5 @@
 /** [workstream F] Onboarding: static sample obeys the aisolver lint rules; language follows replyLang; no DB writes. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";

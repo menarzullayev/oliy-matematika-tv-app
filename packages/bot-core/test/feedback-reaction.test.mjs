@@ -1,5 +1,5 @@
 /** [workstream F2] bot-core: message_reaction -> onReaction, keyboard-only callback edit, replyMarkup passthrough. No Telegram. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { Bot } from "grammy";
 import { registerHandlers, extractReaction } from "../dist/index.js";

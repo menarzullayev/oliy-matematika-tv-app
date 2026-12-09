@@ -1,5 +1,5 @@
 /** [workstream E] per-intent daily limits (pure decideQuota): solve 3 / explain 5 / create 1, admins unlimited, budget still wins. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   decideQuota,

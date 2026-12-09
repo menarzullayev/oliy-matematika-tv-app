@@ -62,7 +62,6 @@ export function Payment({
   }
   useEffect(() => {
     void applyPromo("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planCode]);
 
   async function refresh() {
@@ -76,7 +75,6 @@ export function Payment({
 
   useEffect(() => {
     void refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tier, lang]);
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {

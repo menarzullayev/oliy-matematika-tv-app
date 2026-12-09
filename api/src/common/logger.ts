@@ -5,9 +5,7 @@
 
 type Level = "info" | "warn" | "error";
 
-export interface LogFields {
-  [key: string]: unknown;
-}
+export type LogFields = Record<string, unknown>;
 
 function emit(level: Level, msg: string, fields: LogFields = {}): void {
   const line = JSON.stringify({
@@ -16,7 +14,7 @@ function emit(level: Level, msg: string, fields: LogFields = {}): void {
     msg,
     ...fields,
   });
-  // eslint-disable-next-line no-console
+
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);
   else console.log(line);

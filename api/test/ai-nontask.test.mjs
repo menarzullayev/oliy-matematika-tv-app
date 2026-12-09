@@ -1,5 +1,5 @@
 /** Preflight (guard + language + router) through AiSolveService.handleRequest — real SQLite, fake Telegram/model. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 let dir, prisma, svc;
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "ainontask-"));
   const db = join(dir, "t.db");
@@ -29,7 +29,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, new AiQueueService(prisma));
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

@@ -1,5 +1,5 @@
 /** [workstream F] bot-core: onboarding ("Namuna masala"), guest_message, /start g_<job> deep link. No Telegram. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { Bot } from "grammy";
 import {

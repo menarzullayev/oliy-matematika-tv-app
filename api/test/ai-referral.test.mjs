@@ -1,5 +1,5 @@
 /** [workstream F] referral bind/grant + bonus attempts (cap, expiry, consume/refund) + worker wiring. Fakes only. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,7 +46,7 @@ test("parseRefPayload: faqat ref_<id>; yaroqsizlar null", () => {
 });
 
 let dir, prisma, svc, calls;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "airef-"));
   const db = join(dir, "t.db");
@@ -58,7 +58,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, new AiQueueService(prisma));
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

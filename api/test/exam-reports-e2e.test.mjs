@@ -1,5 +1,5 @@
 /** Exam reports E2E — REQ-005: odam moderatsiyasi, RBAC, ommaviy ko'rinishda shaxs yo'q, takedown. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

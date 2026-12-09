@@ -4,7 +4,7 @@
  * yuborilganda har doim qayd etiladi, to'liq mos = ball, qisman/ortiqcha = 0, takroriy javob
  * qayta ballanmaydi, bitta variant bilan multi savolni "yutib" bo'lmaydi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { createRequire } from "node:module";
 import { join } from "node:path";

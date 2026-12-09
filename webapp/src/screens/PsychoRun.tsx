@@ -30,7 +30,6 @@ export function PsychoRun({
 
   useEffect(() => {
     if (!situation) void finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function finish() {

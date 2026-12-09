@@ -11,6 +11,7 @@ export type ButtonStyle = "danger" | "success" | "primary";
 export const BUTTON_STYLES: readonly ButtonStyle[] = ["danger", "success", "primary"];
 
 // a type alias (not an interface) so a Btn is assignable to the plain-JSON button shape of bot-core's InlineMarkup
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- an interface has no index signature, so it would not be assignable to bot-core's InlineMarkup
 export type Btn = {
   text: string;
   callback_data: string;
@@ -18,7 +19,7 @@ export type Btn = {
   icon_custom_emoji_id?: string;
 };
 export interface Markup {
-  inline_keyboard: Array<Array<Record<string, unknown>>>;
+  inline_keyboard: Record<string, unknown>[][];
 }
 
 /** Callback button; an unknown style value is dropped (Telegram would reject the whole message). */

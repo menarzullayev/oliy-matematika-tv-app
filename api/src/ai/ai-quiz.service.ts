@@ -51,7 +51,12 @@ export interface QuizDeps {
   ) => Promise<{ ok: boolean; description?: string }>;
 }
 
-type Cb = { from: { id: number }; data: string; chatId?: number; messageId?: number };
+interface Cb {
+  from: { id: number };
+  data: string;
+  chatId?: number;
+  messageId?: number;
+}
 const BANK_TYPES = ["single_choice", "multi_select"];
 const BANK_SYNC_TTL_MS = 10 * 60_000;
 const BANK_IMPORT_LIMIT = 300;
@@ -249,7 +254,7 @@ export class AiQuizService {
       data: { meta: JSON.stringify(claimedMeta) },
     });
     if (claimed.count !== 1) return { toast: QZ_TEXT.running };
-    let fromBank = stored.slice(0, d.fromBank);
+    const fromBank = stored.slice(0, d.fromBank);
     let generate = d.generate;
     let quotaJobId: string | null = null;
     if (generate > 0 && d.units > 0) {

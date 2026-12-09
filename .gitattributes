@@ -1,17 +1,1 @@
 * text=auto eol=lf
-
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.gif binary
-*.ico binary
-*.woff binary
-*.woff2 binary
-*.ttf binary
-*.otf binary
-*.pdf binary
-*.mp3 binary
-*.mp4 binary
-*.zip binary
-*.db binary
-*.sqlite binary

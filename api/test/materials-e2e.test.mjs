@@ -9,7 +9,7 @@
  *   B3 — premium/nashrdan olingan kontent oddiy userga yopiq.
  *   traversal — storageKey "../" root'dan chiqolmaydi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

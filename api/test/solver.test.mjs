@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { detectImage, normalizeSolution, runPipeline } from "../dist/solver/solver.js";
 import { dailyLimit } from "../dist/solver/solver.service.js";

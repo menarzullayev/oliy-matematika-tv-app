@@ -8,7 +8,7 @@
  *   O3 — Simulyator finish() status-guard: qayta finish `finishedAt`ni o'zgartirmaydi.
  *   Y3 — session_end (endSession) admin talab qiladi (oddiy user → 403).
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

@@ -1,5 +1,5 @@
 /** [workstream F] scripts/ai-recheck.mjs: quality metric + re-check runner on a temp SQLite (fake python executor). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +13,7 @@ const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 const NOW = Date.UTC(2026, 10, 15, 10, 0, 0);
 let dir, dbPath;
 
-before(() => {
+beforeAll(() => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "airc-"));
   dbPath = join(dir, "t.db");
@@ -22,7 +22,7 @@ before(() => {
   ensureAiSchema(raw);
   raw.close();
 });
-after(() => dir && rmSync(dir, { recursive: true, force: true }));
+afterAll(() => dir && rmSync(dir, { recursive: true, force: true }));
 
 function seed() {
   const raw = new DatabaseSync(dbPath);

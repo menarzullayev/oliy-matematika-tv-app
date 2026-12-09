@@ -39,7 +39,7 @@ export const bfKeyboard = (jobId: string) => ({
 
 /** callback_data -> original job id (strict uuid) or null. */
 export function parseBfData(data: string): string | null {
-  const m = String(data).match(/^bf:([0-9a-f-]{36})$/);
+  const m = /^bf:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
 

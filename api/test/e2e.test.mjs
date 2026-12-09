@@ -10,7 +10,7 @@
  * Ishga tushirish `pnpm --filter @malakapro/api test` ichida — `dist/` build
  * mavjud bo'lishi kerak (test'dan oldin `nest build`).
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

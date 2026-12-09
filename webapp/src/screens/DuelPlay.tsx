@@ -46,7 +46,10 @@ const fill: CSSProperties = {
 };
 
 type PipState = "win" | "lose" | "neutral" | "empty";
-type RoundResult = { you: boolean; foe: boolean | null }; // foe=null → real duel'да noma'lum (halol)
+interface RoundResult {
+  you: boolean;
+  foe: boolean | null;
+} // foe=null → real duel'да noma'lum (halol)
 
 /**
  * [P15] Raund + taymer alohida memo-komponent — taymer har 100ms yangilanadi,
@@ -232,7 +235,6 @@ export function DuelPlay({
       socket.off("connect", onConn);
       socket.off("duel_error", onErr);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Har savolда: raqibni (BOT) tasodifiy vaqtда javob berishga rejalash.
@@ -247,7 +249,6 @@ export function DuelPlay({
       if (foeTimerRef.current) clearTimeout(foeTimerRef.current);
       if (watchdogRef.current) clearTimeout(watchdogRef.current); // [P14] dangling setBusy oldi
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
   const isMulti = q?.type === "multi_select";

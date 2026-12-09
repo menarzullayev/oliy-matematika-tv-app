@@ -80,7 +80,7 @@ export type SelectionResult =
 export function scoreSelection(
   questionType: string,
   submitted: unknown,
-  options: ReadonlyArray<{ id: string; isCorrect: boolean }>,
+  options: readonly { id: string; isCorrect: boolean }[],
 ): SelectionResult {
   const raw = Array.isArray(submitted) ? submitted : [submitted];
   if (raw.length === 0 || raw.length > MAX_SELECTION * 4)

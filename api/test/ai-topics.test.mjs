@@ -1,5 +1,5 @@
 /** [workstream U] subject topics in the private chat: pure helpers, TopicService (real SQLite, fake Telegram) and delivery through the service. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,7 +96,7 @@ test("isThreadGone", () => {
 let dir,
   prisma,
   n = 0;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aitopics-"));
   const db = join(dir, "t.db");
@@ -107,7 +107,7 @@ before(async () => {
   prisma = new PrismaClient(prismaOptions("file:" + db.replace(/\\/g, "/")));
   process.env.AI_STORAGE_DIR = join(dir, "ai");
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

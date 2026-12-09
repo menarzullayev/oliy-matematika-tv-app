@@ -1,5 +1,5 @@
 /** bot-core: handler'lar Telegram'siz — grammy transformer chiquvchi chaqiruvlarni ushlaydi (DEF-030). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { Bot } from "grammy";
 import {

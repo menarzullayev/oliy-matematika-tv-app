@@ -471,7 +471,7 @@ export function AttemptReview({
         {/* [T29] Qayta urinish — konstruktiv chiqish */}
         {onRetry && review?.testId && (
           <button
-            onClick={() => onRetry(review.testId as string)}
+            onClick={() => onRetry(review.testId!)}
             style={{
               width: "100%",
               marginTop: 18,

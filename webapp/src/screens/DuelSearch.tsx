@@ -134,7 +134,6 @@ export function DuelSearch({
       if (matchedTimer) clearTimeout(matchedTimer);
       void leaveDuelQueue();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

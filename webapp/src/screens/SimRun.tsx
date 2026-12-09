@@ -68,7 +68,6 @@ export function SimRun({
   // Boshlanishda vaziyat bo'lmasa (darhol yakun) — finishlash.
   useEffect(() => {
     if (!situation) void finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function finish() {

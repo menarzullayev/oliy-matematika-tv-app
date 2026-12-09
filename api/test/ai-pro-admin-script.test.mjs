@@ -1,5 +1,5 @@
 /** [workstream P] scripts/pro-admin.mjs: grant / revoke / list / refund (fake Telegram; NO real money). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

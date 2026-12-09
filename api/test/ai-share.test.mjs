@@ -1,5 +1,5 @@
 /** [workstream F] share helpers: watermark, share url/button, story caption (pure). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import {
   botHandle,

@@ -2,22 +2,18 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main-oliymat]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: "file:./ci.db"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @malakapro/api exec prisma generate
-      - run: pnpm -r build
-      - run: pnpm -r test
+  ci:
+    uses: menarzullayev/.github/.github/workflows/ci-node.yml@v1
+    with:
+      # Existing repository: the strict checks are switched on by the PRs that make the code pass them (0008.7).
+      fluent-check: false
+      required-files: false
+      # 0008.16: legacy code without tests in the touched lines.
+      diff-cover-min: 0

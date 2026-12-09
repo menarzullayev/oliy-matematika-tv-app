@@ -1,5 +1,5 @@
 /** Solver E2E — REQ-001 (mock provayder; tashqi chaqiruv YO'Q). Auth, tana whitelist, rasm tekshiruvi, kvota. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

@@ -1,11 +1,13 @@
 import { createRequire } from "node:module";
 /** claude-cli provayder: FAKE runner bilan (haqiqiy model CHAQIRILMAYDI). Izolyatsiya bayroqlari, parsing, xatolar. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { readFileSync, existsSync } from "node:fs";
 import { ClaudeCliSolverProvider } from "../dist/solver/claude-cli.provider.js";
 // Same module instance as the dist provider (CommonJS require): instanceof must see one class.
-const { runPipeline, SolverFailedError } = createRequire(import.meta.url)("../dist/solver/solver.js");
+const { runPipeline, SolverFailedError } = createRequire(import.meta.url)(
+  "../dist/solver/solver.js",
+);
 import { providerFromEnv } from "../dist/solver/solver.providers.js";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);

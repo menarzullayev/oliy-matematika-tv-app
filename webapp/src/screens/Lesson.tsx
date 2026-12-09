@@ -51,7 +51,7 @@ function parseBody(body: string): LearnBlock[] {
   const blocks: LearnBlock[] = [];
 
   const splitTitle = (s: string): { title: string; sub: string } => {
-    const m = s.match(/^(.*?)(?:\s+[—–]\s+|:\s+)(.+)$/);
+    const m = /^(.*?)(?:\s+[—–]\s+|:\s+)(.+)$/.exec(s);
     return m ? { title: m[1].trim(), sub: m[2].trim() } : { title: s.trim(), sub: "" };
   };
 
@@ -73,7 +73,7 @@ function parseBody(body: string): LearnBlock[] {
     }
     if (lines.length > 1 && lines.every((l) => /^\d+[.)]\s+/.test(l))) {
       const items = lines.map((l) => {
-        const n = (l.match(/^(\d+)/) || ["", ""])[1];
+        const n = (/^(\d+)/.exec(l) || ["", ""])[1];
         const rest = l.replace(/^\d+[.)]\s+/, "");
         const { title, sub } = splitTitle(rest);
         return { n, title, body: sub || title };

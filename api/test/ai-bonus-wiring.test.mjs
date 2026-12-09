@@ -1,5 +1,5 @@
 /** [merge] Referral bonus attempts feed the quota through AiSolveService's constructor wiring (real SQLite). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import { ensureAiSchema } from "./_ai-schema.mjs";
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 let dir, prisma, queue, uid;
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aibonus-"));
   const db = join(dir, "t.db");
@@ -33,7 +33,7 @@ before(async () => {
   });
   uid = (await prisma.user.create({ data: { telegramId: "930001", fullName: "B" } })).id;
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

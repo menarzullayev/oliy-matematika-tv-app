@@ -10,7 +10,7 @@
  * MUTATSIYA-TASDIQ: materials.service loadFileForUser'dagi gate tekshiruvini olib tashlansa
  * (har doim allow), G1 ning non-premium 403 qismi yiqiladi.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

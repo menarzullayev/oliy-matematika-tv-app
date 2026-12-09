@@ -155,7 +155,11 @@ export class ClaudeCliSolverProvider implements SolverProvider {
         stdin,
         this.timeoutMs,
       );
-      type CliResultLine = { type?: string; is_error?: boolean; structured_output?: unknown };
+      interface CliResultLine {
+        type?: string;
+        is_error?: boolean;
+        structured_output?: unknown;
+      }
       let result: CliResultLine | null = null as CliResultLine | null;
       for (const line of r.stdout.split("\n")) {
         try {

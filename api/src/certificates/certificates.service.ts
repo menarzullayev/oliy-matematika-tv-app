@@ -300,7 +300,7 @@ export class CertificatesService {
               .fillColor("#94a3b8")
               .text(url, 50, doc.page.height - 78);
             doc.end();
-            void e;
+            e;
           });
       } catch (e) {
         reject(e as Error);

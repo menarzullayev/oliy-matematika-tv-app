@@ -2,7 +2,7 @@
  * [workstream E] intent dispatch: Haiku router adapter, explain / create jobs, per-intent limits through the service,
  * safety nets (personal dose redirect, 15-word quote cap, study-draft-only thesis files). Real SQLite, FAKE model/Telegram.
  */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import {
   copyFileSync,
@@ -39,7 +39,7 @@ let dir, prisma, svc, queue;
 const sent = [];
 const docs = [];
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aiintent-"));
   const db = join(dir, "t.db");
@@ -52,7 +52,7 @@ before(async () => {
   queue = new AiQueueService(prisma);
   svc = new AiSolveService(prisma, queue);
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

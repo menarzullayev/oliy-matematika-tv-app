@@ -1,5 +1,5 @@
 /** F8 tema tizimi: StylePicker id'lari va themes.css bloklari bir-biriga mos (drift qorovuli). */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";

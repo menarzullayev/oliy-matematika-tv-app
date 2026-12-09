@@ -2,7 +2,7 @@
  * Checkout E2E — REQ-003: narx serverda (quote), promo band/qaytarish, snapshot muddat, atomik tasdiq.
  * Haqiqiy pul YO'Q: P2P "manual" provayder, chek yo'q; faqat PaymentRequest yozuvlari.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

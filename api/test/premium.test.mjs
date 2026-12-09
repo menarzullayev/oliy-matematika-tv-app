@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { isValidCodeFormat, generateCode, verifyUrl } from "../dist/certificates/code.js";
 import {

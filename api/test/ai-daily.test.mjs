@@ -1,5 +1,5 @@
 /** "Kun masalasi" [workstream K]: pure helpers + AiDailyService on a real SQLite copy with a fake worker and fake Telegram (no model, no network). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -149,7 +149,7 @@ test("decideDaily: kun jadvali (07:40 tayyorlash, 08:00 post, 20:00 yechim) va s
 
 // ───────── DB ─────────
 let dir, prisma, queue, svc, tg, execCalls, execImpl, alerts, tgImpl;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aidaily-"));
   const db = join(dir, "t.db");
@@ -162,7 +162,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiDailyService(prisma, queue, new AiSolveService(prisma, queue));
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

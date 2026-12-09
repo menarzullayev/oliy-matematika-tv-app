@@ -1,5 +1,5 @@
 /** Practice ("Mashq"): pure helpers + AiSolveService.quiz on a real SQLite copy with fake worker/Telegram (no model, no network). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -186,7 +186,7 @@ test("dedupeKey / guessSubjectTopic", () => {
 
 // ───────── DB ─────────
 let dir, prisma, queue, svc, polls, texts, genCalls, genImpl;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aiqz-"));
   const db = join(dir, "t.db");
@@ -199,7 +199,7 @@ before(async () => {
   process.env.AI_STORAGE_DIR = join(dir, "ai");
   svc = new AiSolveService(prisma, queue);
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

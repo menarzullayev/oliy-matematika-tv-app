@@ -17,7 +17,7 @@ import { verifyCertificate } from "../api";
  * aks holda halol neytral joy-egasi (soxta QR-ko'rinishli naqsh EMAS).
  */
 
-type Res = {
+interface Res {
   valid: boolean;
   code: string;
   title?: string;
@@ -25,7 +25,7 @@ type Res = {
   score?: number | null;
   issuedAt?: string;
   qrDataUrl?: string | null;
-};
+}
 
 function fmtDate(iso?: string): string {
   if (!iso) return "—";
@@ -60,7 +60,6 @@ export function Verify({ lang, code }: { lang: Lang; code?: string }) {
 
   useEffect(() => {
     if (code) void run(code);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   return (

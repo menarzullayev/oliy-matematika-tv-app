@@ -1,5 +1,5 @@
 /** AI provider switch: pure helpers, admin service/controller guards, spawn env and secret handling (no network). */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -100,7 +100,7 @@ test("RolesGuard: oddiy foydalanuvchi provayderni almashtira OLMAYDI; admin/supe
 });
 
 let dir, prisma, queue, cfgSvc, svc;
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aiprov-"));
   const db = join(dir, "t.db");
@@ -114,7 +114,7 @@ before(async () => {
   cfgSvc = new AiConfigService(prisma);
   svc = new AiSolveService(prisma, queue);
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
   delete process.env.AI_ENV_FILE;

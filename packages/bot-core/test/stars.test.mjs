@@ -1,5 +1,5 @@
 /** [workstream P] bot-core Stars handlers: /pro, pre_checkout_query (always answered), successful_payment, refunded_payment, subscription. Fake API only. */
-import { test, mock } from "node:test";
+import { test, vi } from "vitest";
 import assert from "node:assert";
 import { Bot } from "grammy";
 import { registerHandlers, extractPreCheckout, PRECHECKOUT_DEADLINE_MS } from "../dist/index.js";
@@ -89,16 +89,16 @@ test("pre_checkout: hook yo'q bo'lsa — rad (hech kim e'tiborsiz qoldirmaydi)",
 
 test("pre_checkout: hook osilib qolsa 8 soniyada ok:false (Telegram 10 s chegarasidan oldin)", async () => {
   assert.ok(PRECHECKOUT_DEADLINE_MS < 10_000);
-  mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
   try {
     const { bot, calls } = make({ onPreCheckout: () => new Promise(() => {}) });
     const p = bot.handleUpdate(preUpd());
     await new Promise((r) => setImmediate(r));
-    mock.timers.tick(PRECHECKOUT_DEADLINE_MS);
+    vi.advanceTimersByTime(PRECHECKOUT_DEADLINE_MS);
     await p;
     assert.equal(answers(calls)[0].ok, false);
   } finally {
-    mock.timers.reset();
+    vi.useRealTimers();
   }
 });
 

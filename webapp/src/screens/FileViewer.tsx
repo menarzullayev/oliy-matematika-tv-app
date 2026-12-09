@@ -83,7 +83,6 @@ export function FileViewer({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file.id]);
 
   const zoomBy = (d: number) => setZoom((z) => Math.max(50, Math.min(200, z + d)));

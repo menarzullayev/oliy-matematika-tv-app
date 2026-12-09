@@ -35,9 +35,7 @@ export const SRC_REFEREE = "referral_referee";
 
 /** `ref_<userId>` start payload -> userId (strict: letters/digits/-/_ , 1..59). null when it is not a referral payload. */
 export function parseRefPayload(payload: string): string | null {
-  const m = String(payload ?? "")
-    .trim()
-    .match(/^ref_([A-Za-z0-9_-]{1,59})$/);
+  const m = /^ref_([A-Za-z0-9_-]{1,59})$/.exec(String(payload ?? "").trim());
   return m ? m[1] : null;
 }
 

@@ -1,5 +1,5 @@
 /** Library E2E — REQ-006: faqat tasdiqlangan ommaviy, qidiruv wildcard'siz, RBAC, takror/limit. */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

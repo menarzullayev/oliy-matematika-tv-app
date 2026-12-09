@@ -1,5 +1,5 @@
 /** [workstream F] Guest mode: real SQLite, fake Telegram API (no network), fake pipeline. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { copyFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +17,7 @@ import { ensureAiSchema } from "./_ai-schema.mjs";
 const skip = !existsSync(SEED_DB) && "seed DB yo'q";
 let dir, prisma, queue, guard, guest, tgCalls, answerOk;
 
-before(async () => {
+beforeAll(async () => {
   if (skip) return;
   dir = mkdtempSync(join(tmpdir(), "aiguest-"));
   const db = join(dir, "t.db");
@@ -29,7 +29,7 @@ before(async () => {
   queue = new AiQueueService(prisma);
   process.env.AI_STORAGE_DIR = join(dir, "ai");
 });
-after(async () => {
+afterAll(async () => {
   await prisma?.$disconnect();
   if (dir) rmSync(dir, { recursive: true, force: true });
 });

@@ -100,7 +100,6 @@ export function LivePlay({
       setElapsed(Math.min(WINDOW, Date.now() - qStartRef.current));
     }, 100);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
   const isMulti = q?.type === "multi_select";

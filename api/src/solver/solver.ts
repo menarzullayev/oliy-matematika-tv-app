@@ -29,7 +29,9 @@ export interface SolveInput {
   mime: ImageMime;
   lang: "uz" | "ru" | "en";
 }
-export type Triage = { kind: "task" | "check" | "none" };
+export interface Triage {
+  kind: "task" | "check" | "none";
+}
 export interface RawSolution {
   /** false = shart to'liq emas / o'qib bo'lmaydi (model halol aytadi) */
   solvable?: unknown;
@@ -55,7 +57,6 @@ export interface Solution {
 }
 
 const clean = (s: string, max: number) =>
-  // eslint-disable-next-line no-control-regex
   s
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
     .trim()

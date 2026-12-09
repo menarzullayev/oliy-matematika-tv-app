@@ -4,7 +4,7 @@
  * kalibrlash yetarli bo'lganda ishonchli natija + to'liq tushuntirish, qiyin savolga
  * to'g'ri javob ko'proq ball berishi, kalibrlash yetarli bo'lmaganda halol "ishonchsiz" holat.
  */
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 

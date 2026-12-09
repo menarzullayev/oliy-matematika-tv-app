@@ -6,13 +6,13 @@ import type { CSSProperties } from "react";
  * [Redesign] Premium ko'rinish: gradient kartalar, chuqurlik (shadow), palitra,
  * radius shkalasi — .dc.html spec + referens ekranlar asosida.
  */
-type TgTheme = {
+interface TgTheme {
   bg_color?: string;
   text_color?: string;
   hint_color?: string;
   secondary_bg_color?: string;
   section_bg_color?: string;
-};
+}
 const _tg =
   typeof window !== "undefined"
     ? (
@@ -68,7 +68,7 @@ export const gradients: Record<string, [string, string]> = {
   slate: _dark ? ["#3a3f4b", "#2a2e37"] : ["#94a3b8", "#64748b"],
 };
 
-export function grad(name: keyof typeof gradients | string, angle = 135): string {
+export function grad(name: keyof typeof gradients, angle = 135): string {
   const g = gradients[name as string] ?? [name as string, name as string];
   return `linear-gradient(${angle}deg, ${g[0]}, ${g[1]})`;
 }
@@ -167,10 +167,7 @@ export function btn(background: string, extra: CSSProperties = {}): CSSPropertie
 }
 
 /** Gradient tugma — glow soya bilan (yangi premium ko'rinish). */
-export function gradBtn(
-  name: keyof typeof gradients | string,
-  extra: CSSProperties = {},
-): CSSProperties {
+export function gradBtn(name: keyof typeof gradients, extra: CSSProperties = {}): CSSProperties {
   const stops = gradients[name as string] ?? [name as string, name as string];
   return {
     ...primary,
@@ -181,7 +178,7 @@ export function gradBtn(
 }
 
 /** Katta navigatsiya kartasi (ikonka + label, gradient aksent chap chiziq). */
-export function navCard(name: keyof typeof gradients | string): CSSProperties {
+export function navCard(name: keyof typeof gradients): CSSProperties {
   const stops = gradients[name as string] ?? [name as string, name as string];
   return {
     display: "flex",
@@ -205,7 +202,7 @@ export function navCard(name: keyof typeof gradients | string): CSSProperties {
 }
 
 /** Gradient ikonka-badge (navCard ichida). */
-export function iconBadge(name: keyof typeof gradients | string): CSSProperties {
+export function iconBadge(name: keyof typeof gradients): CSSProperties {
   return {
     display: "flex",
     alignItems: "center",
@@ -259,7 +256,7 @@ export function statTile(accent: string): CSSProperties {
 }
 
 /** Balandroq "hero" karta (natija sarlavhasi, gradient fon). */
-export function heroCard(name: keyof typeof gradients | string): CSSProperties {
+export function heroCard(name: keyof typeof gradients): CSSProperties {
   return {
     borderRadius: radius.xl,
     padding: 20,

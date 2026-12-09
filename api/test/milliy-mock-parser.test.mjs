@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert";
 import { existsSync, readFileSync } from "node:fs";
 import { buildImport, parseQuestions, tableToLines } from "../scripts/milliy-mock-parser.mjs";

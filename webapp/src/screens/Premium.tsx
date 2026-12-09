@@ -73,7 +73,10 @@ const BENEFITS: { ic: string; c: string; t: string; d: string }[] = [
   },
 ];
 
-type Cell = { v: string; c: string };
+interface Cell {
+  v: string;
+  c: string;
+}
 const OK: Cell = { v: "✓", c: "#22c55e" };
 const NO: Cell = { v: "—", c: "var(--faint)" };
 const lim = (txt: string): Cell => ({ v: txt, c: "#d97706" });
@@ -102,7 +105,7 @@ export function Premium({
   onChoose: (tier: string, planCode?: string) => void;
   onContact?: () => void;
 }) {
-  void user;
+  user;
   const [plans, setPlans] = useState<PricingPlanPublic[]>([]);
   useEffect(() => {
     // faqat pullik (standart/pro) va narxi > 0 bo'lgan faol tariflar sotuvga chiqadi

@@ -214,7 +214,6 @@ export function Home(props: HomeProps) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, refreshTick]);
 
   // ── №13: o'tgan live'дагi REAL o'rin (faqat qatnashgan bo'lsa) ──
@@ -379,7 +378,6 @@ export function Home(props: HomeProps) {
     } catch {
       /* localStorage yo'q */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats]);
 
   // ── №5: attestatsiya sanasi — foydalanuvchi O'ZI kiritadi (countdown yoki taklif) ──

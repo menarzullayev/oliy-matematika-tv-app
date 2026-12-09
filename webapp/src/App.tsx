@@ -358,7 +358,6 @@ function AppInner() {
       if (p.theme && p.theme !== theme) applyTheme(p.theme, false);
       if (p.lang && normLang(p.lang) !== lang) void changeLang(normLang(p.lang));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   // [Settings] Telegram kontekst-menyusidagi "Sozlamalar" — faqat oddiy ekranlarda (faol
@@ -673,7 +672,6 @@ function AppInner() {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, onboarded]);
 
   // [FIX-5] Telegram native BackButton — "list"dan tashqari barcha ekranlarda.
@@ -694,7 +692,6 @@ function AppInner() {
       bb.offClick(handler);
       bb.hide();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, lang, onboarded]);
 
   if (phase === "loading") return <Center>{t(lang, "loading")}</Center>;
@@ -1047,7 +1044,7 @@ function AppInner() {
           onRetry={
             screen.result.testId
               ? async () => {
-                  const a = await startAttempt(screen.result.testId as string, lang);
+                  const a = await startAttempt(screen.result.testId!, lang);
                   setScreen({ name: "test", attempt: a });
                 }
               : undefined

@@ -26,7 +26,7 @@ export class FileAccessGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
 
     // 1) Bearer JWT (fetch / Mini App).
-    const auth: string | undefined = req.headers["authorization"];
+    const auth: string | undefined = req.headers.authorization;
     if (auth?.startsWith("Bearer ")) {
       try {
         req.user = this.jwt.verify(auth.slice(7));

@@ -170,6 +170,6 @@ export function composeEntitlements(grants: Grant[], now: Date): Entitlement {
   const topGrants = live.filter((g) => TIER_RANK[g.tier] === top);
   const tier = topGrants[0].tier;
   if (topGrants.some((g) => g.expiresAt === null)) return { tier, expiresAt: null };
-  const expiresAt = new Date(Math.max(...topGrants.map((g) => (g.expiresAt as Date).getTime())));
+  const expiresAt = new Date(Math.max(...topGrants.map((g) => g.expiresAt!.getTime())));
   return { tier, expiresAt };
 }

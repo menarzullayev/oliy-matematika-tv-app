@@ -69,7 +69,6 @@ export function TestRun({
       if (idx >= 0) arr[idx] = { picked: a.optionId, ok: a.isCorrect };
     }
     return arr;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt.attemptId]);
   const [i, setI] = useState(() => {
     const first = initialAnswers.findIndex((a) => a == null);
@@ -186,7 +185,6 @@ export function TestRun({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt.attemptId]);
 
   const finishedRef = useRef(false);
@@ -246,7 +244,6 @@ export function TestRun({
       }
       window.removeEventListener("mp:test-back", onBack);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // [T3] Countdown — har soniya va visibility qaytganda deadline'dan QAYTA hisoblanadi;
@@ -266,7 +263,6 @@ export function TestRun({
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft <= 0, hasTimer]);
 
   // [T23/T26] Chegaralarda MAJBURIY ogohlantirish (taymer yashirilgan bo'lsa ham)

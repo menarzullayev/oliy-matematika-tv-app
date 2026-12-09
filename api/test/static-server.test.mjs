@@ -1,5 +1,5 @@
 /** static-server.cjs: private ops yo'li o'chiq, yo'l chegarasi, buzuq URL — DEF-018. Haqiqiy server jarayoni. */
-import { test, before, after } from "node:test";
+import { test, beforeAll, afterAll } from "vitest";
 import assert from "node:assert";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -37,7 +37,7 @@ const get = (path) =>
     });
   });
 
-before(async () => {
+beforeAll(async () => {
   if (!existsSync(join(dist, "index.html")))
     throw new Error("webapp/dist yo'q — avval webapp build");
   mkdirSync(sibling, { recursive: true });
@@ -54,7 +54,7 @@ before(async () => {
   }
   throw new Error("static server ko'tarilmadi");
 });
-after(() => {
+afterAll(() => {
   proc?.kill();
   rmSync(sibling, { recursive: true, force: true });
 });

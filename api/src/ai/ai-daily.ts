@@ -84,7 +84,7 @@ export function tashkentMinutes(now: Date): number {
 
 /** `/start daily_<date>` payload -> date, or null (for the bot's start handler). */
 export function parseDailyStart(payload: string): string | null {
-  const m = String(payload).match(/^daily_(\d{4}-\d{2}-\d{2})$/);
+  const m = /^daily_(\d{4}-\d{2}-\d{2})$/.exec(String(payload));
   return m && isDailyDate(m[1]) ? m[1] : null;
 }
 
