@@ -83,6 +83,29 @@ export type DuelAnswerOutcome =
 
 export type MatchOutcome = { kind: "matched"; duel: DuelRow } | { kind: "race" };
 
+/** Write inputs of the live admin: the shapes the admin service builds; the adapter passes them to Prisma unchanged. */
+export interface LiveTestCreateInput {
+  scheduledTime: Date | null;
+  questionIds: string;
+  timeLimitMinutes: number;
+  perQuestionSeconds: number | null;
+  basePoints: number;
+  tier: string;
+  isPremium: boolean;
+  translations: { create: { lang: string; name: string; description?: string }[] };
+}
+
+export interface LiveTestUpdateInput {
+  scheduledTime?: Date | null;
+  questionIds?: string;
+  timeLimitMinutes?: number;
+  perQuestionSeconds?: number | null;
+  basePoints?: number;
+  tier?: string;
+  isPremium?: boolean;
+  isActive?: boolean;
+}
+
 export interface LiveRepository {
   // ─── live tests ───
   listActiveLiveTests(): Promise<LiveTestWithTranslations[]>;
@@ -92,10 +115,10 @@ export interface LiveRepository {
   listScheduledLiveTests(): Promise<
     { id: string; scheduledTime: Date | null; isActive: boolean; isDeleted: boolean }[]
   >;
-  createLiveTest(data: unknown): Promise<{ id: string }>;
+  createLiveTest(data: LiveTestCreateInput): Promise<{ id: string }>;
   listAllLiveTests(): Promise<(LiveTestWithTranslations & { _count: { sessions: number } })[]>;
   findLiveTestById(id: string): Promise<LiveTestBase | null>;
-  updateLiveTest(id: string, data: unknown): Promise<{ id: string }>;
+  updateLiveTest(id: string, data: LiveTestUpdateInput): Promise<{ id: string }>;
   softDeleteLiveTest(id: string, now: Date): Promise<void>;
 
   // ─── questions ───

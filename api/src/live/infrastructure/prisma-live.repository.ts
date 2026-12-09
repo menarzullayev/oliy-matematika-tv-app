@@ -1,7 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { LiveRepository } from "../application/live.repository";
+import type {
+  LiveRepository,
+  LiveTestCreateInput,
+  LiveTestUpdateInput,
+} from "../application/live.repository";
 
 /** P2002 = a unique constraint was hit (repeat answer, double queue claim); the adapter turns it into a result. */
 function isUniqueViolation(e: unknown): boolean {
@@ -44,8 +48,8 @@ export class PrismaLiveRepository implements LiveRepository {
     });
   }
 
-  createLiveTest(data: unknown) {
-    return this.prisma.liveTest.create({ data: data as never });
+  createLiveTest(data: LiveTestCreateInput) {
+    return this.prisma.liveTest.create({ data });
   }
 
   listAllLiveTests() {
@@ -60,8 +64,8 @@ export class PrismaLiveRepository implements LiveRepository {
     return this.prisma.liveTest.findUnique({ where: { id } });
   }
 
-  updateLiveTest(id: string, data: unknown) {
-    return this.prisma.liveTest.update({ where: { id }, data: data as never });
+  updateLiveTest(id: string, data: LiveTestUpdateInput) {
+    return this.prisma.liveTest.update({ where: { id }, data });
   }
 
   async softDeleteLiveTest(id: string, now: Date) {
