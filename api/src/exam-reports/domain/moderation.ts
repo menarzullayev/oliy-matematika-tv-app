@@ -4,7 +4,7 @@
  * Legal/reputational risk (DEC-007): a published entry can be withdrawn at any time (takedown),
  * the public view never exposes the submitter, and the reviewer is stored for audit.
  */
-import { cleanText } from "../shared/domain/text";
+import { cleanText } from "../../shared/domain/text";
 
 export type ReportStatus = "pending" | "approved" | "rejected" | "taken_down";
 export const REPORT_STATUSES: readonly ReportStatus[] = [

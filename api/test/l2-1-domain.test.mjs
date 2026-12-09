@@ -3,9 +3,9 @@
  * C1 imports the current paths; the move commit repoints the imports to domain/ (same assertions).
  */
 import { expect, test } from "vitest";
-import { canReview, validateReport, REPORT_TRANSITIONS } from "../src/exam-reports/moderation.ts";
-import { normalizeHandle, verifyHandle } from "../src/brand/brand.ts";
-import { computeProgress } from "../src/courses/progress.ts";
+import { canReview, validateReport, REPORT_TRANSITIONS } from "../src/exam-reports/domain/moderation.ts";
+import { normalizeHandle, verifyHandle } from "../src/brand/domain/brand.ts";
+import { computeProgress } from "../src/courses/domain/progress.ts";
 
 test("exam-reports: canReview follows the transition table", () => {
   expect(canReview("pending", "approved")).toBe(true);

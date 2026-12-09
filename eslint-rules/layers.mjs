@@ -16,7 +16,7 @@ import { existsSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, resolve } from "node:path";
 
-export const STRICT_FEATURES = ["library", "shared"];
+export const STRICT_FEATURES = ["library", "shared", "exam-reports", "brand", "courses"];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
 const LAYERS = new Set(["domain", "application", "infrastructure", "presentation"]);
