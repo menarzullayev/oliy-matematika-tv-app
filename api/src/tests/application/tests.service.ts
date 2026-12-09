@@ -1,142 +1,73 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { RedisService } from "../redis/redis.service";
-import { computeScore } from "./scoring";
-import { isPracticeKind, PRACTICE_KINDS } from "../common/kinds";
-import { logger } from "../common/logger";
-
-/**
- * [psycho] Birinchi test yakunlangач botda ko'rsatiladigan taklif matni (til bo'yicha).
- * Halol ramka: "ballsiz, mulohaza uchun" — ilmiy tashxis emas.
- */
-const PSYCHO_PROMPT_TEXT: Record<string, string> = {
-  uz: "🎉 Birinchi testni yakunladingiz! Endi o'zingizni boshqacha sinab ko'ring — qanday ta'lim menejerisiz? Qisqa profil o'yini kuchli tomonlaringizni ochadi (ballsiz, mulohaza uchun).",
-  ru: "🎉 Вы завершили первый тест! Теперь узнайте себя с другой стороны — какой вы менеджер образования? Короткая игра-профиль раскроет ваши сильные стороны (без баллов, для размышления).",
-  en: "🎉 You finished your first test! Now discover another side of yourself — what kind of education manager are you? A short profile game reveals your strengths (no scores, for reflection).",
-  kk: "🎉 Бірінші тестті аяқтадыңыз! Енді өзіңізді басқа қырынан танып көріңіз — қандай білім менеджерісіз? Қысқа профиль ойыны күшті жақтарыңызды ашады (баллсыз, ой елегінен өткізу үшін).",
-};
-const PSYCHO_PROMPT_BTN: Record<string, string> = {
-  uz: "🧭 Profilni aniqlash",
-  ru: "🧭 Узнать профиль",
-  en: "🧭 Find my profile",
-  kk: "🧭 Профильді анықтау",
-};
-
-/** [T11] Takrorlash zinapoyasi (kunlarda): stage → keyingi muddat. */
-const REVIEW_LADDER_DAYS = [1, 3, 7, 16];
-/** [T11] Chiqish mezoni: TURLI kunlarda shuncha marta to'g'ri. */
-const REVIEW_GRADUATE_DAYS = 2;
-/** [T14] Shuncha lapse'dan keyin savol leech — mexanik takror to'xtatiladi. */
-const LEECH_LAPSES = 3;
-
-/** [T13] CBT (imtihon-sim) kind'lari: javob to'g'riligi YAKUNGACHA oshkor qilinmaydi,
- * javobni o'zgartirish mumkin, palitra neytral. */
-const CBT_KINDS = ["attestatsiya", "max20"];
-const isCbtKind = (kind: string) => CBT_KINDS.includes(kind);
-
-/** [T8] Deterministik PRNG (mulberry32) — per-attempt seed bilan shuffle. */
-function mulberry32(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function seededShuffle<T>(arr: T[], rnd: () => number): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-function metaSeed(meta: string | null): number | null {
-  if (!meta) return null;
-  try {
-    const parsed = JSON.parse(meta) as { seed?: unknown };
-    return typeof parsed.seed === "number" ? parsed.seed : null;
-  } catch {
-    return null;
-  }
-}
-
-/** [T12] testId=null urinishlarda savol to'plami meta JSON'da saqlanadi. */
-function metaQuestionIds(meta: string | null): string[] {
-  if (!meta) return [];
-  try {
-    const parsed = JSON.parse(meta) as { questionIds?: unknown };
-    return Array.isArray(parsed.questionIds)
-      ? parsed.questionIds.filter((x): x is string => typeof x === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
-  return arr.find((x) => x.lang === lang) ?? arr.find((x) => x.lang === "uz") ?? arr[0];
-}
+import { isPracticeKind, PRACTICE_KINDS } from "../../common/kinds";
+import { logger } from "../../common/logger";
+import {
+  DEADLINE_GRACE_MS,
+  LEECH_LAPSES,
+  REVIEW_GRADUATE_DAYS,
+  REVIEW_LADDER_DAYS,
+  deadlineOf,
+  interleaveByTopic,
+  isCbtKind,
+  metaQuestionIds,
+  metaSeed,
+  mulberry32,
+  seededShuffle,
+  tr,
+} from "../domain/tests-rules";
+import { computeScore } from "../domain/scoring";
+import { PSYCHO_PROMPT_BTN, PSYCHO_PROMPT_TEXT } from "../domain/psycho-prompt";
+import {
+  TESTS_CACHE,
+  TESTS_NOTIFIER,
+  TESTS_REPOSITORY,
+  type TestsAttemptRow,
+  type TestsCache,
+  type TestsNotifier,
+  type TestsRepository,
+} from "./tests.repository";
 
 // [T16] Sertifikatga yaroqlilik chegarasi — certificates.service bilan BIR manba (env).
 const CERT_PASS_PERCENT = Number(process.env.CERT_PASS_PERCENT ?? 60);
-// [T1] Deadline'dan keyingi tarmoq-kechikish uchun imtiyoz oynasi.
-const DEADLINE_GRACE_MS = 30_000;
 
 @Injectable()
 export class TestsService {
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    @Inject(TESTS_REPOSITORY) private readonly repo: TestsRepository,
+    @Inject(TESTS_CACHE) private readonly cache: TestsCache,
+    @Inject(TESTS_NOTIFIER) private readonly notifier: TestsNotifier,
   ) {}
 
   /** Test to'plamlari ro'yxati (jamlangan ko'rinish). */
   async listCollections(lang: string) {
-    const rows = await this.prisma.testCollection.findMany({
-      where: { isDeleted: false, isActive: true },
-      include: { translations: true, _count: { select: { items: true } } },
-      orderBy: { order: "asc" },
-    });
+    const rows = await this.repo.listCollectionsActive();
     return rows.map((c) => ({
       id: c.id,
-      title: tr(c.translations, lang)?.title ?? "",
-      description: tr(c.translations, lang)?.description ?? "",
+      title: tr<any>(c.translations, lang)?.title ?? "",
+      description: tr<any>(c.translations, lang)?.description ?? "",
       testCount: c._count.items,
     }));
   }
 
   /** Bitta to'plam detali — ichidagi (real, faol) testlar ro'yxati bilan. */
   async getCollection(id: string, lang: string) {
-    const c = await this.prisma.testCollection.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        translations: true,
-        items: {
-          orderBy: { order: "asc" },
-          include: {
-            test: {
-              include: { translations: true, _count: { select: { questions: true } } },
-            },
-          },
-        },
-      },
-    });
+    const c = await this.repo.findCollectionDetail(id);
     if (!c) throw new NotFoundException("To'plam topilmadi");
     return {
       id: c.id,
-      title: tr(c.translations, lang)?.title ?? "",
-      description: tr(c.translations, lang)?.description ?? "",
+      title: tr<any>(c.translations, lang)?.title ?? "",
+      description: tr<any>(c.translations, lang)?.description ?? "",
       tests: c.items
-        .filter((it) => !it.test.isDeleted && it.test.isActive)
-        .map((it) => ({
+        .filter((it: any) => !it.test.isDeleted && it.test.isActive)
+        .map((it: any) => ({
           id: it.test.id,
-          title: tr(it.test.translations, lang)?.title ?? "",
+          title: tr<any>(it.test.translations, lang)?.title ?? "",
           timeLimit: it.test.timeLimit,
           tier: it.test.tier,
           isDemo: it.test.isDemo,
@@ -149,15 +80,11 @@ export class TestsService {
   async list(lang: string) {
     // Cache-aside [MP-012]: testlar ro'yxati kam o'zgaradi. Redis yo'q bo'lsa
     // `cached` to'g'ridan-to'g'ri loader'ni ishga tushiradi (DB fallback).
-    return this.redis.cached(`tests:list:${lang}`, 60, async () => {
-      const tests = await this.prisma.test.findMany({
-        where: { isDeleted: false, isActive: true },
-        include: { translations: true, _count: { select: { questions: true } } },
-        orderBy: { createdAt: "desc" },
-      });
+    return this.cache.cached(`tests:list:${lang}`, 60, async () => {
+      const tests = await this.repo.listActiveTests();
       return tests.map((t) => ({
         id: t.id,
-        title: tr(t.translations, lang)?.title ?? "",
+        title: tr<any>(t.translations, lang)?.title ?? "",
         timeLimit: t.timeLimit,
         tier: t.tier,
         isDemo: t.isDemo,
@@ -174,17 +101,11 @@ export class TestsService {
    * (startAttempt'dagi FIX-1 fail-closed naqshi shu yerga ham).
    */
   async getTest(userId: string, id: string, lang: string) {
-    const test = await this.prisma.test.findFirst({
-      where: { id, isDeleted: false },
-      select: { tier: true, isDemo: true, isActive: true },
-    });
+    const test = await this.repo.findTestAccess(id);
     if (!test) throw new NotFoundException("Test topilmadi");
     const gated = test.tier !== "free" && !test.isDemo;
     if (!test.isActive || gated) {
-      const u = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { isPremium: true, role: true },
-      });
+      const u = await this.repo.findUserAccess(userId);
       const isAdmin = u?.role === "admin" || u?.role === "superadmin";
       if (!test.isActive && !isAdmin) throw new NotFoundException("Test topilmadi");
       if (gated && !isAdmin && u?.isPremium !== true) {
@@ -196,38 +117,21 @@ export class TestsService {
 
   /** Test + savollar — VARIANTLARDA is_correct YO'Q (server-only, adolat). Kirish nazorati YO'Q — chaqiruvchi tekshiradi. */
   private async loadTestDetail(id: string, lang: string) {
-    const test = await this.prisma.test.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        translations: true,
-        questions: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: {
-            translations: true,
-            options: {
-              where: { isDeleted: false },
-              orderBy: { order: "asc" },
-              include: { translations: true },
-            },
-          },
-        },
-      },
-    });
+    const test = await this.repo.findTestDetail(id);
     if (!test) throw new NotFoundException("Test topilmadi");
     return {
       id: test.id,
-      title: tr(test.translations, lang)?.title ?? "",
+      title: tr<any>(test.translations, lang)?.title ?? "",
       timeLimit: test.timeLimit,
-      questions: test.questions.map((q) => ({
+      questions: test.questions.map((q: any) => ({
         id: q.id,
-        content: tr(q.translations, lang)?.content ?? "",
+        content: tr<any>(q.translations, lang)?.content ?? "",
         points: q.points,
         order: q.order,
         type: q.type,
-        options: q.options.map((o) => ({
+        options: q.options.map((o: any) => ({
           id: o.id,
-          text: tr(o.translations, lang)?.text ?? "",
+          text: tr<any>(o.translations, lang)?.text ?? "",
           order: o.order,
         })),
       })),
@@ -237,19 +141,14 @@ export class TestsService {
   /** [O3] Paywall — fail-closed: pullik (demo bo'lmagan) testga faqat premium/admin. */
   private async assertCanAccess(userId: string, test: { tier: string; isDemo: boolean }) {
     if (test.tier === "free" || test.isDemo) return;
-    const u = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isPremium: true, role: true },
-    });
+    const u = await this.repo.findUserAccess(userId);
     const allowed = u?.role === "admin" || u?.role === "superadmin" || u?.isPremium === true;
     if (!allowed) throw new ForbiddenException("Bu test premium — tarifni yangilang");
   }
 
   async startAttempt(userId: string, testId: string, lang: string, mode?: string) {
     // [T7] isActive ham shart — o'chirib qo'yilgan test ID orqali boshlanmasin
-    const test = await this.prisma.test.findFirst({
-      where: { id: testId, isDeleted: false, isActive: true },
-    });
+    const test = await this.repo.findActiveTestForStart(testId);
     if (!test) throw new NotFoundException("Test topilmadi");
     // [T10] Mashq rejimi — statistikaga kirmaydi, izohlar darhol ochiladi
     const kind = mode === "practice" ? "practice" : test.kind;
@@ -259,28 +158,24 @@ export class TestsService {
     await this.assertCanAccess(userId, test);
     // [T2] Mavjud in_progress urinish bo'lsa — yangisini ochmaymiz, O'SHANI qaytaramiz
     // (TMA swipe-down'da mehnat yo'qolmasin); muddati o'tgan bo'lsa avval yakunlaymiz.
-    const existing = await this.prisma.attempt.findFirst({
-      where: { userId, testId, status: "in_progress", kind },
-      orderBy: { startedAt: "desc" },
-    });
+    // R7: find-then-create is not atomic; two parallel starts create two attempts (kept as is).
+    const existing = await this.repo.findOpenAttempt(userId, testId, kind);
     if (existing) {
       const limit = kind === "practice" ? 0 : test.timeLimit; // [T10] mashqda deadline yo'q
-      const dl = this.deadlineOf(existing.startedAt, limit);
+      const dl = deadlineOf(existing.startedAt, limit);
       if (dl && Date.now() > dl.getTime() + DEADLINE_GRACE_MS) {
         await this.finalizeAttempt(existing.id);
       } else {
         return this.attemptPayload(existing, limit, lang, true);
       }
     }
-    const attempt = await this.prisma.attempt.create({
+    const attempt = await this.repo.createAttempt({
       // [T8] per-attempt seed — savol/variant tartibi serverda fiksatsiya qilinadi
-      data: {
-        userId,
-        testId,
-        kind,
-        status: "in_progress",
-        meta: JSON.stringify({ seed: Math.floor(Math.random() * 2 ** 31) }),
-      },
+      userId,
+      testId,
+      kind,
+      status: "in_progress",
+      meta: JSON.stringify({ seed: Math.floor(Math.random() * 2 ** 31) }),
     });
     // [T10] Mashqda taymer bosimi yo'q
     return this.attemptPayload(attempt, kind === "practice" ? 0 : test.timeLimit, lang, false);
@@ -303,15 +198,12 @@ export class TestsService {
     resumed: boolean,
   ) {
     const detail = await this.loadTestDetail(attempt.testId ?? "", lang);
-    const deadline = this.deadlineOf(attempt.startedAt, timeLimit);
+    const deadline = deadlineOf(attempt.startedAt, timeLimit);
     // [T13] CBT rejimida javob to'g'riligi yakungacha oshkor qilinmaydi
     const reveal = !isCbtKind(attempt.kind);
     let answers: { questionId: string; optionId: string; isCorrect: boolean | null }[] = [];
     if (resumed) {
-      const logs = await this.prisma.answerLog.findMany({
-        where: { attemptId: attempt.id },
-        orderBy: { answeredAt: "asc" },
-      });
+      const logs = await this.repo.listAnswerLogsForAttempt(attempt.id);
       const last = new Map<string, (typeof logs)[number]>();
       for (const a of logs) last.set(a.questionId, a); // asc — oxirgisi qoladi
       answers = [...last.values()]
@@ -324,14 +216,17 @@ export class TestsService {
     }
     // [T8] Seed bo'lsa savol/variant tartibi deterministik aralashtiriladi —
     // pozitsiya yodlash qadrsizlanadi, resume AYNAN shu tartibni qaytaradi.
-    let questions = detail.questions;
+    let questions: any[] = detail.questions;
     const seed = metaSeed(attempt.meta);
     if (seed != null) {
       const rnd = mulberry32(seed);
-      questions = seededShuffle(questions, rnd).map((q, qi) => ({
+      questions = seededShuffle<any>(questions, rnd).map((q: any, qi: number) => ({
         ...q,
         order: qi + 1,
-        options: seededShuffle(q.options, rnd).map((o, oi) => ({ ...o, order: oi + 1 })),
+        options: seededShuffle<any>(q.options, rnd).map((o: any, oi: number) => ({
+          ...o,
+          order: oi + 1,
+        })),
       }));
     }
     return {
@@ -353,20 +248,11 @@ export class TestsService {
    * Muddati o'tganlar lazy yakunlanadi; topilmasa null.
    */
   async activeAttempt(userId: string, lang: string) {
-    const open = await this.prisma.attempt.findMany({
-      where: { userId, status: "in_progress", testId: { not: null } },
-      orderBy: { startedAt: "desc" },
-      include: {
-        test: {
-          select: { timeLimit: true, isDeleted: true, isActive: true, tier: true, isDemo: true },
-        },
-      },
-      take: 10,
-    });
+    const open = await this.repo.findOpenAttemptsWithTest(userId);
     for (const a of open) {
       if (!a.test || a.test.isDeleted || !a.test.isActive) continue;
       const limit = isPracticeKind(a.kind) ? 0 : a.test.timeLimit; // [T10]
-      const dl = this.deadlineOf(a.startedAt, limit);
+      const dl = deadlineOf(a.startedAt, limit);
       if (dl && Date.now() > dl.getTime() + DEADLINE_GRACE_MS) {
         await this.finalizeAttempt(a.id);
         continue;
@@ -382,34 +268,17 @@ export class TestsService {
     return null;
   }
 
-  /** [T1] timeLimit>0 bo'lsa deadline; aks holda null. */
-  private deadlineOf(startedAt: Date, timeLimit: number | null | undefined): Date | null {
-    if (!timeLimit || timeLimit <= 0) return null;
-    return new Date(startedAt.getTime() + timeLimit * 60_000);
-  }
-
   /**
    * [T6/T16] Yakuniy hisob — YAGONA semantika: har savol bo'yicha OXIRGI javob
    * (reviewAttempt bilan bir xil), faqat testning haqiqiy savollari sanaladi
    * (begona savol log'i score bermaydi). Skipped/passed ham shu yerdan.
    */
   private async computeFinish(attemptId: string) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      include: {
-        answers: true,
-        test: {
-          select: {
-            passScore: true,
-            questions: { where: { isDeleted: false }, select: { id: true } },
-          },
-        },
-      },
-    });
+    const attempt = await this.repo.findAttemptForFinish(attemptId);
     if (!attempt) throw new NotFoundException("Urinish topilmadi");
     // [T12] testId=null (mistakes/review) — savol to'plami meta'dan
     const validIds = attempt.testId
-      ? new Set((attempt.test?.questions ?? []).map((q) => q.id))
+      ? new Set((attempt.test?.questions ?? []).map((q: { id: string }) => q.id))
       : new Set(metaQuestionIds(attempt.meta));
     const lastByQuestion = new Map<string, (typeof attempt.answers)[number]>();
     for (const a of attempt.answers) {
@@ -425,17 +294,12 @@ export class TestsService {
     // [T19] Oldingi (haqiqiy) urinish bilan trend — birinchi urinishda halol null
     let previousPercentage: number | null = null;
     if (attempt.testId && !isPracticeKind(attempt.kind)) {
-      const prev = await this.prisma.attempt.findFirst({
-        where: {
-          userId: attempt.userId,
-          testId: attempt.testId,
-          status: "completed",
-          kind: { notIn: [...PRACTICE_KINDS] },
-          startedAt: { lt: attempt.startedAt },
-          id: { not: attempt.id },
-        },
-        orderBy: { startedAt: "desc" },
-        select: { percentage: true },
+      const prev = await this.repo.findPreviousCompleted({
+        userId: attempt.userId,
+        testId: attempt.testId,
+        beforeStartedAt: attempt.startedAt,
+        excludeId: attempt.id,
+        excludedKinds: [...PRACTICE_KINDS],
       });
       previousPercentage = prev?.percentage ?? null;
     }
@@ -463,19 +327,16 @@ export class TestsService {
   private async finalizeAttempt(attemptId: string) {
     const { attempt, result } = await this.computeFinish(attemptId);
     if (attempt.status === "in_progress") {
-      await this.prisma.attempt.update({
-        where: { id: attemptId },
-        data: {
-          status: "completed",
-          finishedAt: new Date(),
-          score: result.score,
-          percentage: result.percentage,
-        },
+      // R9: the status check above is in memory; the update has no status condition; kept as is.
+      await this.repo.finalizeAttempt(attemptId, {
+        finishedAt: new Date(),
+        score: result.score,
+        percentage: result.percentage,
       });
       // [K2] CBT'da xato javoblar navbatga FAQAT shu yerda (imtihon yakunlangach)
       // qo'shiladi — imtihon paytida mashq orqali kalit sizib chiqmasin.
       if (isCbtKind(attempt.kind)) {
-        const wrong = attempt.answers.filter((a) => !a.isCorrect);
+        const wrong = attempt.answers.filter((a: { isCorrect: boolean }) => !a.isCorrect);
         for (const a of wrong) {
           await this.enqueueReviewItem(attempt.userId, a.questionId);
         }
@@ -500,21 +361,14 @@ export class TestsService {
       if (!token || !webAppUrl) return;
 
       // Faqat BIRINCHI real test (finalize idempotent → bu blok urinishga bir marta kiradi).
-      const realCount = await this.prisma.attempt.count({
-        where: { userId, status: "completed", kind: { notIn: [...PRACTICE_KINDS] } },
-      });
+      const realCount = await this.repo.countRealCompletedAttempts(userId);
       if (realCount !== 1) return;
 
       // Faol psycho o'yin bo'lmasa — dead-end taklif yubormaymiz.
-      const hasPsycho = await this.prisma.simulator.count({
-        where: { isDeleted: false, isActive: true, mode: "psycho" },
-      });
+      const hasPsycho = await this.repo.countPsychoSimulators();
       if (hasPsycho === 0) return;
 
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { telegramId: true, language: true },
-      });
+      const user = await this.repo.findUserAccess(userId);
       if (!user?.telegramId) return;
 
       const lang = user.language || "uz";
@@ -523,15 +377,11 @@ export class TestsService {
       const text = PSYCHO_PROMPT_TEXT[lang] ?? PSYCHO_PROMPT_TEXT.uz;
       const btn = PSYCHO_PROMPT_BTN[lang] ?? PSYCHO_PROMPT_BTN.uz;
 
-      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          chat_id: user.telegramId,
-          text,
-          parse_mode: "HTML",
-          reply_markup: { inline_keyboard: [[{ text: btn, web_app: { url: url.toString() } }]] },
-        }),
+      await this.notifier.sendPsychoPrompt({
+        chatId: user.telegramId,
+        text,
+        buttonText: btn,
+        url: url.toString(),
       });
     } catch (e) {
       logger.warn("psycho prompt yuborilmadi", { err: (e as Error).message });
@@ -546,10 +396,7 @@ export class TestsService {
     optionId: string,
     lang = "uz",
   ) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      include: { test: { select: { timeLimit: true } } },
-    });
+    const attempt = await this.repo.findAttemptForAnswer(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "in_progress") throw new BadRequestException("Urinish tugagan");
     // [T1] Deadline serverda: muddat (+grace) o'tgan bo'lsa javob QABUL QILINMAYDI,
@@ -557,7 +404,7 @@ export class TestsService {
     // [T10] Mashq rejimlarida deadline yo'q.
     const deadline = isPracticeKind(attempt.kind)
       ? null
-      : this.deadlineOf(attempt.startedAt, attempt.test?.timeLimit);
+      : deadlineOf(attempt.startedAt, attempt.test?.timeLimit);
     if (deadline && Date.now() > deadline.getTime() + DEADLINE_GRACE_MS) {
       await this.finalizeAttempt(attemptId);
       return { isCorrect: false, expired: true };
@@ -567,16 +414,10 @@ export class TestsService {
       throw new BadRequestException("Savol bu mashq sessiyasiga tegishli emas");
     }
     // [T6] Variant o'sha savolga, savol esa o'sha testga tegishli bo'lishi shart
-    const option = await this.prisma.option.findFirst({
-      where: {
-        id: optionId,
-        questionId,
-        isDeleted: false,
-        question: {
-          isDeleted: false,
-          ...(attempt.testId ? { testId: attempt.testId } : {}),
-        },
-      },
+    const option = await this.repo.findOption({
+      optionId,
+      questionId,
+      testId: attempt.testId,
     });
     if (!option) throw new BadRequestException("Variant topilmadi");
 
@@ -587,9 +428,8 @@ export class TestsService {
     //   • boshqa variant yuborilsa — reveal rejimida RAD ETILADI;
     //   • CBT'da (to'g'rilik yashirin) javobni o'zgartirish RUXSAT etiladi.
     const cbt = isCbtKind(attempt.kind);
-    const prev = await this.prisma.answerLog.findUnique({
-      where: { attemptId_questionId: { attemptId, questionId } },
-    });
+    // R8: find-then-create without a transaction; a parallel answer for the same question is not caught; kept as is.
+    const prev = await this.repo.findAnswerLog(attemptId, questionId);
     if (prev) {
       if (prev.optionId === optionId) {
         return cbt
@@ -600,13 +440,17 @@ export class TestsService {
             };
       }
       if (!cbt) throw new BadRequestException("Bu savolga allaqachon javob berilgan");
-      await this.prisma.answerLog.update({
-        where: { id: prev.id },
-        data: { optionId, isCorrect: option.isCorrect, answeredAt: new Date() },
+      await this.repo.updateAnswerLog(prev.id, {
+        optionId,
+        isCorrect: option.isCorrect,
+        answeredAt: new Date(),
       });
     } else {
-      await this.prisma.answerLog.create({
-        data: { attemptId, questionId, optionId, isCorrect: option.isCorrect },
+      await this.repo.createAnswerLog({
+        attemptId,
+        questionId,
+        optionId,
+        isCorrect: option.isCorrect,
       });
     }
 
@@ -634,18 +478,14 @@ export class TestsService {
     lang: string,
   ): Promise<string | null> {
     if (!isPracticeKind(kind)) return null;
-    const qt = await this.prisma.questionTranslation.findMany({ where: { questionId } });
-    return tr(qt, lang)?.explanation ?? null;
+    const qt = await this.repo.findQuestionExplanations(questionId);
+    return tr<any>(qt, lang)?.explanation ?? null;
   }
 
   /** [T11] Xato javob berilgan savolni takrorlash navbatiga qo'shish (bor bo'lsa — jonlantirish). */
   private async enqueueReviewItem(userId: string, questionId: string) {
-    await this.prisma.reviewItem.upsert({
-      where: { userId_questionId: { userId, questionId } },
-      create: { userId, questionId },
-      // Qayta xato: zinapoya boshiga, darhol takrorlanadi; suspended saqlanadi (leech ongli holat)
-      update: { stage: 0, dueAt: new Date() },
-    });
+    // Qayta xato: zinapoya boshiga, darhol takrorlanadi; suspended saqlanadi (leech ongli holat)
+    await this.repo.upsertReviewItem(userId, questionId, { stage: 0, dueAt: new Date() });
   }
 
   /**
@@ -654,53 +494,42 @@ export class TestsService {
    * Xato → stage=0, lapse+1; LEECH_LAPSES'ga yetsa suspended (leech, T14).
    */
   private async updateReviewItem(userId: string, questionId: string, isCorrect: boolean) {
-    const item = await this.prisma.reviewItem.findUnique({
-      where: { userId_questionId: { userId, questionId } },
-    });
+    const item = await this.repo.findReviewItem(userId, questionId);
     if (!item) return;
     if (isCorrect) {
       const today = new Date().toISOString().slice(0, 10);
       const lastDay = item.lastCorrectAt?.toISOString().slice(0, 10);
       const correctDays = item.correctDays + (lastDay === today ? 0 : 1);
       if (correctDays >= REVIEW_GRADUATE_DAYS) {
-        await this.prisma.reviewItem.delete({ where: { id: item.id } });
+        await this.repo.deleteReviewItem(item.id);
         return;
       }
       const stage = Math.min(item.stage + 1, REVIEW_LADDER_DAYS.length - 1);
-      await this.prisma.reviewItem.update({
-        where: { id: item.id },
-        data: {
-          stage,
-          correctDays,
-          lastCorrectAt: new Date(),
-          dueAt: new Date(Date.now() + REVIEW_LADDER_DAYS[stage] * 24 * 3600_000),
-        },
+      await this.repo.updateReviewItem(item.id, {
+        stage,
+        correctDays,
+        lastCorrectAt: new Date(),
+        dueAt: new Date(Date.now() + REVIEW_LADDER_DAYS[stage] * 24 * 3600_000),
       });
     } else {
       const lapses = item.lapses + 1;
-      await this.prisma.reviewItem.update({
-        where: { id: item.id },
-        data: {
-          stage: 0,
-          lapses,
-          dueAt: new Date(Date.now() + 24 * 3600_000),
-          suspended: lapses >= LEECH_LAPSES, // [T14] leech — o'qishga yo'naltiriladi
-        },
+      await this.repo.updateReviewItem(item.id, {
+        stage: 0,
+        lapses,
+        dueAt: new Date(Date.now() + 24 * 3600_000),
+        suspended: lapses >= LEECH_LAPSES, // [T14] leech — o'qishga yo'naltiriladi
       });
     }
   }
 
   async finish(userId: string, attemptId: string) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      select: { userId: true },
-    });
+    const attempt = await this.repo.findAttemptOwner(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     return this.finalizeAttempt(attemptId);
   }
 
   async result(userId: string, attemptId: string) {
-    const attempt = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+    const attempt = await this.repo.findAttempt(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     return {
       attemptId: attempt.id,
@@ -718,31 +547,7 @@ export class TestsService {
    * (adolat: to'g'ri javob faqat tugagandan keyin oshkor — xuddi answer() kabi).
    */
   async reviewAttempt(userId: string, attemptId: string, lang: string) {
-    const questionInclude = {
-      translations: true,
-      topic: { include: { translations: true } }, // [T17] mavzu kesimi
-      options: {
-        where: { isDeleted: false },
-        orderBy: { order: "asc" as const },
-        include: { translations: true },
-      },
-    };
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      include: {
-        answers: true,
-        test: {
-          include: {
-            translations: true,
-            questions: {
-              where: { isDeleted: false },
-              orderBy: { order: "asc" },
-              include: questionInclude,
-            },
-          },
-        },
-      },
-    });
+    const attempt = await this.repo.findAttemptForReview(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "completed") {
       throw new BadRequestException("Urinish hali yakunlanmagan");
@@ -751,15 +556,12 @@ export class TestsService {
     let questionEntities = attempt.test?.questions ?? [];
     if (!attempt.testId) {
       const ids = metaQuestionIds(attempt.meta);
-      questionEntities = ids.length
-        ? await this.prisma.question.findMany({
-            where: { id: { in: ids } },
-            include: questionInclude,
-          })
-        : [];
+      questionEntities = ids.length ? await this.repo.findQuestionsWithOptions(ids) : [];
       // meta tartibini saqlaymiz
       const orderOf = new Map(ids.map((id, ix) => [id, ix]));
-      questionEntities.sort((a, b) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0));
+      questionEntities.sort(
+        (a: any, b: any) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0),
+      );
     }
     // Har savol bo'yicha oxirgi javob (bir savolga bir necha marta javob berilishi
     // nazariy jihatdan mumkin — oxirgisi hisobga olinadi, xuddi finish() kabi).
@@ -768,11 +570,13 @@ export class TestsService {
       const prev = lastByQuestion.get(a.questionId);
       if (!prev || a.answeredAt > prev.answeredAt) lastByQuestion.set(a.questionId, a);
     }
-    const questions = questionEntities.map((q, ix) => {
+    const questions = questionEntities.map((q: any, ix: number) => {
       const log = lastByQuestion.get(q.id);
-      const yourOption = log?.optionId ? q.options.find((o) => o.id === log.optionId) : undefined;
-      const correctOption = q.options.find((o) => o.isCorrect);
-      const qtr = tr(q.translations, lang);
+      const yourOption = log?.optionId
+        ? q.options.find((o: any) => o.id === log.optionId)
+        : undefined;
+      const correctOption = q.options.find((o: any) => o.isCorrect);
+      const qtr = tr<any>(q.translations, lang);
       return {
         questionId: q.id,
         content: qtr?.content ?? "",
@@ -780,15 +584,15 @@ export class TestsService {
         explanation: qtr?.explanation ?? null,
         // [T17] mavzu (bo'lsa)
         topicId: q.topicId,
-        topicName: q.topic ? (tr(q.topic.translations, lang)?.name ?? null) : null,
+        topicName: q.topic ? (tr<any>(q.topic.translations, lang)?.name ?? null) : null,
         order: attempt.testId ? q.order : ix + 1,
         points: q.points,
         skipped: !log,
         yourOptionId: log?.optionId ?? null,
-        yourText: yourOption ? (tr(yourOption.translations, lang)?.text ?? "") : null,
+        yourText: yourOption ? (tr<any>(yourOption.translations, lang)?.text ?? "") : null,
         isCorrect: log?.isCorrect ?? false,
         correctOptionId: correctOption?.id ?? null,
-        correctText: correctOption ? (tr(correctOption.translations, lang)?.text ?? "") : null,
+        correctText: correctOption ? (tr<any>(correctOption.translations, lang)?.text ?? "") : null,
       };
     });
     // [T17] Mavzu kesimida natija — faqat REAL topic biriktirilgan savollar (fabrikatsiya yo'q)
@@ -814,15 +618,15 @@ export class TestsService {
     // [T16] Xulosa — computeFinish bilan BIR semantika (oxirgi javob, faqat test
     // savollari); TestResult va AttemptReview endi bitta raqamni ko'rsatadi.
     const totalQ = questions.length;
-    const answered = questions.filter((q) => !q.skipped).length;
-    const correct = questions.filter((q) => q.isCorrect).length;
+    const answered = questions.filter((q: any) => !q.skipped).length;
+    const correct = questions.filter((q: any) => q.isCorrect).length;
     const percentage = computeScore(correct, totalQ);
     const passThreshold = attempt.test?.passScore ?? 60;
     return {
       attemptId: attempt.id,
       testId: attempt.testId, // [T29] review'dan qayta urinish uchun
       kind: attempt.kind,
-      testTitle: tr(attempt.test?.translations ?? [], lang)?.title ?? "",
+      testTitle: tr<any>(attempt.test?.translations ?? [], lang)?.title ?? "",
       summary: {
         score: correct,
         total: totalQ,
@@ -842,18 +646,12 @@ export class TestsService {
    * Faqat yakunlangan HAQIQIY (practice bo'lmagan) urinishlar.
    */
   async shareResult(userId: string, attemptId: string, lang: string) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      include: {
-        test: { include: { translations: true } },
-        user: { select: { telegramId: true } },
-      },
-    });
+    const attempt = await this.repo.findAttemptForShare(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     if (attempt.status !== "completed") throw new BadRequestException("Urinish yakunlanmagan");
     if (isPracticeKind(attempt.kind)) throw new BadRequestException("Mashq natijasi ulashilmaydi");
     const { result } = await this.computeFinish(attemptId);
-    const title = tr(attempt.test?.translations ?? [], lang)?.title ?? "Test";
+    const title = tr<any>(attempt.test?.translations ?? [], lang)?.title ?? "Test";
     const botUser = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const passedMark = result.passed ? " ✅" : "";
     const text =
@@ -862,47 +660,24 @@ export class TestsService {
       `🎓 Attestatsiyaga tayyorgarlik: https://t.me/${botUser}`;
     const token = process.env.BOT_TOKEN;
     if (!token) throw new BadRequestException("Ulashish sozlanmagan");
-    const resp = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        user_id: Number(attempt.user.telegramId),
-        result: {
-          type: "article",
-          id: attemptId.slice(0, 32),
-          title: "Oliy Matematika TV natijasi",
-          input_message_content: { message_text: text, parse_mode: "HTML" },
-        },
-        allow_user_chats: true,
-        allow_group_chats: true,
-        allow_channel_chats: true,
-      }),
+    const resp = await this.notifier.savePreparedResult({
+      userId: Number(attempt.user.telegramId),
+      resultId: attemptId.slice(0, 32),
+      text,
     });
-    const json = (await resp.json()) as {
-      ok: boolean;
-      result?: { id: string };
-      description?: string;
-    };
-    if (!json.ok || !json.result) {
+    if (!resp.ok) {
       throw new BadRequestException("Ulashish kartasini tayyorlab bo'lmadi");
     }
-    return { preparedMessageId: json.result.id };
+    return { preparedMessageId: resp.id };
   }
 
   async myAttempts(userId: string) {
-    const attempts = await this.prisma.attempt.findMany({
-      where: { userId },
-      orderBy: { startedAt: "desc" },
-      take: 50,
-      include: {
-        test: { include: { translations: true, _count: { select: { questions: true } } } },
-      },
-    });
+    const attempts = await this.repo.listRecentAttempts(userId);
     return attempts.map((a) => ({
       attemptId: a.id,
       kind: a.kind, // [T12] client mashq qatorlarini belgilashi uchun
       // [PAST] testId=null (mistakes/review) → bo'sh: client i18n nomini qo'yadi
-      testTitle: a.test ? (tr(a.test.translations, "uz")?.title ?? "") : "",
+      testTitle: a.test ? (tr<any>(a.test.translations, "uz")?.title ?? "") : "",
       score: a.score,
       total: a.test?._count.questions ?? 0,
       percentage: a.percentage,
@@ -912,3 +687,5 @@ export class TestsService {
     }));
   }
 }
+
+export type { TestsAttemptRow };

@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { computeScore } from "../dist/tests/scoring.js";
+import { computeScore } from "../dist/tests/domain/scoring.js";
 
 test("computeScore: 1/2 = 50%", () => {
   assert.equal(computeScore(1, 2), 50);
