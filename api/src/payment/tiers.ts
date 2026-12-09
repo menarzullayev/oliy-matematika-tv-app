@@ -3,13 +3,7 @@
  * Tariflar: free | standart | pro [ADR-0007/0010].
  */
 import type { TierInfo } from "@malakapro/shared";
-
-/** Tarif tartibi (kirish darajasi) — yuqori indeks = kengroq kirish. */
-export const TIER_RANK: Record<string, number> = {
-  free: 0,
-  standart: 1,
-  pro: 2,
-};
+import { TIER_RANK } from "../shared/domain/tiers";
 
 /** [FIX-7] Tarif matnlari — uz/ru/en lokalizatsiyasi. */
 interface TierText {

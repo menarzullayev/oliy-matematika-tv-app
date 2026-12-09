@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { PrismaService } from "../prisma/prisma.service";
 import { PRACTICE_KINDS } from "../common/kinds";
 import { RedisService } from "../redis/redis.service";
-import { extendByDays } from "../payment/subscription";
+import { extendByDays } from "../shared/domain/subscription";
 import { profileStats, rankUsers, referralReward } from "./ranking";
 
 /** Referral deep-link start-param prefiksi (bot `/start ref_<userId>`). */
