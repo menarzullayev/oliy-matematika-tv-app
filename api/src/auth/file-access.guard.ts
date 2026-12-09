@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verifyToken } from "../storage/signing";
+import type { AuthedRequest } from "../common/http";
 
 /**
  * Fayl yuklab olish route'i uchun guard [K1 fix].
@@ -23,7 +24,7 @@ export class FileAccessGuard implements CanActivate {
   constructor(private readonly jwt: JwtService) {}
 
   canActivate(ctx: ExecutionContext): boolean {
-    const req = ctx.switchToHttp().getRequest();
+    const req = ctx.switchToHttp().getRequest<AuthedRequest>();
 
     // 1) Bearer JWT (fetch / Mini App).
     const auth: string | undefined = req.headers.authorization;
@@ -38,8 +39,8 @@ export class FileAccessGuard implements CanActivate {
 
     // 2) Signed token + userId (header-siz brauzer navigatsiyasi).
     const fileId: string = req.params?.id ?? "";
-    const token: string | undefined = req.query?.token;
-    const userId: string | undefined = req.query?.u;
+    const token = req.query?.token as string | undefined;
+    const userId = req.query?.u as string | undefined;
     if (token && userId && verifyToken(fileId, userId, token, this.secret)) {
       req.user = { sub: userId };
       return true;

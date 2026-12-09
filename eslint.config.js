@@ -122,6 +122,18 @@ export default defineConfig(
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {
+    // PR2a part 2 (strict typing): the API auth and live paths. Remove a path from here only after it passes.
+    files: ["api/src/auth/**/*.ts", "api/src/live/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+    },
+  },
+  {
     // React hooks in the webapp (PR2a): the plugin was missing, so the disable comments for it were removed in PR1.
     files: ["webapp/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
