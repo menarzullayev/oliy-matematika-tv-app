@@ -78,7 +78,7 @@ function allowedRelative(here, target, abs) {
       return (
         target.layer === "domain" ||
         target.layer === "infrastructure" ||
-        (target.layer === "application" && /\.repository\.ts$/.test(abs))
+        (target.layer === "application" && /\.repository(\.ts)?$/.test(abs))
       );
     case "presentation":
       return (
