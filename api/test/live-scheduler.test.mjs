@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { shouldActivateNow, shouldFinishNow } from "../dist/live/scheduler.js";
+import { shouldActivateNow, shouldFinishNow } from "../dist/live/domain/scheduler.js";
 
 const base = { isActive: true, isDeleted: false };
 
