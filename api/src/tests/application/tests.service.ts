@@ -49,8 +49,8 @@ export class TestsService {
     const rows = await this.repo.listCollectionsActive();
     return rows.map((c) => ({
       id: c.id,
-      title: tr<any>(c.translations, lang)?.title ?? "",
-      description: tr<any>(c.translations, lang)?.description ?? "",
+      title: tr(c.translations, lang)?.title ?? "",
+      description: tr(c.translations, lang)?.description ?? "",
       testCount: c._count.items,
     }));
   }
@@ -61,13 +61,13 @@ export class TestsService {
     if (!c) throw new NotFoundException("To'plam topilmadi");
     return {
       id: c.id,
-      title: tr<any>(c.translations, lang)?.title ?? "",
-      description: tr<any>(c.translations, lang)?.description ?? "",
+      title: tr(c.translations, lang)?.title ?? "",
+      description: tr(c.translations, lang)?.description ?? "",
       tests: c.items
-        .filter((it: any) => !it.test.isDeleted && it.test.isActive)
-        .map((it: any) => ({
+        .filter((it) => !it.test.isDeleted && it.test.isActive)
+        .map((it) => ({
           id: it.test.id,
-          title: tr<any>(it.test.translations, lang)?.title ?? "",
+          title: tr(it.test.translations, lang)?.title ?? "",
           timeLimit: it.test.timeLimit,
           tier: it.test.tier,
           isDemo: it.test.isDemo,
@@ -84,7 +84,7 @@ export class TestsService {
       const tests = await this.repo.listActiveTests();
       return tests.map((t) => ({
         id: t.id,
-        title: tr<any>(t.translations, lang)?.title ?? "",
+        title: tr(t.translations, lang)?.title ?? "",
         timeLimit: t.timeLimit,
         tier: t.tier,
         isDemo: t.isDemo,
@@ -121,17 +121,17 @@ export class TestsService {
     if (!test) throw new NotFoundException("Test topilmadi");
     return {
       id: test.id,
-      title: tr<any>(test.translations, lang)?.title ?? "",
+      title: tr(test.translations, lang)?.title ?? "",
       timeLimit: test.timeLimit,
-      questions: test.questions.map((q: any) => ({
+      questions: test.questions.map((q) => ({
         id: q.id,
-        content: tr<any>(q.translations, lang)?.content ?? "",
+        content: tr(q.translations, lang)?.content ?? "",
         points: q.points,
         order: q.order,
         type: q.type,
-        options: q.options.map((o: any) => ({
+        options: q.options.map((o) => ({
           id: o.id,
-          text: tr<any>(o.translations, lang)?.text ?? "",
+          text: tr(o.translations, lang)?.text ?? "",
           order: o.order,
         })),
       })),
@@ -216,14 +216,14 @@ export class TestsService {
     }
     // [T8] Seed bo'lsa savol/variant tartibi deterministik aralashtiriladi —
     // pozitsiya yodlash qadrsizlanadi, resume AYNAN shu tartibni qaytaradi.
-    let questions: any[] = detail.questions;
+    let questions = detail.questions;
     const seed = metaSeed(attempt.meta);
     if (seed != null) {
       const rnd = mulberry32(seed);
-      questions = seededShuffle<any>(questions, rnd).map((q: any, qi: number) => ({
+      questions = seededShuffle(questions, rnd).map((q, qi: number) => ({
         ...q,
         order: qi + 1,
-        options: seededShuffle<any>(q.options, rnd).map((o: any, oi: number) => ({
+        options: seededShuffle(q.options, rnd).map((o, oi: number) => ({
           ...o,
           order: oi + 1,
         })),
@@ -479,7 +479,7 @@ export class TestsService {
   ): Promise<string | null> {
     if (!isPracticeKind(kind)) return null;
     const qt = await this.repo.findQuestionExplanations(questionId);
-    return tr<any>(qt, lang)?.explanation ?? null;
+    return tr(qt, lang)?.explanation ?? null;
   }
 
   /** [T11] Xato javob berilgan savolni takrorlash navbatiga qo'shish (bor bo'lsa — jonlantirish). */
@@ -559,9 +559,7 @@ export class TestsService {
       questionEntities = ids.length ? await this.repo.findQuestionsWithOptions(ids) : [];
       // meta tartibini saqlaymiz
       const orderOf = new Map(ids.map((id, ix) => [id, ix]));
-      questionEntities.sort(
-        (a: any, b: any) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0),
-      );
+      questionEntities.sort((a, b) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0));
     }
     // Har savol bo'yicha oxirgi javob (bir savolga bir necha marta javob berilishi
     // nazariy jihatdan mumkin — oxirgisi hisobga olinadi, xuddi finish() kabi).
@@ -570,13 +568,11 @@ export class TestsService {
       const prev = lastByQuestion.get(a.questionId);
       if (!prev || a.answeredAt > prev.answeredAt) lastByQuestion.set(a.questionId, a);
     }
-    const questions = questionEntities.map((q: any, ix: number) => {
+    const questions = questionEntities.map((q, ix: number) => {
       const log = lastByQuestion.get(q.id);
-      const yourOption = log?.optionId
-        ? q.options.find((o: any) => o.id === log.optionId)
-        : undefined;
-      const correctOption = q.options.find((o: any) => o.isCorrect);
-      const qtr = tr<any>(q.translations, lang);
+      const yourOption = log?.optionId ? q.options.find((o) => o.id === log.optionId) : undefined;
+      const correctOption = q.options.find((o) => o.isCorrect);
+      const qtr = tr(q.translations, lang);
       return {
         questionId: q.id,
         content: qtr?.content ?? "",
@@ -584,15 +580,15 @@ export class TestsService {
         explanation: qtr?.explanation ?? null,
         // [T17] mavzu (bo'lsa)
         topicId: q.topicId,
-        topicName: q.topic ? (tr<any>(q.topic.translations, lang)?.name ?? null) : null,
+        topicName: q.topic ? (tr(q.topic.translations, lang)?.name ?? null) : null,
         order: attempt.testId ? q.order : ix + 1,
         points: q.points,
         skipped: !log,
         yourOptionId: log?.optionId ?? null,
-        yourText: yourOption ? (tr<any>(yourOption.translations, lang)?.text ?? "") : null,
+        yourText: yourOption ? (tr(yourOption.translations, lang)?.text ?? "") : null,
         isCorrect: log?.isCorrect ?? false,
         correctOptionId: correctOption?.id ?? null,
-        correctText: correctOption ? (tr<any>(correctOption.translations, lang)?.text ?? "") : null,
+        correctText: correctOption ? (tr(correctOption.translations, lang)?.text ?? "") : null,
       };
     });
     // [T17] Mavzu kesimida natija — faqat REAL topic biriktirilgan savollar (fabrikatsiya yo'q)
@@ -618,15 +614,15 @@ export class TestsService {
     // [T16] Xulosa — computeFinish bilan BIR semantika (oxirgi javob, faqat test
     // savollari); TestResult va AttemptReview endi bitta raqamni ko'rsatadi.
     const totalQ = questions.length;
-    const answered = questions.filter((q: any) => !q.skipped).length;
-    const correct = questions.filter((q: any) => q.isCorrect).length;
+    const answered = questions.filter((q) => !q.skipped).length;
+    const correct = questions.filter((q) => q.isCorrect).length;
     const percentage = computeScore(correct, totalQ);
     const passThreshold = attempt.test?.passScore ?? 60;
     return {
       attemptId: attempt.id,
       testId: attempt.testId, // [T29] review'dan qayta urinish uchun
       kind: attempt.kind,
-      testTitle: tr<any>(attempt.test?.translations ?? [], lang)?.title ?? "",
+      testTitle: tr(attempt.test?.translations ?? [], lang)?.title ?? "",
       summary: {
         score: correct,
         total: totalQ,
@@ -651,7 +647,7 @@ export class TestsService {
     if (attempt.status !== "completed") throw new BadRequestException("Urinish yakunlanmagan");
     if (isPracticeKind(attempt.kind)) throw new BadRequestException("Mashq natijasi ulashilmaydi");
     const { result } = await this.computeFinish(attemptId);
-    const title = tr<any>(attempt.test?.translations ?? [], lang)?.title ?? "Test";
+    const title = tr(attempt.test?.translations ?? [], lang)?.title ?? "Test";
     const botUser = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const passedMark = result.passed ? " ✅" : "";
     const text =
@@ -677,7 +673,7 @@ export class TestsService {
       attemptId: a.id,
       kind: a.kind, // [T12] client mashq qatorlarini belgilashi uchun
       // [PAST] testId=null (mistakes/review) → bo'sh: client i18n nomini qo'yadi
-      testTitle: a.test ? (tr<any>(a.test.translations, "uz")?.title ?? "") : "",
+      testTitle: a.test ? (tr(a.test.translations, "uz")?.title ?? "") : "",
       score: a.score,
       total: a.test?._count.questions ?? 0,
       percentage: a.percentage,

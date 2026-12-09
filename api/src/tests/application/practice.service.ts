@@ -42,20 +42,20 @@ export class PracticeService {
   /** Savollarni runner formatida yuklash (is_correct YO'Q — adolat). */
   private async loadQuestions(ids: string[], lang: string) {
     if (!ids.length) return [];
-    const qs = await this.repo.findQuestionsByIds(ids, true);
+    const qs = await this.repo.findQuestionsByIds(ids);
     const orderOf = new Map(ids.map((id, ix) => [id, ix]));
     qs.sort((a, b) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0));
     return qs.map((q, ix) => ({
       id: q.id,
-      content: tr<any>(q.translations, lang)?.content ?? "",
+      content: tr(q.translations, lang)?.content ?? "",
       points: q.points,
       order: ix + 1,
       type: q.type,
       topicId: q.topicId,
-      topicName: q.topic ? (tr<any>(q.topic.translations, lang)?.name ?? null) : null,
-      options: q.options.map((o: any) => ({
+      topicName: q.topic ? (tr(q.topic.translations, lang)?.name ?? null) : null,
+      options: q.options.map((o) => ({
         id: o.id,
-        text: tr<any>(o.translations, lang)?.text ?? "",
+        text: tr(o.translations, lang)?.text ?? "",
         order: o.order,
       })),
     }));
