@@ -5,6 +5,7 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { RedisModule } from "./redis/redis.module";
 import { AuthModule } from "./auth/auth.module";
 import { TestsModule } from "./tests/tests.module";
+import { RaschModule } from "./rasch/rasch.module";
 import { SimulatorModule } from "./simulator/simulator.module";
 import { CoursesModule } from "./courses/courses.module";
 import { LiveModule } from "./live/live.module";
@@ -33,6 +34,7 @@ import { HealthController } from "./health/health.controller";
     RedisModule,
     AuthModule,
     TestsModule,
+    RaschModule,
     SimulatorModule,
     CoursesModule,
     LiveModule,

@@ -26,6 +26,7 @@ export const STRICT_FEATURES = [
   "certificates",
   "simulator",
   "materials",
+  "tests",
 ];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
