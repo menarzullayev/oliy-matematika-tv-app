@@ -29,3 +29,7 @@ forbidden. Dynamic, type-level, `require()` and re-export forms are checked too.
 
 Tests: `api/test/library-limits-e2e.test.mjs` (limits, duplicates, parallel suggests), `api/test/library-e2e.test.mjs`
 (validation, moderation, search), `api/test/library-layers.test.mjs` (layer rule, forbidden and allowed forms).
+
+Constants check (each move PR): `node E:/scratch/ci/_tools/consts_diff_ts.mjs <clone> <base> <head> api/src bot/src`.
+Every changed line of its output is explained in the PR. New tokens and port results (`ok`, `missing`, `reviewed`,
+`LIBRARY_REPOSITORY`) are expected; a changed Redis key, table, route, message, limit or price is not allowed.
