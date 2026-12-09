@@ -1,7 +1,7 @@
 /** Auth pure functions, pinned before the move: hex digest compare, refresh decision, refresh expiry. */
 import { expect, test } from "vitest";
-import { hashMatches } from "../src/auth/auth.service.ts";
-import { evaluateRefresh, refreshExpiry } from "../src/auth/refresh-rotation.ts";
+import { hashMatches } from "../src/auth/domain/initdata.ts";
+import { evaluateRefresh, refreshExpiry } from "../src/auth/domain/refresh-rotation.ts";
 
 const HEX = "ab".repeat(32);
 
