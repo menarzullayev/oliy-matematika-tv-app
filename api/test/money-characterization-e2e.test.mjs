@@ -196,9 +196,8 @@ test("Money: checkout, promo reserve/release, approve/reject, paid-tier guard, s
     }
     const quota = await H.c("POST", "/solver/solve", { imageBase64: PNG });
     assert.equal(quota.status, 429, JSON.stringify(quota.body));
-    const q = quota.body.data ?? quota.body;
-    assert.equal(q.tier, "free");
-    assert.equal(typeof q.limit, "number");
+    // The exception filter keeps only the message; tier and limit are not sent to the client.
+    assert.equal(payload(quota).message ?? payload(quota), "Kunlik limit tugadi");
     const I = await userClient(999001009);
     const tryOnce = await I.c("POST", "/solver/solve", { imageBase64: PNG });
     assert.notEqual(tryOnce.status, 429, "a fresh user is refused by quota");
