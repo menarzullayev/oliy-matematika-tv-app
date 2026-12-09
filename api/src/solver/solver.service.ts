@@ -6,7 +6,6 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
 import { composeEntitlements } from "../shared/domain/entitlements";
 import {
   MAX_IMAGE_BYTES,
@@ -17,6 +16,7 @@ import {
   runPipeline,
   type SolverProvider,
 } from "./solver";
+import { SOLVE_QUOTA, type SolveQuotaPort } from "./application/solve-quota.port";
 
 /** Kunlik limit (tier bo'yicha). Env bilan sozlanadi; yo'q bo'lsa konservativ default. */
 export function dailyLimit(tier: string): number {
@@ -30,17 +30,16 @@ export function dailyLimit(tier: string): number {
 }
 
 const DAY = 86_400_000;
-const COUNTED = ["pending", "solved", "not_a_problem", "check_unsupported", "unreadable"];
 
 @Injectable()
 export class SolverService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(SOLVE_QUOTA) private readonly quota: SolveQuotaPort,
     @Inject(SOLVER_PROVIDER) private readonly provider: SolverProvider,
   ) {}
 
   private async tierOf(userId: string, now: Date): Promise<string> {
-    const subs = await this.prisma.subscription.findMany({ where: { userId, status: "active" } });
+    const subs = await this.quota.activeSubscriptions(userId);
     return composeEntitlements(
       subs.map((s) => ({ tier: s.tier, startsAt: s.startedAt, expiresAt: s.expiresAt })),
       now,
@@ -68,29 +67,16 @@ export class SolverService {
 
     const tier = await this.tierOf(userId, now);
     const limit = dailyLimit(tier);
-    // Kvota: hisob + zaxira yozuv bitta tranzaksiyada (parallel so'rovlar limitni aylanib o'tmasin)
-    const log = await this.prisma.$transaction(async (tx) => {
-      const used = await tx.solveLog.count({
-        where: {
-          userId,
-          status: { in: COUNTED },
-          createdAt: { gte: new Date(now.getTime() - DAY) },
-        },
-      });
-      if (used >= limit) return null;
-      return tx.solveLog.create({ data: { userId, status: "pending" } });
-    });
+    // Kvota: hisob + zaxira yozuv bitta atomar qadamda (parallel so'rovlar limitni aylanib o'tmasin)
+    const log = await this.quota.reserve(userId, new Date(now.getTime() - DAY), limit);
     if (!log) throw new HttpException({ message: "Kunlik limit tugadi", tier, limit }, 429);
 
     try {
       const out = await runPipeline(this.provider, { image, mime, lang });
-      await this.prisma.solveLog.update({
-        where: { id: log.id },
-        data: { status: out.status, verified: out.status === "solved" ? out.verified : false },
-      });
+      await this.quota.complete(log.id, out.status, out.status === "solved" ? out.verified : false);
       return out;
     } catch (e) {
-      await this.prisma.solveLog.update({ where: { id: log.id }, data: { status: "failed" } }); // kvotadan chiqadi
+      await this.quota.fail(log.id); // kvotadan chiqadi
       if (e instanceof SolverUnavailableError) throw new ServiceUnavailableException(e.message);
       if (e instanceof SolverFailedError) throw new UnprocessableEntityException(e.message);
       throw new ServiceUnavailableException("Yechish vaqtincha ishlamayapti");

@@ -1,8 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { computeExpiry } from "./subscription";
 import { extendExpiry } from "../shared/domain/entitlements";
-import { PricingService } from "../pricing/pricing.service";
+import { PRICING_PORT, type PricingPort } from "./application/pricing.port";
 
 interface ReviewDto {
   status: "approved" | "rejected";
@@ -21,7 +21,7 @@ interface SettingsDto {
 export class PaymentAdminService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly pricing: PricingService,
+    @Inject(PRICING_PORT) private readonly pricing: PricingPort,
   ) {}
 
   /** Barcha to'lov so'rovlari (filtr: status). */
@@ -57,6 +57,7 @@ export class PaymentAdminService {
     if (dto.status !== "approved" && dto.status !== "rejected") {
       throw new BadRequestException("status: approved | rejected bo'lishi kerak");
     }
+    // P1: the status is read here; the atomic flip below is the real guard against a second decision.
     const request = await this.prisma.paymentRequest.findUnique({ where: { id } });
     if (!request) throw new NotFoundException("To'lov so'rovi topilmadi");
     if (request.status !== "pending") {
@@ -78,12 +79,14 @@ export class PaymentAdminService {
     const updated = { id, status: dto.status };
 
     if (dto.status !== "approved") {
+      // P4: the flip and the promo release are separate writes; a crash between them leaves the promo consumed.
       if (request.promoCode) await this.pricing.releasePromo(request.promoCode); // rad etilgan to'lov promo'ni egallamaydi
       return { id: updated.id, status: updated.status };
     }
 
     // Tasdiqlash: mavjud faol obunani uzaytiramiz yoki yangi yaratamiz.
     const now = Date.now();
+    // P2: find-then-create is not atomic: two approvals for one user can each create an active subscription.
     const existing = await this.prisma.subscription.findFirst({
       where: {
         userId: request.userId,
@@ -123,6 +126,7 @@ export class PaymentAdminService {
       subscriptionId = sub.id;
     }
 
+    // P3: the subscription write and isPremium are separate statements; a crash between them leaves isPremium stale.
     await this.prisma.user.update({
       where: { id: request.userId },
       data: { isPremium: true },

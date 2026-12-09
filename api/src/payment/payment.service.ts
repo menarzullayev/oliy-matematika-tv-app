@@ -14,7 +14,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
 import { PAYMENT_PROVIDER, PaymentProvider } from "./payment.provider";
 import { tierCatalog } from "./tiers";
-import { PricingService } from "../pricing/pricing.service";
+import { PRICING_PORT, type PricingPort } from "./application/pricing.port";
 
 interface CreateRequestDto {
   tier: string;
@@ -35,7 +35,7 @@ export class PaymentService implements OnModuleInit {
     private readonly prisma: PrismaService,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
-    private readonly pricing: PricingService,
+    @Inject(PRICING_PORT) private readonly pricing: PricingPort,
   ) {}
 
   /** Boot'da bir marta — deploy paytida allaqachon muddati o'tganlarni darhol tozalaydi. */
@@ -170,6 +170,7 @@ export class PaymentService implements OnModuleInit {
       tier = q.tier;
       amount = q.finalPrice;
       const promo = q.appliedPromo;
+      // P5: the promo is reserved before the request row exists; a crash after the reserve and before the create leaks one use.
       if (promo && !(await this.pricing.reservePromo(promo))) {
         throw new BadRequestException("Promo kod limiti tugagan");
       }
