@@ -146,6 +146,37 @@ export default defineConfig(
     },
   },
   {
+    // PR-A (strict typing): common, pricing, live, solver and the single-finding modules.
+    files: [
+      "api/src/common/**/*.ts",
+      "api/src/pricing/**/*.ts",
+      "api/src/live/**/*.ts",
+      "api/src/solver/**/*.ts",
+      "api/src/admin/**/*.ts",
+      "api/src/certificates/**/*.ts",
+      "api/src/courses/**/*.ts",
+      "api/src/library/**/*.ts",
+      "api/src/storage/**/*.ts",
+      "api/src/user/**/*.ts",
+      "api/src/*.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unnecessary-type-assertion": "error",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },
+      ],
+      "no-empty": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+    },
+  },
+  {
     // React hooks in the webapp (PR2a): the plugin was missing, so the disable comments for it were removed in PR1.
     files: ["webapp/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },

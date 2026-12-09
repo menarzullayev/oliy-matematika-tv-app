@@ -12,7 +12,7 @@ export function strictBody<T extends string>(
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     throw new BadRequestException("Tana (body) obyekt bo'lishi kerak");
   }
-  const keys = Object.keys(body as Record<string, unknown>);
+  const keys = Object.keys(body);
   const bad = keys.filter((k) => !(allowed as readonly string[]).includes(k));
   if (bad.length > 0) {
     throw new BadRequestException(`Ruxsat etilmagan maydon(lar): ${bad.join(", ")}`);

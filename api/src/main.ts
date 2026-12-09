@@ -50,4 +50,4 @@ async function bootstrap() {
   app.get(ReengageService).start();
   logger.info("api_started", { port });
 }
-bootstrap();
+void bootstrap();

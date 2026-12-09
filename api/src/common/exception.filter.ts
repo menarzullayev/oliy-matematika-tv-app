@@ -74,7 +74,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const r = exception.getResponse();
       if (typeof r === "string") return r;
       if (r && typeof r === "object" && "message" in r) {
-        const m = (r as { message: unknown }).message;
+        const m = r.message;
         return Array.isArray(m) ? m.join(", ") : String(m);
       }
       return exception.message;

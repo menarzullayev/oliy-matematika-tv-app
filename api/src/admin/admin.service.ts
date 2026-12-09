@@ -6,14 +6,6 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
-interface TrIn {
-  lang: string;
-  title?: string;
-  content?: string;
-  text?: string;
-  description?: string;
-}
-
 interface CreateTestDto {
   moduleId?: string | null;
   timeLimit?: number;

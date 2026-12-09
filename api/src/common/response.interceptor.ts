@@ -5,9 +5,9 @@ import { map, Observable } from "rxjs";
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const res = ctx.switchToHttp().getResponse();
+    const res = ctx.switchToHttp().getResponse<{ statusCode?: number }>();
     return next
       .handle()
-      .pipe(map((data) => ({ status_code: res.statusCode ?? 200, data, message: "OK" })));
+      .pipe(map((data: unknown) => ({ status_code: res.statusCode ?? 200, data, message: "OK" })));
   }
 }
