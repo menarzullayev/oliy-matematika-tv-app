@@ -4,7 +4,7 @@
  * Legal/reputational risk (DEC-007): a published entry can be withdrawn at any time (takedown),
  * the public view never exposes the submitter, and the reviewer is stored for audit.
  */
-import { createHash } from "crypto";
+import { cleanText } from "../shared/domain/text";
 
 export type ReportStatus = "pending" | "approved" | "rejected" | "taken_down";
 export const REPORT_STATUSES: readonly ReportStatus[] = [
@@ -27,24 +27,6 @@ export const REPORT_TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
 export function canReview(from: string, to: string): boolean {
   const a = REPORT_TRANSITIONS[from as ReportStatus];
   return !!a && (a as string[]).includes(to);
-}
-
-/** Strips control / zero-width / bidi-override characters and collapses whitespace. */
-export function cleanText(s: string): string {
-  return s
-
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, "")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/** Stable duplicate key: lower-cased letters and digits only. */
-export function dedupeKey(text: string): string {
-  const norm = cleanText(text)
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
-  return createHash("sha256").update(norm).digest("hex").slice(0, 32);
 }
 
 export interface ReportInput {

@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { strictBody } from "../common/strict-body";
-import { cleanText } from "../exam-reports/moderation";
+import { cleanText } from "../shared/domain/text";
 import { ASSET_KINDS, normalizeHandle, verifyHandle } from "./brand";
 
 @Injectable()

@@ -2,13 +2,20 @@ import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { LibraryService } from "./library.service";
-import { LibraryController, LibraryAdminController } from "./library.controller";
 import { jwtSecret } from "../common/jwt-secret";
+import { LibraryService } from "./application/library.service";
+import { LIBRARY_REPOSITORY } from "./application/library.repository";
+import { PrismaLibraryRepository } from "./infrastructure/prisma-library.repository";
+import { LibraryController, LibraryAdminController } from "./presentation/library.controller";
 
 @Module({
   imports: [JwtModule.register({ secret: jwtSecret() })],
-  providers: [LibraryService, JwtGuard, RolesGuard],
+  providers: [
+    LibraryService,
+    { provide: LIBRARY_REPOSITORY, useClass: PrismaLibraryRepository },
+    JwtGuard,
+    RolesGuard,
+  ],
   controllers: [LibraryController, LibraryAdminController],
 })
 export class LibraryModule {}
