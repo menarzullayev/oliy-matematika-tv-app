@@ -134,6 +134,18 @@ export default defineConfig(
     },
   },
   {
+    // PR2a part 3 (strict typing): payment and the Telegram webhook (money and trust boundaries).
+    files: ["api/src/payment/**/*.ts", "api/src/webhook/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+    },
+  },
+  {
     // React hooks in the webapp (PR2a): the plugin was missing, so the disable comments for it were removed in PR1.
     files: ["webapp/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
