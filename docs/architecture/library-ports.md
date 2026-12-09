@@ -19,8 +19,13 @@ Transaction form B (multi-step, first needed by ai-pro payments and duels): the 
 `transaction<T>(work: (repo: XTxRepository) => Promise<T>): Promise<T>`; `work` receives a repository bound to the
 transaction. No shared UnitOfWork.
 
-Layer rule: `eslint-rules/library-layers.mjs`, wired in `eslint.config.js`. To add a feature, copy the
-`LIBRARY_LAYER_FILES` / `libraryLayerRules` pair, change the paths, and add negative tests.
+Layer rule: `eslint-rules/layers.mjs` (one rule, wired in `eslint.config.js`). It checks only the modules in
+`STRICT_FEATURES` (now `library` and `shared`). domain imports only domain files and Node builtins;
+application imports domain, its own application, shared/domain, common and `@nestjs/common`; infrastructure may
+implement the port (`*.repository.ts`) but not services or presentation; presentation never reaches infrastructure.
+Barrels (folders, `..`, `index`), other features, `prisma/` (outside infrastructure), and `*.module` files are
+forbidden. Dynamic, type-level, `require()` and re-export forms are checked too. To add a feature, add its name to
+`STRICT_FEATURES` in the same PR and add its cases to `api/test/library-layers.test.mjs`.
 
 Tests: `api/test/library-limits-e2e.test.mjs` (limits, duplicates, parallel suggests), `api/test/library-e2e.test.mjs`
 (validation, moderation, search), `api/test/library-layers.test.mjs` (layer rule, forbidden and allowed forms).

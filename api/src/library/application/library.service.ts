@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { strictBody } from "../../common/strict-body";
-import { cleanText, dedupeKey } from "../../shared/domain/moderation";
+import { cleanText, dedupeKey } from "../../shared/domain/text";
 import {
   DAILY_SUGGEST_LIMIT,
   DAY_MS,

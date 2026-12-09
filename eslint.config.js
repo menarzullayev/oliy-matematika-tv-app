@@ -3,7 +3,7 @@ import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
-import { LIBRARY_LAYER_FILES, libraryLayerRules } from "./eslint-rules/library-layers.mjs";
+import { layers } from "./eslint-rules/layers.mjs";
 
 export default defineConfig(
   globalIgnores([
@@ -178,9 +178,10 @@ export default defineConfig(
     },
   },
   {
-    // Library layer rule (0008.123): domain and application never reach infrastructure or Prisma.
-    files: LIBRARY_LAYER_FILES,
-    rules: libraryLayerRules,
+    // Layer rule (0008.123): strict for the features listed in STRICT_FEATURES inside eslint-rules/layers.mjs.
+    files: ["api/src/**/*.ts"],
+    plugins: { local: { rules: { layers } } },
+    rules: { "local/layers": "error" },
   },
   {
     // React hooks in the webapp (PR2a): the plugin was missing, so the disable comments for it were removed in PR1.

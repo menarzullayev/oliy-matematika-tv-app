@@ -1,5 +1,5 @@
 /** Library problem rules (REQ-006 / FEAT-006). Pure: no framework, database or Prisma imports. */
-import { cleanText } from "../../shared/domain/moderation";
+import { cleanText } from "../../shared/domain/text";
 
 export const SUGGEST_FIELDS = ["topic", "statement", "steps", "finalAnswer"] as const;
 export const DAY_MS = 86_400_000;
