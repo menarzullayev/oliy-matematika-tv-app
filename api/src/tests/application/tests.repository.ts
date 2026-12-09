@@ -7,6 +7,17 @@ export const TESTS_REPOSITORY = Symbol("TESTS_REPOSITORY");
 export const TESTS_CACHE = Symbol("TESTS_CACHE");
 export const TESTS_NOTIFIER = Symbol("TESTS_NOTIFIER");
 
+/** Translation row of any tests-feature table; each read selects the fields its service uses. */
+export interface TrRow {
+  lang: string;
+  title?: string;
+  name?: string;
+  description?: string | null;
+  content?: string;
+  text?: string;
+  explanation?: string | null;
+}
+
 export interface TestsAttemptRow {
   id: string;
   userId: string;
@@ -20,30 +31,165 @@ export interface TestsAttemptRow {
   finishedAt: Date | null;
 }
 
+export interface OptionRow {
+  id: string;
+  order: number;
+  isCorrect: boolean;
+  translations: TrRow[];
+}
+
+export interface QuestionRow {
+  id: string;
+  order: number;
+  points: number;
+  type: string;
+  topicId: string | null;
+  translations: TrRow[];
+  options: OptionRow[];
+  topic?: { translations: TrRow[] } | null;
+}
+
+export interface CollectionListRow {
+  id: string;
+  translations: TrRow[];
+  _count: { items: number };
+}
+
+export interface CollectionTestRow {
+  id: string;
+  isDeleted: boolean;
+  isActive: boolean;
+  translations: TrRow[];
+  timeLimit: number;
+  tier: string;
+  isDemo: boolean;
+  kind: string;
+  _count: { questions: number };
+}
+
+export interface CollectionDetailRow {
+  id: string;
+  translations: TrRow[];
+  items: { test: CollectionTestRow }[];
+}
+
+export interface TestListRow {
+  id: string;
+  translations: TrRow[];
+  timeLimit: number;
+  tier: string;
+  isDemo: boolean;
+  kind: string;
+  moduleId: string | null;
+  _count: { questions: number };
+}
+
+export interface TestDetailRow {
+  id: string;
+  translations: TrRow[];
+  timeLimit: number;
+  questions: QuestionRow[];
+}
+
+export interface TestStartRow {
+  id: string;
+  kind: string;
+  timeLimit: number;
+  tier: string;
+  isDemo: boolean;
+}
+
+export interface OpenAttemptRow extends TestsAttemptRow {
+  test: {
+    timeLimit: number;
+    isDeleted: boolean;
+    isActive: boolean;
+    tier: string;
+    isDemo: boolean;
+  } | null;
+}
+
+export interface AttemptForAnswerRow extends TestsAttemptRow {
+  test: { timeLimit: number } | null;
+}
+
+export interface AnswerLogRow {
+  id: string;
+  attemptId: string;
+  questionId: string;
+  optionId: string | null;
+  isCorrect: boolean;
+  answeredAt: Date;
+}
+
+export interface AttemptForFinishRow extends TestsAttemptRow {
+  answers: AnswerLogRow[];
+  test: { passScore: number; questions: { id: string }[] } | null;
+}
+
+export interface AttemptForReviewRow extends TestsAttemptRow {
+  answers: AnswerLogRow[];
+  test: { translations: TrRow[]; passScore: number; questions: QuestionRow[] } | null;
+}
+
+export interface AttemptForShareRow extends TestsAttemptRow {
+  test: { translations: TrRow[] } | null;
+  user: { telegramId: string };
+}
+
+export interface RecentAttemptRow extends TestsAttemptRow {
+  test: { translations: TrRow[]; _count: { questions: number } } | null;
+}
+
+export interface ReviewItemRow {
+  id: string;
+  userId: string;
+  questionId: string;
+  stage: number;
+  dueAt: Date;
+  lapses: number;
+  correctDays: number;
+  lastCorrectAt: Date | null;
+  suspended: boolean;
+}
+
+export interface ReviewItemUpdate {
+  stage?: number;
+  correctDays?: number;
+  lastCorrectAt?: Date;
+  dueAt?: Date;
+  lapses?: number;
+  suspended?: boolean;
+}
+
 export interface TestsRepository {
   // catalogue
-  listCollectionsActive(): Promise<any[]>;
-  findCollectionDetail(id: string): Promise<any>;
-  listActiveTests(): Promise<any[]>;
+  listCollectionsActive(): Promise<CollectionListRow[]>;
+  findCollectionDetail(id: string): Promise<CollectionDetailRow | null>;
+  listActiveTests(): Promise<TestListRow[]>;
   findTestAccess(id: string): Promise<{ tier: string; isDemo: boolean; isActive: boolean } | null>;
-  findTestDetail(id: string): Promise<any>;
-  findActiveTestForStart(id: string): Promise<any>;
-  findActiveTestForAccess(id: string): Promise<{ tier: string; isDemo: boolean } | null>;
+  findTestDetail(id: string): Promise<TestDetailRow | null>;
+  findActiveTestForStart(id: string): Promise<TestStartRow | null>;
   // users
   findUserAccess(
     userId: string,
   ): Promise<{ isPremium: boolean; role: string; telegramId?: string; language?: string } | null>;
-  findUserTelegramId(userId: string): Promise<{ telegramId: string } | null>;
   // attempts
   findOpenAttempt(userId: string, testId: string, kind: string): Promise<TestsAttemptRow | null>;
-  createAttempt(data: unknown): Promise<TestsAttemptRow>;
-  findOpenAttemptsWithTest(userId: string): Promise<any[]>;
+  createAttempt(data: {
+    userId: string;
+    testId: string | null;
+    kind: string;
+    status: string;
+    meta: string;
+  }): Promise<TestsAttemptRow>;
+  findOpenAttemptsWithTest(userId: string): Promise<OpenAttemptRow[]>;
   findAttempt(id: string): Promise<TestsAttemptRow | null>;
   findAttemptOwner(id: string): Promise<{ userId: string } | null>;
-  findAttemptForAnswer(id: string): Promise<any>;
-  findAttemptForFinish(id: string): Promise<any>;
-  findAttemptForReview(id: string): Promise<any>;
-  findAttemptForShare(id: string): Promise<any>;
+  findAttemptForAnswer(id: string): Promise<AttemptForAnswerRow | null>;
+  findAttemptForFinish(id: string): Promise<AttemptForFinishRow | null>;
+  findAttemptForReview(id: string): Promise<AttemptForReviewRow | null>;
+  findAttemptForShare(id: string): Promise<AttemptForShareRow | null>;
   findPreviousCompleted(input: {
     userId: string;
     testId: string;
@@ -51,13 +197,14 @@ export interface TestsRepository {
     excludeId: string;
     excludedKinds: string[];
   }): Promise<{ percentage: number } | null>;
-  listRecentAttempts(userId: string): Promise<any[]>;
+  listRecentAttempts(userId: string): Promise<RecentAttemptRow[]>;
   finalizeAttempt(
     id: string,
     data: { finishedAt: Date; score: number; percentage: number },
   ): Promise<void>;
+  countRealCompletedAttempts(userId: string): Promise<number>;
   // answers
-  findAnswerLog(attemptId: string, questionId: string): Promise<any>;
+  findAnswerLog(attemptId: string, questionId: string): Promise<AnswerLogRow | null>;
   updateAnswerLog(
     id: string,
     data: { optionId: string; isCorrect: boolean; answeredAt: Date },
@@ -68,8 +215,10 @@ export interface TestsRepository {
     optionId: string;
     isCorrect: boolean;
   }): Promise<void>;
-  listAnswerLogsForAttempt(attemptId: string): Promise<any[]>;
-  listCompletedAnswerLogs(userId: string): Promise<any[]>;
+  listAnswerLogsForAttempt(attemptId: string): Promise<AnswerLogRow[]>;
+  listCompletedAnswerLogs(
+    userId: string,
+  ): Promise<{ questionId: string; isCorrect: boolean; answeredAt: Date }[]>;
   findOption(input: {
     optionId: string;
     questionId: string;
@@ -78,25 +227,23 @@ export interface TestsRepository {
   findQuestionExplanations(
     questionId: string,
   ): Promise<{ lang: string; explanation: string | null }[]>;
-  findQuestionsByIds(ids: string[], requireActive: boolean): Promise<any[]>;
-  findQuestionsWithOptions(ids: string[]): Promise<any[]>;
+  findQuestionsByIds(ids: string[]): Promise<QuestionRow[]>;
+  findQuestionsWithOptions(ids: string[]): Promise<QuestionRow[]>;
   // review queue
   countDueReviewItems(userId: string, now: Date): Promise<number>;
   countSuspendedReviewItems(userId: string): Promise<number>;
   findNextReviewDue(userId: string, now: Date): Promise<{ dueAt: Date } | null>;
-  listDueReviewItems(userId: string, now: Date, take: number): Promise<any[]>;
+  listDueReviewItems(userId: string, now: Date, take: number): Promise<ReviewItemRow[]>;
   upsertReviewItem(
     userId: string,
     questionId: string,
     enqueue: { stage: number; dueAt: Date },
   ): Promise<void>;
-  findReviewItem(userId: string, questionId: string): Promise<any>;
+  findReviewItem(userId: string, questionId: string): Promise<ReviewItemRow | null>;
   deleteReviewItem(id: string): Promise<void>;
-  updateReviewItem(id: string, data: unknown): Promise<void>;
+  updateReviewItem(id: string, data: ReviewItemUpdate): Promise<void>;
   // psycho prompt
   countPsychoSimulators(): Promise<number>;
-  countRealCompletedAttempts(userId: string): Promise<number>;
-  // reads for the test catalogue lists used by the psycho prompt and the list cache are above
 }
 
 export interface TestsCache {

@@ -74,23 +74,12 @@ export class PrismaTestsRepository implements TestsRepository {
     return this.prisma.test.findFirst({ where: { id, isDeleted: false, isActive: true } });
   }
 
-  findActiveTestForAccess(id: string) {
-    return this.prisma.test.findFirst({
-      where: { id, isDeleted: false, isActive: true },
-      select: { tier: true, isDemo: true },
-    });
-  }
-
   // ─── users ───
   findUserAccess(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
       select: { isPremium: true, role: true, telegramId: true, language: true },
     });
-  }
-
-  findUserTelegramId(userId: string) {
-    return this.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
   }
 
   // ─── attempts ───
@@ -101,8 +90,14 @@ export class PrismaTestsRepository implements TestsRepository {
     });
   }
 
-  createAttempt(data: unknown) {
-    return this.prisma.attempt.create({ data: data as never });
+  createAttempt(data: {
+    userId: string;
+    testId: string | null;
+    kind: string;
+    status: string;
+    meta: string;
+  }) {
+    return this.prisma.attempt.create({ data });
   }
 
   findOpenAttemptsWithTest(userId: string) {
@@ -307,12 +302,12 @@ export class PrismaTestsRepository implements TestsRepository {
     return this.prisma.questionTranslation.findMany({ where: { questionId } });
   }
 
-  findQuestionsByIds(ids: string[], requireActive: boolean) {
+  findQuestionsByIds(ids: string[]) {
     return this.prisma.question.findMany({
       where: {
         id: { in: ids },
         isDeleted: false,
-        ...(requireActive ? { isActive: true } : {}),
+        isActive: true,
       },
       include: {
         translations: true,
@@ -375,8 +370,18 @@ export class PrismaTestsRepository implements TestsRepository {
     await this.prisma.reviewItem.delete({ where: { id } });
   }
 
-  async updateReviewItem(id: string, data: unknown) {
-    await this.prisma.reviewItem.update({ where: { id }, data: data as never });
+  async updateReviewItem(
+    id: string,
+    data: {
+      stage?: number;
+      correctDays?: number;
+      lastCorrectAt?: Date;
+      dueAt?: Date;
+      lapses?: number;
+      suspended?: boolean;
+    },
+  ) {
+    await this.prisma.reviewItem.update({ where: { id }, data });
   }
 
   // ─── psycho prompt ───
