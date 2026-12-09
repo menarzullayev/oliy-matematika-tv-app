@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const apiDir = join(__dirname, "..");
-export const SEED_DB = process.env.E2E_SEED_DB || join(apiDir, "prisma", "malakapro.db"); // E2E_SEED_DB: boshqa (masalan oliymat-qa.db) nusxasini sinash uchun
+export const SEED_DB = process.env.E2E_SEED_DB || join(apiDir, "prisma", "e2e-seed.db"); // built by global-setup.mjs
 export const BOT_TOKEN = "e2e-test-bot-token-1234567890";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,8 +55,10 @@ async function waitReady(port, timeoutMs = 60000) {
 
 /** Seed DB va dist mavjudmi (yo'q bo'lsa test skip qilinadi). */
 export function prerequisitesMissing() {
-  if (!existsSync(SEED_DB)) return "seed DB yo'q (prisma/malakapro.db)";
-  if (!existsSync(join(apiDir, "dist", "main.js"))) return "dist/main.js yo'q — avval `nest build`";
+  // Not a skip: a missing seed or build means the run is broken (0008.97), so it throws.
+  if (!existsSync(SEED_DB)) throw new Error("e2e seed DB yo'q (global-setup.mjs ishlamadi)");
+  if (!existsSync(join(apiDir, "dist", "main.js")))
+    throw new Error("dist/main.js yo'q — avval `nest build`");
   return null;
 }
 
@@ -92,6 +94,8 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
       ...process.env,
       PORT: String(port),
       DATABASE_URL: `file:./${dbFile}`,
+      // the seed wrote its material files here (global-setup.mjs), not to api/storage
+      STORAGE_ROOT: join(apiDir, "prisma", "e2e-storage"),
       BOT_TOKEN,
       JWT_SECRET: "e2e-jwt-secret",
       JWT_ACCESS_TTL: "3600",
