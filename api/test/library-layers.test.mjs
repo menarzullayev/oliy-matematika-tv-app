@@ -4,14 +4,14 @@
  */
 import { test, expect } from "vitest";
 import { Linter } from "eslint";
-import tsParser from "@typescript-eslint/parser";
+import tseslint from "typescript-eslint";
 import { layers } from "../../eslint-rules/layers.mjs";
 
 const linter = new Linter({ configType: "flat" });
 const config = [
   {
     files: ["api/src/**/*.ts"],
-    languageOptions: { parser: tsParser },
+    languageOptions: { parser: tseslint.parser },
     plugins: { local: { rules: { layers } } },
     rules: { "local/layers": "error" },
   },
