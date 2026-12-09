@@ -16,7 +16,17 @@ import { existsSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, resolve } from "node:path";
 
-export const STRICT_FEATURES = ["library", "shared", "exam-reports", "brand", "courses"];
+export const STRICT_FEATURES = [
+  "brand",
+  "certificates",
+  "courses",
+  "exam-reports",
+  "library",
+  "materials",
+  "rasch",
+  "shared",
+  "simulator",
+];
 /** Cross-cutting modules that a presentation controller or a module file may import (guards, shared helpers). */
 const CROSS_CUTTING = ["auth", "common"];
 const LAYERS = new Set(["domain", "application", "infrastructure", "presentation"]);
@@ -45,9 +55,14 @@ function allowedPackage(layer, source) {
   if (source.startsWith("node:") || BUILTIN.has(source)) return true;
   if (layer === "domain") return false;
   if (layer === "application" || layer === "presentation") return source === "@nestjs/common";
+  // pdfkit and qrcode: the certificate PDF and QR adapters (L2-2); no other feature uses them.
   if (layer === "infrastructure")
     return (
-      source === "@nestjs/common" || source === "@prisma/client" || source.startsWith("@prisma/")
+      source === "@nestjs/common" ||
+      source === "@prisma/client" ||
+      source.startsWith("@prisma/") ||
+      source === "pdfkit" ||
+      source === "qrcode"
     );
   if (layer === "module") return source.startsWith("@nestjs/");
   return false;
@@ -57,6 +72,11 @@ function allowedRelative(here, target, abs) {
   if (target.module === "root") return false;
   // common, auth and prisma are not layered: their files are checked by module, not by layer folder.
   if (target.module === "common") return here.layer !== "domain";
+  // storage: the file store behind StorageProvider (infrastructure adapters and the module that binds it; L2-2)
+  // redis: the cache client behind infrastructure adapters only (channel-membership cache, L2-4)
+  if (target.module === "redis") return here.layer === "infrastructure";
+  if (target.module === "storage")
+    return here.layer === "infrastructure" || here.layer === "module";
   if (CROSS_CUTTING.includes(target.module))
     return here.layer === "presentation" || here.layer === "module";
   if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";

@@ -1,11 +1,15 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Writable } from "stream";
-import { PrismaService } from "../prisma/prisma.service";
-import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
-import { verifyToken } from "../storage/signing";
-import { canAccessMaterial } from "./access";
-import { TelegramGateService } from "./telegram-gate.service";
-import { jwtSecret } from "../common/jwt-secret";
+import { jwtSecret } from "../../common/jwt-secret";
+import { canAccessMaterial } from "../domain/access";
+import {
+  MATERIALS_CHANNEL,
+  MATERIALS_FILES,
+  MATERIALS_REPOSITORY,
+  type MaterialsChannel,
+  type MaterialsFiles,
+  type MaterialsRepository,
+} from "./materials.repository";
 
 /** Express Response'ning bizga kerak bo'lgan minimal qismi (express type'siz). */
 export interface HttpResponseLike extends Writable {
@@ -24,14 +28,14 @@ const SIGNED_URL_TTL = Number(process.env.FILE_URL_TTL ?? 300);
 @Injectable()
 export class MaterialsService {
   constructor(
-    private readonly prisma: PrismaService,
-    @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
-    private readonly telegramGate: TelegramGateService,
+    @Inject(MATERIALS_REPOSITORY) private readonly repo: MaterialsRepository,
+    @Inject(MATERIALS_FILES) private readonly files: MaterialsFiles,
+    @Inject(MATERIALS_CHANNEL) private readonly channel: MaterialsChannel,
   ) {}
 
   /** Foydalanuvchi (isPremium/role/telegramId) — kirish nazorati uchun. */
   private async loadUser(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.repo.findUser(userId);
     if (!user) throw new ForbiddenException();
     return { isPremium: user.isPremium, role: user.role, telegramId: user.telegramId };
   }
@@ -44,17 +48,7 @@ export class MaterialsService {
   /** Material modullar ro'yxati — i18n, tier/demo, topics/files soni. */
   async list(userId: string, lang: string) {
     const user = await this.loadUser(userId);
-    const modules = await this.prisma.materialModule.findMany({
-      where: { isDeleted: false, isActive: true },
-      include: {
-        translations: true,
-        topics: {
-          where: { isDeleted: false, isActive: true },
-          select: { _count: { select: { files: { where: { isDeleted: false } } } } },
-        },
-      },
-      orderBy: { order: "asc" },
-    });
+    const modules = await this.repo.listActiveModules();
     return modules.map((m) => ({
       id: m.id,
       name: tr(m.translations, lang)?.name ?? "",
@@ -72,22 +66,7 @@ export class MaterialsService {
   /** Material modul detali — mavzular ro'yxati (fayllar soni bilan). */
   async getModule(userId: string, id: string, lang: string) {
     const user = await this.loadUser(userId);
-    const seeInactive = this.canSeeInactive(user);
-    const module = await this.prisma.materialModule.findFirst({
-      // [B3/O1] Oddiy user faqat nashr etilgan (isActive) modulni ko'radi; admin — hammani.
-      where: { id, isDeleted: false, ...(seeInactive ? {} : { isActive: true }) },
-      include: {
-        translations: true,
-        topics: {
-          where: { isDeleted: false, isActive: true },
-          orderBy: { order: "asc" },
-          include: {
-            translations: true,
-            _count: { select: { files: { where: { isDeleted: false } } } },
-          },
-        },
-      },
-    });
+    const module = await this.repo.findModuleForUser(id, this.canSeeInactive(user));
     if (!module) throw new NotFoundException("Material moduli topilmadi");
     return {
       id: module.id,
@@ -111,24 +90,7 @@ export class MaterialsService {
   /** Mavzu detali — fayllar ro'yxati (signed URL bilan, agar kirish bo'lsa). */
   async getTopic(userId: string, id: string, lang: string) {
     const user = await this.loadUser(userId);
-    const seeInactive = this.canSeeInactive(user);
-    const topic = await this.prisma.materialTopic.findFirst({
-      // [B3/O1] Oddiy user uchun mavzu VA ota-modul nashr etilgan bo'lishi shart.
-      where: {
-        id,
-        isDeleted: false,
-        ...(seeInactive ? {} : { isActive: true, module: { isDeleted: false, isActive: true } }),
-      },
-      include: {
-        translations: true,
-        module: true,
-        files: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: { translations: true },
-        },
-      },
-    });
+    const topic = await this.repo.findTopicForUser(id, this.canSeeInactive(user));
     if (!topic) throw new NotFoundException("Mavzu topilmadi");
     const hasAccess = canAccessMaterial(topic.module, user);
     const isAdmin = user.role === "admin" || user.role === "superadmin";
@@ -137,7 +99,7 @@ export class MaterialsService {
     const anyChannel = topic.files.some((f) => f.gate === "channel");
     const isMember =
       anyChannel && !user.isPremium && !isAdmin
-        ? await this.telegramGate.isChannelMember(user.telegramId)
+        ? await this.channel.isChannelMember(user.telegramId)
         : false;
     return {
       id: topic.id,
@@ -164,7 +126,7 @@ export class MaterialsService {
           // http fayl uchun signed URL (telegram fayl deliver endpoint orqali beriladi).
           downloadUrl:
             fileAccess && available && !isTelegram
-              ? this.storage.signedUrl(f.id, userId, SIGNED_URL_TTL)
+              ? this.files.signedUrl(f.id, userId, SIGNED_URL_TTL)
               : null,
         };
       }),
@@ -181,10 +143,7 @@ export class MaterialsService {
     if (file.deliverVia !== "telegram" || !file.telegramFileId) {
       throw new NotFoundException("Bu fayl Telegram orqali yetkazilmaydi");
     }
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { telegramId: true },
-    });
+    const user = await this.repo.findUserTelegramId(userId);
     const token = process.env.BOT_TOKEN;
     if (!user?.telegramId || !token) throw new ForbiddenException();
     const method =
@@ -217,7 +176,7 @@ export class MaterialsService {
       fileId: file.id,
       type: file.type,
       sizeBytes: file.sizeBytes,
-      url: this.storage.signedUrl(file.id, userId, SIGNED_URL_TTL),
+      url: this.files.signedUrl(file.id, userId, SIGNED_URL_TTL),
       expiresIn: SIGNED_URL_TTL,
     };
   }
@@ -234,13 +193,13 @@ export class MaterialsService {
     rangeHeader?: string,
   ) {
     const secret = jwtSecret();
-    if (!token || !verifyToken(fileId, userId, token, secret)) {
+    if (!token || !this.files.verifyToken(fileId, userId, token, secret)) {
       throw new ForbiddenException("Token noto'g'ri yoki eskirgan");
     }
     const { file, name } = await this.loadFileForUser(userId, fileId);
     // [A4/O13] Fayl diskda mavjudligini header YUBORISHDAN OLDIN tekshiramiz:
     // yo'q bo'lsa toza 404 (500-alert spam'i emas). Real hajm HTTP uchun ham kerak.
-    const realSize = file.storageKey ? await this.storage.size(file.storageKey) : null;
+    const realSize = file.storageKey ? await this.files.size(file.storageKey) : null;
     if (realSize === null) {
       throw new NotFoundException("Fayl mavjud emas");
     }
@@ -270,7 +229,7 @@ export class MaterialsService {
     }
 
     const pipeWith = async (opts?: { start: number; end: number }) => {
-      const stream = await this.storage.getStream(file.storageKey, opts);
+      const stream = await this.files.getStream(file.storageKey, opts);
       // [A4] Oqim xatosi (mijoz uzilishi / disk xatosi) jarayonni yiqitmasin.
       stream.on("error", () => res.destroy());
       res.on("close", () => stream.destroy());
@@ -319,27 +278,7 @@ export class MaterialsService {
   /** Faylni yuklaydi va foydalanuvchi kirishini (tier/demo) tekshiradi. */
   private async loadFileForUser(userId: string, fileId: string) {
     const user = await this.loadUser(userId);
-    const seeInactive = this.canSeeInactive(user);
-    const file = await this.prisma.materialFile.findFirst({
-      // [B3/O1] Oddiy user uchun fayl → mavzu → modul zanjiri nashr etilgan bo'lishi shart.
-      where: {
-        id: fileId,
-        isDeleted: false,
-        ...(seeInactive
-          ? {}
-          : {
-              topic: {
-                isDeleted: false,
-                isActive: true,
-                module: { isDeleted: false, isActive: true },
-              },
-            }),
-      },
-      include: {
-        translations: true,
-        topic: { include: { module: true } },
-      },
-    });
+    const file = await this.repo.findFileForUser(fileId, this.canSeeInactive(user));
     if (!file) throw new NotFoundException("Fayl topilmadi");
     // [gibrid] Kirish gate'i FAYL darajasida:
     //  - gate="channel" (video): admin YOKI premium YOKI kanal a'zosi — modul bepul bo'lsa
@@ -348,7 +287,7 @@ export class MaterialsService {
     const isAdmin = user.role === "admin" || user.role === "superadmin";
     const allowed =
       file.gate === "channel"
-        ? isAdmin || user.isPremium || (await this.telegramGate.isChannelMember(user.telegramId))
+        ? isAdmin || user.isPremium || (await this.channel.isChannelMember(user.telegramId))
         : canAccessMaterial(file.topic.module, user);
     if (!allowed) {
       throw new ForbiddenException("Ushbu materialga kirish yopiq (premium yoki kanal a'zoligi)");

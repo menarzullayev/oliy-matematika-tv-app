@@ -5,7 +5,7 @@ import {
   applyEffects,
   computeScoreFromStats,
   computeRank,
-} from "../dist/simulator/scoring.js";
+} from "../dist/simulator/domain/scoring.js";
 
 const STATS = [
   { key: "empathy", label: "Empatiya", initial: 50 },
