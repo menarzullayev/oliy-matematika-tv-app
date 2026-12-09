@@ -83,9 +83,9 @@ export class BotService implements OnModuleInit {
         // [workstream F2] `/start ref_<userId>`: bind the referral (rewards come on the first completed solve)
         const refId = parseRefPayload(String(param ?? ""));
         if (refId)
-          await bindReferral(this.prisma, from.id, refId).catch((e) =>
+          await bindReferral(this.prisma, from.id, refId).catch((e: unknown) =>
             logger.warn("ai_referral_bind_failed", {
-              message: String(e?.message ?? e).slice(0, 120),
+              message: String(e instanceof Error ? e.message : e).slice(0, 120),
             }),
           );
       },

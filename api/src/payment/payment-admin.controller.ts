@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from "@nes
 import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
+import { reviewDto, settingsDto, parseDto } from "./payment.dto";
 import { PaymentAdminService } from "./payment-admin.service";
 
 @UseGuards(JwtGuard, RolesGuard)
@@ -16,12 +17,8 @@ export class PaymentAdminController {
   }
 
   @Patch("payment-requests/:id")
-  review(
-    @Req() req: { user: { sub: string } },
-    @Param("id") id: string,
-    @Body() dto: Parameters<PaymentAdminService["review"]>[2],
-  ) {
-    return this.admin.review(id, req.user.sub, dto);
+  review(@Req() req: { user: { sub: string } }, @Param("id") id: string, @Body() body: unknown) {
+    return this.admin.review(id, req.user.sub, parseDto(reviewDto, body));
   }
 
   @Get("payment-settings")
@@ -30,7 +27,7 @@ export class PaymentAdminController {
   }
 
   @Patch("payment-settings")
-  updateSettings(@Body() dto: Parameters<PaymentAdminService["updateSettings"]>[0]) {
-    return this.admin.updateSettings(dto);
+  updateSettings(@Body() body: unknown) {
+    return this.admin.updateSettings(parseDto(settingsDto, body));
   }
 }

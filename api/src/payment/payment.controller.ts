@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { Throttle, seconds } from "@nestjs/throttler";
 import { JwtGuard } from "../auth/jwt.guard";
+import { createRequestDto, parseDto } from "./payment.dto";
 import { PaymentService } from "./payment.service";
 
 @UseGuards(JwtGuard)
@@ -28,11 +29,8 @@ export class PaymentController {
     default: { limit: Number(process.env.PAYMENT_THROTTLE_LIMIT) || 5, ttl: seconds(60) },
   })
   @Post("requests")
-  create(
-    @Req() req: { user: { sub: string } },
-    @Body() dto: Parameters<PaymentService["createRequest"]>[1],
-  ) {
-    return this.payment.createRequest(req.user.sub, dto);
+  create(@Req() req: { user: { sub: string } }, @Body() body: unknown) {
+    return this.payment.createRequest(req.user.sub, parseDto(createRequestDto, body));
   }
 
   @Get("requests")
