@@ -54,19 +54,20 @@ function allowedPackage(layer, source) {
 }
 
 function allowedRelative(here, target, abs) {
+  if (target.module === "root") return false;
+  // common, auth and prisma are not layered: their files are checked by module, not by layer folder.
+  if (target.module === "common") return here.layer !== "domain";
+  if (CROSS_CUTTING.includes(target.module))
+    return here.layer === "presentation" || here.layer === "module";
+  if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";
   if (target.layer === "unknown" || target.layer === "root") return false;
   if (target.layer === "module") return here.layer === "module" && target.module === here.module;
-  if (target.module === "root") return false;
-  if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";
   if (target.module === "shared") {
     if (here.layer === "module") return true;
     if (here.layer === "infrastructure")
       return target.layer === "domain" || target.layer === "infrastructure";
     return target.layer === "domain";
   }
-  if (target.module === "common") return here.layer !== "domain";
-  if (CROSS_CUTTING.includes(target.module))
-    return here.layer === "presentation" || here.layer === "module";
   if (target.module !== here.module) return false; // any other feature: no cross-feature imports
   switch (here.layer) {
     case "domain":
