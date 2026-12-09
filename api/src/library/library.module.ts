@@ -4,11 +4,10 @@ import { JwtGuard } from "../auth/jwt.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { LibraryService } from "./library.service";
 import { LibraryController, LibraryAdminController } from "./library.controller";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [LibraryService, JwtGuard, RolesGuard],
   controllers: [LibraryController, LibraryAdminController],
 })

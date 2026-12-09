@@ -10,12 +10,10 @@ import { PaymentAdminService } from "./payment-admin.service";
 import { PaymentController } from "./payment.controller";
 import { PricingModule } from "../pricing/pricing.module";
 import { PaymentAdminController } from "./payment-admin.controller";
+import { jwtSecret } from "../common/jwt-secret";
 
 @Module({
-  imports: [
-    PricingModule,
-    JwtModule.register({ secret: process.env.JWT_SECRET || "dev-insecure-secret-change-me" }),
-  ],
+  imports: [PricingModule, JwtModule.register({ secret: jwtSecret() })],
   providers: [
     PaymentService,
     PaymentAdminService,

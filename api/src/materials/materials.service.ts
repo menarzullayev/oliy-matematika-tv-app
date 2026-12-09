@@ -5,6 +5,7 @@ import { STORAGE_PROVIDER, StorageProvider } from "../storage/storage.provider";
 import { verifyToken } from "../storage/signing";
 import { canAccessMaterial } from "./access";
 import { TelegramGateService } from "./telegram-gate.service";
+import { jwtSecret } from "../common/jwt-secret";
 
 /** Express Response'ning bizga kerak bo'lgan minimal qismi (express type'siz). */
 export interface HttpResponseLike extends Writable {
@@ -232,7 +233,7 @@ export class MaterialsService {
     res: HttpResponseLike,
     rangeHeader?: string,
   ) {
-    const secret = process.env.JWT_SECRET || "dev-insecure-secret-change-me";
+    const secret = jwtSecret();
     if (!token || !verifyToken(fileId, userId, token, secret)) {
       throw new ForbiddenException("Token noto'g'ri yoki eskirgan");
     }

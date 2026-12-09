@@ -5,6 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
 import { Readable } from "stream";
 import { StorageProvider } from "./storage.provider";
 import { makeToken } from "./signing";
+import { jwtSecret } from "../common/jwt-secret";
 
 /**
  * Lokal disk StorageProvider — fayllar `api/storage/` ostida saqlanadi.
@@ -15,7 +16,7 @@ import { makeToken } from "./signing";
 export class LocalStorageProvider implements StorageProvider {
   // api/dist/... yoki api/src/... dan -> api/storage
   private readonly root = process.env.STORAGE_ROOT || resolve(__dirname, "../../storage");
-  private readonly secret = process.env.JWT_SECRET || "dev-insecure-secret-change-me";
+  private readonly secret = jwtSecret();
 
   private full(key: string): string {
     // Bo'sh key root katalogining o'zini beradi (EISDIR/traversal xavfi) — rad etamiz.
