@@ -65,7 +65,7 @@ test("Duel: multi_select aniq moslik, yaroqsiz kirish rad, idempotent", async (t
 
     const full = await ans(M2, { optionIds: [M2.opts[2].id, M2.opts[0].id] });
     assert.equal(data(full).isCorrect, true);
-    assert.equal(data(full).score, 100 * 1 || data(full).score); // base ball serverdan; > 0 shart
+    assert.equal(data(full).score, 100); // base ball serverdan (100 * 1; the || branch was dead)
     assert.ok(data(full).score > 0);
     const scoreAfter = data(full).score;
 

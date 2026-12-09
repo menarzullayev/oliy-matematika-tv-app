@@ -358,7 +358,7 @@ test("prune removes other attempts' states but keeps current one and unrelated k
   await kv.set("mp1_att_old2", "{}");
   await kv.set(PREFS_KEY, "{}");
   await saveAttemptState(kv, state());
-  await ls.setItem("access_token", "not-ours");
+  ls.setItem("access_token", "not-ours"); // synchronous fake
   const removed = await pruneStaleAttemptStates(kv, AID);
   assert.ok(removed >= 2);
   assert.ok(c.store.has(attemptKey(AID)!));
