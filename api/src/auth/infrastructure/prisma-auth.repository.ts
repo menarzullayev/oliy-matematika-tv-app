@@ -1,7 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { AuthRepository, RefreshRow, UserRow } from "../application/auth.repository";
+import type {
+  AuthRepository,
+  RefreshRow,
+  UserCreateWrite,
+  UserRow,
+  UserUpdateWrite,
+} from "../application/auth.repository";
 
 /** Prisma adapter of the auth port. Same queries, same data, as the service issued before the split. */
 @Injectable()
@@ -10,14 +15,10 @@ export class PrismaAuthRepository implements AuthRepository {
 
   upsertUser(args: {
     where: { telegramId: string };
-    create: Record<string, unknown>;
-    update: Record<string, unknown>;
+    create: UserCreateWrite;
+    update: UserUpdateWrite;
   }): Promise<UserRow> {
-    return this.prisma.user.upsert({
-      where: args.where,
-      create: args.create as Prisma.UserCreateInput,
-      update: args.update as Prisma.UserUpdateInput,
-    });
+    return this.prisma.user.upsert(args);
   }
 
   findUser(id: string): Promise<UserRow | null> {
