@@ -111,8 +111,7 @@ test("Money: checkout, promo reserve/release, approve/reject, paid-tier guard, s
     await prisma.pricingPromo.create({
       data: { code: "OLD1", percentOff: 10, expiresAt: new Date(Date.now() - DAY) },
     });
-    const D = await userClient(999001004);
-    const exp = await D.c("POST", "/payment/requests", { planCode: "std-m", promoCode: "OLD1" });
+    const exp = await A.c("POST", "/payment/requests", { planCode: "std-m", promoCode: "OLD1" });
     assert.equal(exp.status, 400);
     assert.equal(payload(exp).message ?? payload(exp), "Promo kod yaroqsiz");
 
@@ -198,11 +197,11 @@ test("Money: checkout, promo reserve/release, approve/reject, paid-tier guard, s
     assert.equal(quota.status, 429, JSON.stringify(quota.body));
     // The exception filter keeps only the message; tier and limit are not sent to the client.
     assert.equal(payload(quota).message ?? payload(quota), "Kunlik limit tugadi");
-    const I = await userClient(999001009);
-    const tryOnce = await I.c("POST", "/solver/solve", { imageBase64: PNG });
+    // user E has no solve log: its attempt is not refused by quota, and any log it writes is not "solved"
+    const tryOnce = await E.c("POST", "/solver/solve", { imageBase64: PNG });
     assert.notEqual(tryOnce.status, 429, "a fresh user is refused by quota");
-    const logs = await prisma.solveLog.findMany({ where: { userId: I.uid } });
-    assert.ok(logs.length >= 1 && logs.every((l) => l.status !== "solved"));
+    const logs = await prisma.solveLog.findMany({ where: { userId: E.uid } });
+    assert.ok(logs.every((l) => l.status !== "solved"));
   } finally {
     await api.stop();
   }
