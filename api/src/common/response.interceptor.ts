@@ -8,6 +8,6 @@ export class ResponseInterceptor implements NestInterceptor {
     const res = ctx.switchToHttp().getResponse<{ statusCode?: number }>();
     return next
       .handle()
-      .pipe(map((data) => ({ status_code: res.statusCode ?? 200, data, message: "OK" })));
+      .pipe(map((data: unknown) => ({ status_code: res.statusCode ?? 200, data, message: "OK" })));
   }
 }

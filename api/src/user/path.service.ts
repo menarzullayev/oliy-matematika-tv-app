@@ -199,7 +199,7 @@ export class PathService {
   }
 
   /** Eng zaif (yoki birinchi kontentli) modul — halol tanlov, fabrikatsiya yo'q. */
-  private async pickModule(userId: string, lang: string) {
+  private async pickModule(userId: string, _lang: string) {
     const logs = await this.prisma.answerLog.findMany({
       where: { attempt: { userId, kind: { notIn: [...PRACTICE_KINDS] } } },
       select: { isCorrect: true, attempt: { select: { test: { select: { moduleId: true } } } } },

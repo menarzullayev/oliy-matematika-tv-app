@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { addScore, pointsForAnswer, rankLeaderboard, scoreSelection } from "./scoring";
+import { pointsForAnswer, rankLeaderboard, scoreSelection } from "./scoring";
 
 function isUniqueViolation(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";

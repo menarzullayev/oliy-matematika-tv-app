@@ -126,7 +126,7 @@ export class CoursesService {
     let steps: unknown[] | undefined;
     if (translation?.stepsJson) {
       try {
-        const parsed = JSON.parse(translation.stepsJson);
+        const parsed: unknown = JSON.parse(translation.stepsJson);
         if (Array.isArray(parsed) && parsed.length > 0) steps = parsed;
       } catch {
         steps = undefined; // yaroqsiz JSON — halol fallback (frontend body'дан learn quradi)
