@@ -81,7 +81,9 @@ export interface MaterialsRepository {
   findFileForUser(id: string, seeInactive: boolean): Promise<FileDetailRow | null>;
 
   listModulesAdmin(): Promise<AdminModuleRow[]>;
-  createModule(data: MaterialModuleCreateInput): Promise<{ id: string; _count: { topics: number } }>;
+  createModule(
+    data: MaterialModuleCreateInput,
+  ): Promise<{ id: string; _count: { topics: number } }>;
   findModule(id: string): Promise<{ id: string } | null>;
   findModuleNotDeleted(id: string): Promise<{ id: string } | null>;
   updateModule(id: string, data: MaterialModuleUpdateInput): Promise<{ id: string }>;
@@ -105,7 +107,9 @@ export interface MaterialsRepository {
     now: Date,
   ): Promise<{ id: string; storageKey: string | null }[]>;
   countActiveFiles(topicId: string): Promise<number>;
-  createFile(data: MaterialFileCreateInput): Promise<{ id: string; type: string; sizeBytes: number; gate: string }>;
+  createFile(
+    data: MaterialFileCreateInput,
+  ): Promise<{ id: string; type: string; sizeBytes: number; gate: string }>;
   findFile(id: string): Promise<{ id: string; storageKey: string | null } | null>;
   softDeleteFile(id: string, now: Date): Promise<void>;
 }

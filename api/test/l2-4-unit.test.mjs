@@ -9,24 +9,43 @@ import { MaterialsService } from "../src/materials/application/materials.service
 const item = (over = {}) => ({ tier: "free", isPremium: false, isDemo: false, ...over });
 
 test("materials access: admin sees everything; demo and free are open; the rest needs premium", () => {
-  expect(canAccessMaterial(item({ tier: "pro", isPremium: true }), { isPremium: false, role: "admin" })).toBe(true);
-  expect(canAccessMaterial(item({ isDemo: true, tier: "pro" }), { isPremium: false, role: "user" })).toBe(true);
+  expect(
+    canAccessMaterial(item({ tier: "pro", isPremium: true }), { isPremium: false, role: "admin" }),
+  ).toBe(true);
+  expect(
+    canAccessMaterial(item({ isDemo: true, tier: "pro" }), { isPremium: false, role: "user" }),
+  ).toBe(true);
   expect(canAccessMaterial(item(), { isPremium: false, role: "user" })).toBe(true);
-  expect(canAccessMaterial(item({ tier: "standart" }), { isPremium: false, role: "user" })).toBe(false);
-  expect(canAccessMaterial(item({ tier: "standart" }), { isPremium: true, role: "user" })).toBe(true);
-  expect(canAccessMaterial(item({ isPremium: true }), { isPremium: false, role: "user" })).toBe(false);
+  expect(canAccessMaterial(item({ tier: "standart" }), { isPremium: false, role: "user" })).toBe(
+    false,
+  );
+  expect(canAccessMaterial(item({ tier: "standart" }), { isPremium: true, role: "user" })).toBe(
+    true,
+  );
+  expect(canAccessMaterial(item({ isPremium: true }), { isPremium: false, role: "user" })).toBe(
+    false,
+  );
 });
 
 function fakeRepo(over = {}) {
   return {
-    findUser: async () => over.user ?? { id: "u1", isPremium: false, role: "user", telegramId: "1" },
+    findUser: async () =>
+      over.user ?? { id: "u1", isPremium: false, role: "user", telegramId: "1" },
     listActiveModules: async () => over.modules ?? [],
     findModuleForUser: async () => over.module ?? null,
     findTopicForUser: async () => null,
     findFileForUser: async () => null,
   };
 }
-const files = { signedUrl: () => "url", verifyToken: () => true, getStream: async () => null, size: async () => 0, newKey: () => "k", put: async () => undefined, delete: async () => undefined };
+const files = {
+  signedUrl: () => "url",
+  verifyToken: () => true,
+  getStream: async () => null,
+  size: async () => 0,
+  newKey: () => "k",
+  put: async () => undefined,
+  delete: async () => undefined,
+};
 const channel = { isChannelMember: async () => false };
 
 test("materials service: list maps each module with its counts and the access flag for the user", async () => {
