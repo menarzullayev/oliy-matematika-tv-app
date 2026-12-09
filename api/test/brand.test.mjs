@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { normalizeHandle, verifyHandle } from "../dist/brand/brand.js";
+import { normalizeHandle, verifyHandle } from "../dist/brand/domain/brand.js";
 import { startApi, login, jget, prerequisitesMissing } from "./_harness.mjs";
 
 test("normalizeHandle: @, t.me, https, query -> kichik harfli username", () => {

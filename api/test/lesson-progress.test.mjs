@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { computeProgress } from "../dist/courses/progress.js";
+import { computeProgress } from "../dist/courses/domain/progress.js";
 
 test("computeProgress: 1/2 = 50%", () => {
   assert.equal(computeProgress(1, 2), 50);

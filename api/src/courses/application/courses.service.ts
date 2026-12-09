@@ -1,6 +1,7 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { computeProgress } from "./progress";
+import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { computeProgress } from "../domain/progress";
+import { hasPremiumAccess, lessonRequiresPremium } from "../domain/access";
+import { COURSES_REPOSITORY, type CoursesRepository } from "./courses.repository";
 
 function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
   return arr.find((x) => x.lang === lang) ?? arr.find((x) => x.lang === "uz") ?? arr[0];
@@ -8,7 +9,7 @@ function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
 
 @Injectable()
 export class CoursesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(COURSES_REPOSITORY) private readonly repo: CoursesRepository) {}
 
   /**
    * [B1/Y1] Dars paywall — fail-closed va BIRLASHGAN: kurs (isPremium yoki tier)
@@ -20,39 +21,15 @@ export class CoursesService {
     userId: string,
     lesson: { tier: string; courseId: string | null },
   ) {
-    const course = lesson.courseId
-      ? await this.prisma.course.findUnique({
-          where: { id: lesson.courseId },
-          select: { isPremium: true, isDemo: true, tier: true },
-        })
-      : null;
-    const premiumRequired =
-      lesson.tier !== "free" ||
-      (!!course &&
-        !course.isDemo &&
-        (course.isPremium || (course.tier !== "free" && course.tier !== "demo")));
-    if (!premiumRequired) return;
-    const u = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isPremium: true, role: true },
-    });
-    const allowed = u?.role === "admin" || u?.role === "superadmin" || u?.isPremium === true;
-    if (!allowed) throw new ForbiddenException("Bu dars premium — tarifni yangilang");
+    const course = lesson.courseId ? await this.repo.findCourseAccess(lesson.courseId) : null;
+    if (!lessonRequiresPremium(lesson, course)) return;
+    const u = await this.repo.findUserAccess(userId);
+    if (!hasPremiumAccess(u)) throw new ForbiddenException("Bu dars premium — tarifni yangilang");
   }
 
   /** Kurslar ro'yxati — i18n, tier/demo, darslar soni + foydalanuvchi tugatgan darslar soni. */
   async list(userId: string, lang: string) {
-    const courses = await this.prisma.course.findMany({
-      where: { isDeleted: false, isActive: true },
-      include: {
-        translations: true,
-        lessons: {
-          where: { isDeleted: false, isActive: true },
-          select: { id: true },
-        },
-      },
-      orderBy: { order: "asc" },
-    });
+    const courses = await this.repo.listActiveWithLessonIds();
 
     const completedByCourse = await this.completedLessonIdsByCourse(userId, courses);
 
@@ -76,17 +53,7 @@ export class CoursesService {
 
   /** Kurs detali — darslar ro'yxati (body YO'Q; ro'yxatda faqat sarlavha + tugatilgan holat). */
   async getCourse(userId: string, id: string, lang: string) {
-    const course = await this.prisma.course.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        translations: true,
-        lessons: {
-          where: { isDeleted: false, isActive: true },
-          orderBy: { order: "asc" },
-          include: { translations: true },
-        },
-      },
-    });
+    const course = await this.repo.findDetail(id);
     if (!course) throw new NotFoundException("Kurs topilmadi");
 
     const completedIds = await this.completedLessonIdsForCourse(userId, course.id);
@@ -112,16 +79,11 @@ export class CoursesService {
 
   /** Bitta dars — body (mazmun) bilan. */
   async getLesson(userId: string, id: string, lang: string) {
-    const lesson = await this.prisma.lesson.findFirst({
-      where: { id, isDeleted: false },
-      include: { translations: true },
-    });
+    const lesson = await this.repo.findLessonWithTranslations(id);
     if (!lesson) throw new NotFoundException("Dars topilmadi");
     // [B1/Y1] Paywall — kurs YOKI dars premium bo'lsa fail-closed.
     await this.assertLessonAccess(userId, lesson);
-    const attempt = await this.prisma.lessonAttempt.findUnique({
-      where: { userId_lessonId: { userId, lessonId: id } },
-    });
+    const attempt = await this.repo.findLessonAttempt(userId, id);
     const translation = tr(lesson.translations, lang);
     let steps: unknown[] | undefined;
     if (translation?.stepsJson) {
@@ -147,17 +109,11 @@ export class CoursesService {
 
   /** Dars-urinishni boshlash — mavjud bo'lsa qaytaradi (upsert), aks holda in_progress yaratadi. */
   async startAttempt(userId: string, lessonId: string) {
-    const lesson = await this.prisma.lesson.findFirst({
-      where: { id: lessonId, isDeleted: false },
-    });
+    const lesson = await this.repo.findLessonNotDeleted(lessonId);
     if (!lesson) throw new NotFoundException("Dars topilmadi");
     // [B1/Y1] start ham gate qilinadi — aks holda paywall'ni chetlab progress ochilardi.
     await this.assertLessonAccess(userId, lesson);
-    const attempt = await this.prisma.lessonAttempt.upsert({
-      where: { userId_lessonId: { userId, lessonId } },
-      create: { userId, lessonId, status: "in_progress", progressPercent: 0 },
-      update: {},
-    });
+    const attempt = await this.repo.upsertInProgress(userId, lessonId);
     return {
       attemptId: attempt.id,
       lessonId: attempt.lessonId,
@@ -169,19 +125,14 @@ export class CoursesService {
 
   /** Dars-urinishni tugatish — completed, progressPercent=100. */
   async complete(userId: string, attemptId: string) {
-    const attempt = await this.prisma.lessonAttempt.findUnique({
-      where: { id: attemptId },
-    });
+    const attempt = await this.repo.findLessonAttemptById(attemptId);
     if (!attempt || attempt.userId !== userId) throw new ForbiddenException();
     // [P21] Status-guard: allaqachon tugatilgan dars-urinishni QAYTA finish qilmaymiz
     // (aks holda finishedAt har chaqiruvda yangilanardi — simulyator finish() bilan bir naqsh).
     const updated =
       attempt.status === "completed"
         ? attempt
-        : await this.prisma.lessonAttempt.update({
-            where: { id: attemptId },
-            data: { status: "completed", progressPercent: 100, finishedAt: new Date() },
-          });
+        : await this.repo.markLessonCompleted(attemptId, new Date());
     return {
       attemptId: updated.id,
       lessonId: updated.lessonId,
@@ -193,16 +144,7 @@ export class CoursesService {
 
   /** Har kurs bo'yicha progress: {courseId, total, completed, percentage}. */
   async myProgress(userId: string) {
-    const courses = await this.prisma.course.findMany({
-      where: { isDeleted: false, isActive: true },
-      include: {
-        lessons: {
-          where: { isDeleted: false, isActive: true },
-          select: { id: true },
-        },
-      },
-      orderBy: { order: "asc" },
-    });
+    const courses = await this.repo.listActiveLessonIds();
     const completedByCourse = await this.completedLessonIdsByCourse(userId, courses);
     return courses.map((c) => {
       const lessonIds = c.lessons.map((l) => l.id);
@@ -219,11 +161,7 @@ export class CoursesService {
 
   /** Ushbu kurs uchun foydalanuvchi tugatgan dars id'lari to'plami. */
   private async completedLessonIdsForCourse(userId: string, courseId: string) {
-    const done = await this.prisma.lessonAttempt.findMany({
-      where: { userId, status: "completed", lesson: { courseId } },
-      select: { lessonId: true },
-    });
-    return new Set(done.map((d) => d.lessonId));
+    return new Set(await this.repo.completedLessonIdsInCourse(userId, courseId));
   }
 
   /** Barcha kurslar bo'yicha foydalanuvchi tugatgan dars id'lari (bitta so'rov). */
@@ -233,10 +171,6 @@ export class CoursesService {
   ) {
     const allLessonIds = courses.flatMap((c) => c.lessons.map((l) => l.id));
     if (allLessonIds.length === 0) return new Set<string>();
-    const done = await this.prisma.lessonAttempt.findMany({
-      where: { userId, status: "completed", lessonId: { in: allLessonIds } },
-      select: { lessonId: true },
-    });
-    return new Set(done.map((d) => d.lessonId));
+    return new Set(await this.repo.completedLessonIdsIn(userId, allLessonIds));
   }
 }

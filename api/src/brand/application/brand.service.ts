@@ -1,29 +1,26 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { strictBody } from "../common/strict-body";
-import { cleanText } from "../shared/domain/text";
-import { ASSET_KINDS, normalizeHandle, verifyHandle } from "./brand";
+import { strictBody } from "../../common/strict-body";
+import { cleanText } from "../../shared/domain/text";
+import { ASSET_KINDS, normalizeHandle, verifyHandle } from "../domain/brand";
+import { BRAND_REPOSITORY, type BrandRepository } from "./brand.repository";
 
 @Injectable()
 export class BrandService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(BRAND_REPOSITORY) private readonly repo: BrandRepository) {}
 
   /** Public: active official assets only (no internal fields). */
   officialList() {
-    return this.prisma.brandAsset.findMany({
-      where: { active: true },
-      orderBy: { createdAt: "asc" },
-      select: { kind: true, handle: true, title: true },
-    });
+    return this.repo.listActiveOfficial();
   }
 
   async verify(input: unknown) {
-    const assets = await this.prisma.brandAsset.findMany({ where: { active: true } });
+    const assets = await this.repo.listActiveForVerify();
     return verifyHandle(input, assets);
   }
 
@@ -36,23 +33,20 @@ export class BrandService {
     if (typeof b.title !== "string") throw new BadRequestException("title kerak");
     const title = cleanText(b.title).replace(/\n/g, " ");
     if (title.length < 2 || title.length > 80) throw new BadRequestException("title: 2..80 belgi");
-    if (await this.prisma.brandAsset.findUnique({ where: { handle } }))
-      throw new ConflictException("Bu handle mavjud");
-    return this.prisma.brandAsset.create({ data: { kind: b.kind as string, handle, title } });
+    // R2: find-then-create is not atomic; a parallel create of the same handle is refused by the DB unique index (kept as is).
+    if (await this.repo.findByHandle(handle)) throw new ConflictException("Bu handle mavjud");
+    return this.repo.create({ kind: b.kind as string, handle, title });
   }
 
   async setActive(id: string, body: unknown) {
     const b = strictBody(body, ["active"] as const);
     if (typeof b.active !== "boolean") throw new BadRequestException("active: boolean");
-    const r = await this.prisma.brandAsset.updateMany({
-      where: { id },
-      data: { active: b.active },
-    });
-    if (r.count !== 1) throw new NotFoundException("Topilmadi");
+    const count = await this.repo.setActive(id, b.active);
+    if (count !== 1) throw new NotFoundException("Topilmadi");
     return { id, active: b.active };
   }
 
   adminList() {
-    return this.prisma.brandAsset.findMany({ orderBy: { createdAt: "asc" } });
+    return this.repo.listAll();
   }
 }

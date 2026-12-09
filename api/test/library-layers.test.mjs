@@ -145,3 +145,67 @@ test("allowed: the module file wires its own layers, auth guards and @nestjs pac
   ].join("\n");
   expect(reported(code, MOD)).toEqual([]);
 });
+
+// L2-1 (exam-reports, brand, courses): the same rule, checked on each feature's real files (0008.123).
+const L21 = {
+  "exam-reports": {
+    infra: "prisma-exam-reports.repository",
+    service: "exam-reports.service",
+    port: "exam-reports.repository",
+  },
+  brand: { infra: "prisma-brand.repository", service: "brand.service", port: "brand.repository" },
+  courses: {
+    infra: "prisma-courses.repository",
+    service: "courses.service",
+    port: "courses.repository",
+  },
+};
+for (const [f, n] of Object.entries(L21)) {
+  const APP_F = `api/src/${f}/application/x.ts`;
+  const DOM_F = `api/src/${f}/domain/x.ts`;
+  const PRES_F = `api/src/${f}/presentation/x.ts`;
+  const INF_F = `api/src/${f}/infrastructure/x.ts`;
+  test(`forbidden in ${f}: presentation imports infrastructure`, () => {
+    expect(reported(`import { X } from "../infrastructure/${n.infra}";`, PRES_F)).toHaveLength(1);
+  });
+  test(`forbidden in ${f}: application imports @prisma/client`, () => {
+    expect(reported(`import { PrismaClient } from "@prisma/client";`, APP_F)).toHaveLength(1);
+  });
+  test(`forbidden in ${f}: application imports @nestjs/jwt (only @nestjs/common is allowed)`, () => {
+    expect(reported(`import { JwtService } from "@nestjs/jwt";`, APP_F)).toHaveLength(1);
+  });
+  test(`forbidden in ${f}: domain imports @nestjs/common`, () => {
+    expect(reported(`import { Injectable } from "@nestjs/common";`, DOM_F)).toHaveLength(1);
+  });
+  test(`forbidden in ${f}: infrastructure imports the service`, () => {
+    expect(reported(`import { X } from "../application/${n.service}";`, INF_F)).toHaveLength(1);
+  });
+  test(`forbidden in ${f}: application imports the feature module file`, () => {
+    expect(reported(`import { M } from "../${f}.module";`, APP_F)).toHaveLength(1);
+  });
+  test(`allowed in ${f}: application imports its port, domain, shared/domain/text and common`, () => {
+    const code = [
+      `import { Inject } from "@nestjs/common";`,
+      `import { strictBody } from "../../common/strict-body";`,
+      `import { cleanText } from "../../shared/domain/text";`,
+      `import type { X } from "./${n.port}";`,
+    ].join("\n");
+    expect(reported(code, APP_F)).toEqual([]);
+  });
+}
+test("forbidden: brand imports exam-reports (another feature)", () => {
+  expect(
+    reported(
+      `import { canReview } from "../../exam-reports/domain/moderation";`,
+      "api/src/brand/application/x.ts",
+    ),
+  ).toHaveLength(1);
+});
+test("forbidden: courses application imports the paywall of another feature", () => {
+  expect(
+    reported(
+      `import { x } from "../../simulator/domain/scoring";`,
+      "api/src/courses/application/x.ts",
+    ),
+  ).toHaveLength(1);
+});
