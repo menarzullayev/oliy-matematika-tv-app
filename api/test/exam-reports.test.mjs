@@ -5,7 +5,7 @@ import {
   cleanText,
   dedupeKey,
   validateReport,
-} from "../dist/exam-reports/moderation.js";
+} from "../dist/shared/domain/moderation.js";
 
 test("canReview: pending -> approved/rejected; approved -> taken_down; qolgani terminal", () => {
   assert.ok(canReview("pending", "approved"));

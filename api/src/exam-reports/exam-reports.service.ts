@@ -1,7 +1,7 @@
 import { BadRequestException, HttpException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { strictBody } from "../common/strict-body";
-import { canReview, cleanText, dedupeKey, validateReport } from "./moderation";
+import { canReview, cleanText, dedupeKey, validateReport } from "../shared/domain/moderation";
 
 const DAILY_LIMIT = 10; // per user per day (spam guard)
 const DAY = 86_400_000;

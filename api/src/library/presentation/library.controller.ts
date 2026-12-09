@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
-import { LibraryService } from "./library.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { RolesGuard } from "../../auth/roles.guard";
+import { Roles } from "../../auth/roles.decorator";
+import { LibraryService } from "../application/library.service";
 
 @UseGuards(JwtGuard)
 @Controller("library")

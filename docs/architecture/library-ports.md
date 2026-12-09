@@ -1,0 +1,26 @@
+# Feature layers: library pilot (0008.123)
+
+Pattern for each feature: `api/src/<feature>/`, split into four folders.
+
+- `domain/`: pure rules (validation, limits, keys). No Nest, Prisma or I/O imports.
+- `application/`: the service and the repository port. The service depends on the port only.
+- `infrastructure/`: adapters that implement the port (Prisma). The only place for `PrismaService`.
+- `presentation/`: controllers and guards wiring. Calls the service only.
+- `<feature>.module.ts`: composition root. Binds the port to its adapter.
+
+Port and token: `export const LIBRARY_REPOSITORY = Symbol("LIBRARY_REPOSITORY")` in `application/library.repository.ts`;
+the service injects it with `@Inject(LIBRARY_REPOSITORY)`; the module binds `{ provide: LIBRARY_REPOSITORY, useClass: PrismaLibraryRepository }`.
+
+Transaction form A (default): the port method is one atomic operation. Example:
+`suggestIfAllowed({ problem, dedupeKey, userId, since, limit })` runs count, duplicate check and create inside
+one `$transaction` in the adapter. The service never sees the transaction.
+
+Transaction form B (multi-step, first needed by ai-pro payments and duels): the port exposes
+`transaction<T>(work: (repo: XTxRepository) => Promise<T>): Promise<T>`; `work` receives a repository bound to the
+transaction. No shared UnitOfWork.
+
+Layer rule: `eslint-rules/library-layers.mjs`, wired in `eslint.config.js`. To add a feature, copy the
+`LIBRARY_LAYER_FILES` / `libraryLayerRules` pair, change the paths, and add negative tests.
+
+Tests: `api/test/library-limits-e2e.test.mjs` (limits, duplicates, parallel suggests), `api/test/library-e2e.test.mjs`
+(validation, moderation, search), `api/test/library-layers.test.mjs` (layer rule, forbidden and allowed forms).
