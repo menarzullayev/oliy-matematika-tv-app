@@ -159,6 +159,11 @@ const L21 = {
     service: "courses.service",
     port: "courses.repository",
   },
+  simulator: {
+    infra: "prisma-simulator.repository",
+    service: "simulator.service",
+    port: "simulator.repository",
+  },
 };
 for (const [f, n] of Object.entries(L21)) {
   const APP_F = `api/src/${f}/application/x.ts`;
