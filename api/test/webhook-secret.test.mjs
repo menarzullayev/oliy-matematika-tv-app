@@ -8,7 +8,8 @@ import {
   safeEqual,
 } from "../dist/webhook/webhook-secret.js";
 import { WebhookController } from "../dist/webhook/webhook.controller.js";
-import { hashMatches, AuthService } from "../dist/auth/auth.service.js";
+import { AuthService } from "../dist/auth/application/auth.service.js";
+import { hashMatches } from "../dist/auth/domain/initdata.js";
 import { helpText, pickHelpLang, registerHelp } from "../dist/webhook/help-text.js";
 
 const TOK = "Tg_secret-token_" + "a".repeat(20);
