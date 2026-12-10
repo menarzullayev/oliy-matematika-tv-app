@@ -120,6 +120,8 @@ import type { BatafsilStore } from "./application/batafsil-store";
 import { PrismaBatafsilStore } from "./infrastructure/batafsil-store";
 import type { SolveUserStore } from "./application/solve-user-store";
 import { PrismaSolveUserStore } from "./infrastructure/solve-user-store";
+import type { SolveJobStore } from "./application/solve-job-store";
+import { PrismaSolveJobStore } from "./infrastructure/solve-job-store";
 // [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
@@ -290,6 +292,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   private readonly bf: BatafsilStore;
   private readonly userStore: SolveUserStore;
+  private readonly jobStore: SolveJobStore;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -298,6 +301,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     this.choices = new PrismaSolveChoiceStore(prisma);
     this.bf = new PrismaBatafsilStore(prisma);
     this.userStore = new PrismaSolveUserStore(prisma);
+    this.jobStore = new PrismaSolveJobStore(prisma);
     // [merge] referral bonus attempts feed the quota (free plan, after the daily limit is used up)
     this.queue.bonus = {
       available: (tx, u, n) => bonusAvailable(tx as never, u, n),
@@ -315,13 +319,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (process.env.AI_ROUTER_MODEL !== "0" && !this.classifier)
       this.classifier = makePythonClassifier((a, t) => this.execPython(a, undefined, t));
     // qayta ishga tushganda faqat "running" (jarayon o'lgan) yopiladi; navbatdagilar davom etadi
-    const n = await this.prisma.aiJob
-      .updateMany({
-        where: { status: "running" },
-        data: { status: "failed", error: "restart_recovered", finishedAt: new Date() },
-      })
-      .then((r) => r.count)
-      .catch(() => 0);
+    const n = await this.jobStore.recoverRunningAfterRestart(new Date()).catch(() => 0);
     logger.info("ai_worker_started", { recovered: n, maxConcurrent: this.maxConcurrent });
     if (process.env.AI_WARM_ENABLED !== "0") {
       this.warmTimer = setInterval(
@@ -455,11 +453,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   /** Bo'sh turganda prompt keshini isitadi (sovuq ish ~2,5x qimmat). Natija faqat logga yoziladi. */
   async warmTick(now = Date.now()): Promise<"disabled" | "busy" | "skip" | "warmed"> {
     const cfg = await this.queue.config();
-    const running = await this.prisma.aiJob.count({ where: { status: "running" } });
-    const last = await this.prisma.aiJob.findFirst({
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true, finishedAt: true },
-    });
+    const running = await this.jobStore.runningCount();
+    const last = await this.jobStore.lastJobActivity();
     const lastActivity = Math.max(
       last?.createdAt.getTime() ?? 0,
       last?.finishedAt?.getTime() ?? 0,
@@ -743,18 +738,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     source: string,
     lang: string,
   ): Promise<void> {
-    await this.prisma.aiJob
-      .create({
-        data: {
-          userId,
-          kind: "router",
-          status: "failed",
-          error: "router_cost",
-          costUsd,
-          finishedAt: new Date(),
-          meta: JSON.stringify({ intent, source, lang }),
-        },
-      })
+    await this.jobStore
+      .recordRouterCost({ userId, costUsd, finishedAt: new Date(), intent, source, lang })
       .catch((e) =>
         logger.warn("ai_router_cost_failed", { message: String(e?.message ?? e).slice(0, 120) }),
       );
