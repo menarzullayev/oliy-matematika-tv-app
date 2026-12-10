@@ -12,10 +12,11 @@
  */
 import type { PrismaService } from "../prisma/prisma.service";
 import { shareButton } from "./infrastructure/share";
+import { setRatingWith, setReasonWith, type FbRating, type FbReason } from "./application/feedback";
+import { PrismaFeedbackStore } from "./infrastructure/feedback-store";
 
 export const FB_PREFIX = "fb:";
-export type FbRating = "up" | "down";
-export type FbReason = "wrong" | "confusing" | "format" | "other";
+export type { FbRating, FbReason } from "./application/feedback";
 
 const CODE_RATING: Record<string, FbRating> = { u: "up", d: "down" };
 const CODE_REASON: Record<string, FbReason> = {
@@ -173,31 +174,7 @@ export async function setRating(
   rating: FbRating,
   source: "button" | "reaction",
 ): Promise<boolean> {
-  const where = { jobId_userId: { jobId, userId } };
-  const cur = await prisma.aiFeedback.findUnique({ where });
-  if (cur?.rating === rating) return false;
-  if (!cur) {
-    try {
-      await prisma.aiFeedback.create({ data: { jobId, userId, rating, source } });
-      return true;
-    } catch {
-      const again = await prisma.aiFeedback.findUnique({ where });
-      if (again?.rating === rating) return false;
-      if (!again) throw new Error("feedback_insert_failed");
-    }
-  }
-  // switch of mind: a pending re-check is withdrawn, the reason is cleared
-  const row = (await prisma.aiFeedback.findUnique({ where }))!;
-  await prisma.aiFeedback.update({
-    where,
-    data: {
-      rating,
-      source,
-      reason: null,
-      ...(row.recheckStatus === "requested" ? { recheckStatus: null } : {}),
-    },
-  });
-  return true;
+  return setRatingWith(new PrismaFeedbackStore(prisma), userId, jobId, rating, source);
 }
 
 /** Stores the reason of a 👎. "wrong" files the Opus re-check request (once; a finished/running one is kept). */
@@ -207,18 +184,7 @@ export async function setReason(
   jobId: string,
   reason: FbReason,
 ): Promise<"ok" | "dup" | "need_down"> {
-  const where = { jobId_userId: { jobId, userId } };
-  const cur = await prisma.aiFeedback.findUnique({ where });
-  if (!cur || cur.rating !== "down") return "need_down";
-  if (cur.reason === reason) return "dup";
-  let recheck: Record<string, string | null> = {};
-  if (reason === "wrong") {
-    if (!cur.recheckStatus) recheck = { recheckStatus: "requested" };
-  } else if (cur.recheckStatus === "requested") {
-    recheck = { recheckStatus: null };
-  }
-  await prisma.aiFeedback.update({ where, data: { reason, ...recheck } });
-  return "ok";
+  return setReasonWith(new PrismaFeedbackStore(prisma), userId, jobId, reason);
 }
 
 /** Inline-button handler (owner only). The caller edits the keyboard with `rows`. */
