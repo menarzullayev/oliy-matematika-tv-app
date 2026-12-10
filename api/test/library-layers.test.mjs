@@ -247,3 +247,22 @@ test("forbidden: certificate application and presentation import pdfkit or qrcod
   expect(reported(`import PDFDocument from "pdfkit";`, CERT_APP)).toHaveLength(1);
   expect(reported(`import { toBuffer } from "qrcode";`, CERT_PRES)).toHaveLength(1);
 });
+
+// grammy and @malakapro/bot-core: Telegram packages, allowed in presentation and infrastructure only (the rule's test file)
+test("allowed: grammy and bot-core in presentation (inbound) and infrastructure (outbound)", () => {
+  const code = [
+    `import { Bot } from "grammy";`,
+    `import { registerHandlers } from "@malakapro/bot-core";`,
+  ].join("\n");
+  expect(reported(code, PRES)).toEqual([]);
+  expect(reported(code, INF)).toEqual([]);
+});
+test("forbidden: grammy in application", () => {
+  expect(reported(`import { Bot } from "grammy";`, APP)).toHaveLength(1);
+});
+test("forbidden: grammy in domain", () => {
+  expect(reported(`import type { Update } from "grammy/types";`, DOM)).toHaveLength(1);
+});
+test("forbidden: @malakapro/bot-core in application", () => {
+  expect(reported(`import { registerHandlers } from "@malakapro/bot-core";`, APP)).toHaveLength(1);
+});
