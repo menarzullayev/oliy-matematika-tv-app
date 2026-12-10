@@ -10,6 +10,14 @@ import { profileFields } from "../auth/domain/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
 import { clearKeyboard, stopNotice } from "./application/stop-notice";
 import {
+  draftBody,
+  htmlFallbackBody,
+  keyboardFollowUp,
+  replyParams,
+  richBody,
+  textBody,
+} from "./application/messages";
+import {
   choiceMessage,
   expireChoices,
   handleChoice,
@@ -1107,17 +1115,12 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (!process.env.BOT_TOKEN) return;
     // [workstream U] Bot API 10.3 can_stop: if Telegram does not accept it, retry once without and stop asking
     if (canStop && !this.canStopRejected) {
-      const r = await this.tgCall("sendMessageDraft", {
-        chat_id: chatId,
-        draft_id: draftId,
-        text,
-        can_stop: true,
-      });
+      const r = await this.tgCall("sendMessageDraft", draftBody(chatId, draftId, text, true));
       if (r.ok) return;
       if (/can_stop|unknown|unexpected|parameter/i.test(String(r.description ?? "")))
         this.canStopRejected = true;
     }
-    await this.tgCall("sendMessageDraft", { chat_id: chatId, draft_id: draftId, text });
+    await this.tgCall("sendMessageDraft", draftBody(chatId, draftId, text, false));
   }
 
   /** Rich (Markdown + formula); rad etilsa oddiy matn (zaxira). */
@@ -1127,41 +1130,22 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     replyTo?: number,
     markup?: { inline_keyboard: unknown[] },
   ): Promise<number | void> {
-    const reply = replyTo
-      ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } }
-      : {};
-    let r = await this.tgCall("sendRichMessage", {
-      chat_id: chatId,
-      rich_message: { markdown },
-      ...reply,
-      ...(markup ? { reply_markup: markup } : {}),
-    });
+    const reply = replyParams(replyTo);
+    let r = await this.tgCall("sendRichMessage", richBody(chatId, markdown, reply, markup));
     if (!r.ok && markup) {
       // rich messages may not accept a keyboard: keep the formatting and put the button on a tiny follow-up message
       logger.warn("ai_rich_markup_failed", {
         description: String(r.description ?? "").slice(0, 120),
       });
-      r = await this.tgCall("sendRichMessage", {
-        chat_id: chatId,
-        rich_message: { markdown },
-        ...reply,
-      });
-      if (r.ok)
-        await this.tgCall("sendMessage", {
-          chat_id: chatId,
-          text: BF_TEXT.askLine,
-          reply_markup: markup,
-        }).catch(() => {});
+      r = await this.tgCall("sendRichMessage", richBody(chatId, markdown, reply));
+      if (r.ok) await this.tgCall("sendMessage", keyboardFollowUp(chatId, markup)).catch(() => {});
     }
     if (!r.ok) {
       logger.warn("ai_rich_failed", { description: String(r.description ?? "").slice(0, 120) });
-      const f = await this.tgCall("sendMessage", {
-        chat_id: chatId,
-        text: esc(markdown.slice(0, 3900)),
-        parse_mode: "HTML",
-        ...reply,
-        ...(markup ? { reply_markup: markup } : {}),
-      });
+      const f = await this.tgCall(
+        "sendMessage",
+        htmlFallbackBody(chatId, esc(markdown.slice(0, 3900)), reply, markup),
+      );
       return f.result?.message_id; // [workstream F2]
     }
     return r.result?.message_id; // [workstream F2] the solution message id (reactions are mapped to the job through it)
@@ -1235,15 +1219,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Oddiy matn: model matni HTML sifatida talqin qilinmasin deb ekranlanadi. */
   async sendText(chatId: number, text: string, replyTo?: number): Promise<void> {
-    const reply = replyTo
-      ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } }
-      : {};
-    await this.tgCall("sendMessage", {
-      chat_id: chatId,
-      text: esc(text),
-      parse_mode: "HTML",
-      ...reply,
-    });
+    await this.tgCall("sendMessage", textBody(chatId, esc(text), replyParams(replyTo)));
   }
 
   // ───────────── "Batafsil" tugmasi (ai-batafsil.ts) ─────────────
