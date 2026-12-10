@@ -1,4 +1,3 @@
-import type { PrismaService } from "../prisma/prisma.service";
 import type { SetupStore } from "./application/setup-store";
 import { logger } from "../common/logger";
 import { AiGuard } from "./domain/guard";
@@ -8,7 +7,6 @@ import { isTaskIntent, routeMessage, type ClassifyFn, type Intent } from "./appl
 
 /** Everything that runs BEFORE the quota check: guard, reply language, intent routing. */
 export interface PreflightDeps {
-  prisma: PrismaService;
   /** Reply language and active-job reads and writes (the caller builds it from its database client). */
   setup: SetupStore;
   guard: AiGuard;
@@ -46,7 +44,7 @@ export async function runPreflight(
   req: PreflightRequest,
 ): Promise<PreflightResult> {
   const now = deps.now ?? Date.now();
-  const { prisma, setup } = deps;
+  const { setup } = deps;
 
   // 1) reply language: detected once from the first message that carries evidence, then stored
   let lang = resolveReplyLang(user.replyLang, user.tgLanguage);
@@ -97,17 +95,13 @@ export async function runPreflight(
 
   // non-task: friendly reply, NO quota. Recorded as a "failed" router row (not counted in the daily quota,
   // but its model cost lands in the monthly budget).
-  await prisma.aiJob
-    .create({
-      data: {
-        userId: user.id,
-        kind: "router",
-        status: "failed",
-        error: `non_task:${route.intent}`,
-        costUsd: route.costUsd,
-        finishedAt: new Date(now),
-        meta: JSON.stringify({ intent: route.intent, source: route.source, lang }),
-      },
+  await setup
+    .recordFailedRouterJob({
+      userId: user.id,
+      error: `non_task:${route.intent}`,
+      costUsd: route.costUsd,
+      finishedAt: new Date(now),
+      meta: JSON.stringify({ intent: route.intent, source: route.source, lang }),
     })
     .catch(() => {});
   return {

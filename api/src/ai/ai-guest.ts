@@ -183,7 +183,7 @@ export class AiGuest {
 
   /** Quick part (guard, quota, enqueue); the slow wait runs in the background. */
   async handle(req: GuestRequest): Promise<void> {
-    const { prisma, queue } = this.d;
+    const { queue } = this.d;
     const caller = req.caller;
     const user = await this.store.upsertUser({
       telegramId: String(caller.id),
@@ -200,8 +200,7 @@ export class AiGuest {
 
     const pre = await runPreflight(
       {
-        prisma,
-        setup: new PrismaSetupStore(prisma),
+        setup: new PrismaSetupStore(this.d.prisma),
         guard: this.d.guard,
         classifier: this.d.classifier(),
         modelAllowed: (await queue.config()).enabled,

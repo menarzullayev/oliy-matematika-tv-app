@@ -356,7 +356,6 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     // [workstream A] guard -> reply language -> intent router; non-task messages never reach the quota
     const pre = await runPreflight(
       {
-        prisma: this.prisma,
         setup: new PrismaSetupStore(this.prisma),
         guard: this.guard,
         classifier: this.classifier,
