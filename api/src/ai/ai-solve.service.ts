@@ -115,6 +115,7 @@ import {
 } from "./domain/topics";
 import { TopicService } from "./application/topics";
 import { callWithStyleFallback, quotaDeniedKeyboard } from "./infrastructure/ui";
+import { PrismaSetupStore } from "./infrastructure/setup-store";
 // [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
@@ -356,6 +357,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     const pre = await runPreflight(
       {
         prisma: this.prisma,
+        setup: new PrismaSetupStore(this.prisma),
         guard: this.guard,
         classifier: this.classifier,
         modelAllowed: (await this.queue.config()).enabled,

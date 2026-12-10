@@ -12,15 +12,6 @@ export class PrismaSetupStore implements SetupStore {
     return this.prisma.aiConfig.upsert({ where: { id: "singleton" }, create, update });
   }
 
-  async replyPrefs(
-    telegramId: string,
-  ): Promise<{ replyLang: string | null; tgLanguage: string | null } | null> {
-    return this.prisma.user.findUnique({
-      where: { telegramId },
-      select: { replyLang: true, tgLanguage: true },
-    });
-  }
-
   async setReplyLang(userId: string, replyLang: string): Promise<void> {
     await this.prisma.user.update({ where: { id: userId }, data: { replyLang } });
   }

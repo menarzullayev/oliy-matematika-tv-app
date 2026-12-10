@@ -5,10 +5,6 @@ export interface SetupStore {
     create: { provider?: string },
     update: { provider?: string },
   ): Promise<{ provider: string }>;
-  /** The reply-language preference of a Telegram user, or null when the user is unknown. */
-  replyPrefs(
-    telegramId: string,
-  ): Promise<{ replyLang: string | null; tgLanguage: string | null } | null>;
   setReplyLang(userId: string, replyLang: string): Promise<void>;
   /** Queued and running jobs of the user. */
   activeJobCount(userId: string): Promise<number>;

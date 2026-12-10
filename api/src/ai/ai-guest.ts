@@ -9,6 +9,7 @@ import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./application/router";
 import { BF_TTL_MS, bfKeyboard } from "./domain/batafsil";
 import { withWatermark } from "./infrastructure/share"; // [workstream F2]
+import { PrismaSetupStore } from "./infrastructure/setup-store";
 
 /**
  * Guest mode (Bot API 10.0): the bot is summoned in a chat it is NOT a member of (Update.guest_message). It answers once
@@ -195,6 +196,7 @@ export class AiGuest {
     const pre = await runPreflight(
       {
         prisma,
+        setup: new PrismaSetupStore(prisma),
         guard: this.d.guard,
         classifier: this.d.classifier(),
         modelAllowed: (await queue.config()).enabled,
