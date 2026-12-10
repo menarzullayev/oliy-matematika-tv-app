@@ -224,7 +224,7 @@ export class AiProService {
   }
 
   private upsertUser(from: StarsFrom) {
-    return this.store.userUpsert(String(from.id), {
+    return this.store.userUpsert({
       telegramId: String(from.id),
       ...profileFields(from),
       language: "uz",

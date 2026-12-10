@@ -20,8 +20,57 @@ export interface ProPayment {
   subscriptionId: string | null;
 }
 
+/** Fields written when a user is created on contact (profileFields plus the language). */
+export interface ProUserCreate {
+  telegramId: string;
+  language: string;
+  fullName: string;
+  lastName?: string | null;
+  username?: string | null;
+  tgLanguage?: string | null;
+  allowsWritePm?: boolean;
+  photoUrl?: string | null;
+}
+
+export interface ProPaymentCreate {
+  userId: string;
+  chargeId: string;
+  starsAmount: number;
+  currency: string;
+  isRecurring: boolean;
+  isFirstRecurring: boolean;
+  invoicePayload: string;
+  status: "rejected" | "paid";
+  subscriptionId?: string;
+}
+
+export interface ProPaymentUpdate {
+  status: "refunded";
+  refundedAt: Date;
+}
+
+export interface ProSubscriptionCreate {
+  userId: string;
+  plan: "pro";
+  status: "active";
+  startsAt: Date;
+  expiresAt: Date;
+  isRecurring: boolean;
+  chargeId: string;
+  lastChargeId: string;
+  starsAmount: number;
+  invoicePayload: string;
+}
+
+export interface ProSubscriptionUpdate {
+  status?: string;
+  expiresAt?: Date;
+  lastChargeId?: string;
+  isRecurring?: boolean;
+}
+
 export interface ProStore {
-  userUpsert(telegramId: string, create: Record<string, unknown>): Promise<ProUser>;
+  userUpsert(create: ProUserCreate): Promise<ProUser>;
   userByTelegram(telegramId: string): Promise<ProUser | null>;
   userTelegramOf(userId: string): Promise<{ telegramId: string } | null>;
   /** Pro-giving subscriptions (active or cancelled, not expired), the latest-expiring first. */
@@ -39,17 +88,17 @@ export interface ProStore {
   /** Runs fn in one database transaction; `tx` is bound to it. */
   transaction<T>(fn: (tx: ProStore) => Promise<T>): Promise<T>;
   paymentIdOf(chargeId: string): Promise<{ id: string } | null>;
-  createPayment(data: Record<string, unknown>): Promise<void>;
-  updatePayment(id: string, data: Record<string, unknown>): Promise<void>;
+  createPayment(data: ProPaymentCreate): Promise<void>;
+  updatePayment(id: string, data: ProPaymentUpdate): Promise<void>;
   subscriptionByUserPayload(
     userId: string,
     invoicePayload: string,
   ): Promise<ProSubscription | null>;
   updateSubscription(
     id: string,
-    data: Record<string, unknown>,
+    data: ProSubscriptionUpdate,
   ): Promise<{ id: string; expiresAt: Date }>;
-  createSubscription(data: Record<string, unknown>): Promise<{ id: string; expiresAt: Date }>;
+  createSubscription(data: ProSubscriptionCreate): Promise<{ id: string; expiresAt: Date }>;
 }
 
 /** The Pro plan of a user: Pro while an active or cancelled subscription has not expired. */
