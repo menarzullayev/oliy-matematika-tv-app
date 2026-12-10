@@ -1,0 +1,671 @@
+[
+  {
+    "label": "create test",
+    "method": "POST",
+    "path": "/admin/tests",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id1>",
+        "questionCount": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create test (defaults)",
+    "method": "POST",
+    "path": "/admin/tests",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id2>",
+        "questionCount": 0
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list tests",
+    "method": "GET",
+    "path": "/admin/tests",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id2>",
+          "title": "Test 2",
+          "tier": "free",
+          "isDemo": false,
+          "questionCount": 0
+        },
+        {
+          "id": "<id1>",
+          "title": "Test 1",
+          "tier": "standart",
+          "isDemo": false,
+          "questionCount": 1
+        },
+        {
+          "id": "<id3>",
+          "title": "Ta'lim sifatini boshqarish (ilg'or)",
+          "tier": "pro",
+          "isDemo": false,
+          "questionCount": 6
+        },
+        {
+          "id": "<id4>",
+          "title": "Ta'lim menejerining huquqiy savodxonligi",
+          "tier": "standart",
+          "isDemo": false,
+          "questionCount": 5
+        },
+        {
+          "id": "<id5>",
+          "title": "Bog'cha metodisti bilimi",
+          "tier": "free",
+          "isDemo": false,
+          "questionCount": 5
+        },
+        {
+          "id": "<id6>",
+          "title": "Maktab rahbari attestatsiyasi — asosiy blok",
+          "tier": "free",
+          "isDemo": true,
+          "questionCount": 6
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "test detail",
+    "method": "GET",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "title": "Test 1",
+        "timeLimit": 15,
+        "tier": "standart",
+        "isDemo": false,
+        "kind": "test",
+        "moduleId": null,
+        "passScore": 60,
+        "isActive": true,
+        "questions": [
+          {
+            "id": "<id7>",
+            "topicId": null,
+            "content": "Savol 1",
+            "explanation": "izoh",
+            "points": 1,
+            "order": 1,
+            "options": [
+              {
+                "id": "<id8>",
+                "text": "a",
+                "isCorrect": true,
+                "order": 1
+              },
+              {
+                "id": "<id9>",
+                "text": "b",
+                "isCorrect": false,
+                "order": 2
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "test detail ru",
+    "method": "GET",
+    "path": "/admin/tests/<id1>?lang=ru",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "title": "Test 1",
+        "timeLimit": 15,
+        "tier": "standart",
+        "isDemo": false,
+        "kind": "test",
+        "moduleId": null,
+        "passScore": 60,
+        "isActive": true,
+        "questions": [
+          {
+            "id": "<id7>",
+            "topicId": null,
+            "content": "Savol 1",
+            "explanation": "izoh",
+            "points": 1,
+            "order": 1,
+            "options": [
+              {
+                "id": "<id8>",
+                "text": "a",
+                "isCorrect": true,
+                "order": 1
+              },
+              {
+                "id": "<id9>",
+                "text": "b",
+                "isCorrect": false,
+                "order": 2
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update test",
+    "method": "PATCH",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "test detail after update",
+    "method": "GET",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "title": "Test 1",
+        "timeLimit": 10,
+        "tier": "standart",
+        "isDemo": false,
+        "kind": "test",
+        "moduleId": null,
+        "passScore": 70,
+        "isActive": false,
+        "questions": [
+          {
+            "id": "<id7>",
+            "topicId": null,
+            "content": "Savol 1",
+            "explanation": "izoh",
+            "points": 1,
+            "order": 1,
+            "options": [
+              {
+                "id": "<id8>",
+                "text": "a",
+                "isCorrect": true,
+                "order": 1
+              },
+              {
+                "id": "<id9>",
+                "text": "b",
+                "isCorrect": false,
+                "order": 2
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add question",
+    "method": "POST",
+    "path": "/admin/tests/<id1>/questions",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id10>",
+        "optionCount": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update question",
+    "method": "PATCH",
+    "path": "/admin/questions/<id10>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id10>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add option",
+    "method": "POST",
+    "path": "/admin/questions/<id10>/options",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id11>"
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update option",
+    "method": "PATCH",
+    "path": "/admin/options/<id11>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id11>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete option",
+    "method": "DELETE",
+    "path": "/admin/options/<id11>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id11>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "detail after option delete",
+    "method": "GET",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "title": "Test 1",
+        "timeLimit": 10,
+        "tier": "standart",
+        "isDemo": false,
+        "kind": "test",
+        "moduleId": null,
+        "passScore": 70,
+        "isActive": false,
+        "questions": [
+          {
+            "id": "<id7>",
+            "topicId": null,
+            "content": "Savol 1",
+            "explanation": "izoh",
+            "points": 1,
+            "order": 1,
+            "options": [
+              {
+                "id": "<id8>",
+                "text": "a",
+                "isCorrect": true,
+                "order": 1
+              },
+              {
+                "id": "<id9>",
+                "text": "b",
+                "isCorrect": false,
+                "order": 2
+              }
+            ]
+          },
+          {
+            "id": "<id10>",
+            "topicId": null,
+            "content": "Savol 2 yangi",
+            "explanation": null,
+            "points": 3,
+            "order": 5,
+            "options": [
+              {
+                "id": "<id12>",
+                "text": "x",
+                "isCorrect": true,
+                "order": 1
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete question",
+    "method": "DELETE",
+    "path": "/admin/questions/<id10>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id10>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "detail after question delete",
+    "method": "GET",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "title": "Test 1",
+        "timeLimit": 10,
+        "tier": "standart",
+        "isDemo": false,
+        "kind": "test",
+        "moduleId": null,
+        "passScore": 70,
+        "isActive": false,
+        "questions": [
+          {
+            "id": "<id7>",
+            "topicId": null,
+            "content": "Savol 1",
+            "explanation": "izoh",
+            "points": 1,
+            "order": 1,
+            "options": [
+              {
+                "id": "<id8>",
+                "text": "a",
+                "isCorrect": true,
+                "order": 1
+              },
+              {
+                "id": "<id9>",
+                "text": "b",
+                "isCorrect": false,
+                "order": 2
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create collection",
+    "method": "POST",
+    "path": "/admin/test-collections",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id13>",
+        "testCount": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list collections",
+    "method": "GET",
+    "path": "/admin/test-collections",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id13>",
+          "title": "Yig'ma",
+          "testCount": 1,
+          "isActive": true
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update collection tests",
+    "method": "PATCH",
+    "path": "/admin/test-collections/<id13>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id13>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list collections after update",
+    "method": "GET",
+    "path": "/admin/test-collections",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id13>",
+          "title": "Yig'ma",
+          "testCount": 0,
+          "isActive": false
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete collection",
+    "method": "DELETE",
+    "path": "/admin/test-collections/<id13>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id13>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete test",
+    "method": "DELETE",
+    "path": "/admin/tests/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list tests after delete",
+    "method": "GET",
+    "path": "/admin/tests",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id2>",
+          "title": "Test 2",
+          "tier": "free",
+          "isDemo": false,
+          "questionCount": 0
+        },
+        {
+          "id": "<id3>",
+          "title": "Ta'lim sifatini boshqarish (ilg'or)",
+          "tier": "pro",
+          "isDemo": false,
+          "questionCount": 6
+        },
+        {
+          "id": "<id4>",
+          "title": "Ta'lim menejerining huquqiy savodxonligi",
+          "tier": "standart",
+          "isDemo": false,
+          "questionCount": 5
+        },
+        {
+          "id": "<id5>",
+          "title": "Bog'cha metodisti bilimi",
+          "tier": "free",
+          "isDemo": false,
+          "questionCount": 5
+        },
+        {
+          "id": "<id6>",
+          "title": "Maktab rahbari attestatsiyasi — asosiy blok",
+          "tier": "free",
+          "isDemo": true,
+          "questionCount": 6
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "detail unknown test",
+    "method": "GET",
+    "path": "/admin/tests/<id14>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Test topilmadi"
+    }
+  },
+  {
+    "label": "update unknown test",
+    "method": "PATCH",
+    "path": "/admin/tests/<id14>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Test topilmadi"
+    }
+  },
+  {
+    "label": "add question unknown test",
+    "method": "POST",
+    "path": "/admin/tests/<id14>/questions",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Test topilmadi"
+    }
+  },
+  {
+    "label": "update unknown question",
+    "method": "PATCH",
+    "path": "/admin/questions/<id14>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Savol topilmadi"
+    }
+  },
+  {
+    "label": "delete unknown option",
+    "method": "DELETE",
+    "path": "/admin/options/<id14>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Variant topilmadi"
+    }
+  },
+  {
+    "label": "no token list tests",
+    "method": "GET",
+    "path": "/admin/tests",
+    "status": 401,
+    "body": {
+      "status_code": 401,
+      "data": null,
+      "message": "Token yo'q"
+    }
+  },
+  {
+    "label": "user list tests",
+    "method": "GET",
+    "path": "/admin/tests",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "user create test",
+    "method": "POST",
+    "path": "/admin/tests",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "user delete test",
+    "method": "DELETE",
+    "path": "/admin/tests/x",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "user list collections",
+    "method": "GET",
+    "path": "/admin/test-collections",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  }
+]
