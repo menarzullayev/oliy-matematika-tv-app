@@ -12,6 +12,8 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { PrismaService } from "../prisma/prisma.service";
+import { draftIdOf, stopJobWith, type StopOutcome, type StopQuery } from "./application/stop";
+import { PrismaStopStore } from "./infrastructure/stop-store";
 import { btn } from "./infrastructure/ui";
 
 export const STOP_PREFIX = "stop:";
@@ -22,6 +24,8 @@ export function parseStopData(data: string): string | null {
   const m = /^stop:([0-9a-f-]{36})$/.exec(String(data));
   return m ? m[1] : null;
 }
+
+export { draftIdOf, type StopOutcome, type StopQuery };
 
 export const STOP_TEXT = {
   button: "⛔ To'xtatish",
@@ -37,9 +41,6 @@ export const stopButton = (jobId: string) => btn(STOP_TEXT.button, stopData(jobI
 export const stopKeyboard = (jobId: string) => ({ inline_keyboard: [[stopButton(jobId)]] });
 
 /** Draft id of a job: stable, non-zero, shared by startProgress and the stop update lookup. */
-export function draftIdOf(jobId: string): number {
-  return (parseInt(jobId.replace(/-/g, "").slice(0, 7), 16) || 1) + 1;
-}
 
 /** `sendMessageDraft.can_stop` is on unless AI_DRAFT_CAN_STOP=0 (flip it off if allowed_updates lacks stopped_message_generation). */
 export const draftCanStop = (env: Record<string, string | undefined> = process.env): boolean =>
@@ -149,21 +150,6 @@ export function guardHost<T extends object>(host: T, isStopped: () => boolean): 
 
 // ───────────── the stop decision (DB) ─────────────
 
-export type StopOutcome =
-  | { kind: "stopped"; jobId: string; chatId: number; wasQueued: boolean }
-  | { kind: "already_done" } // done / failed / awaiting / lost the race: no-op
-  | { kind: "not_owner" }
-  | { kind: "not_found" };
-
-export interface StopQuery {
-  /** Telegram id of the presser (callback `from.id`) or of the private chat (stopped_message_generation `chat.id`). */
-  telegramId: string;
-  jobId?: string;
-  draftId?: number;
-}
-
-const ACTIVE = ["queued", "running"];
-
 /** Idempotent: a second stop (or a stop after completion) never changes anything. */
 export async function stopJob(
   prisma: PrismaService,
@@ -171,38 +157,5 @@ export async function stopJob(
   q: StopQuery,
   now = new Date(),
 ): Promise<StopOutcome> {
-  const user = await prisma.user.findUnique({ where: { telegramId: q.telegramId } });
-  if (!user) return { kind: "not_found" };
-  let job: { id: string; userId: string; status: string } | null = null;
-  if (q.jobId) {
-    job = await prisma.aiJob.findUnique({
-      where: { id: q.jobId },
-      select: { id: true, userId: true, status: true },
-    });
-    if (!job) return { kind: "not_found" };
-    if (job.userId !== user.id) return { kind: "not_owner" };
-  } else if (typeof q.draftId === "number") {
-    // only the owner's own active jobs are candidates: a draft id of someone else's job can never match
-    const mine = await prisma.aiJob.findMany({
-      where: { userId: user.id, status: { in: ACTIVE } },
-      select: { id: true, userId: true, status: true },
-    });
-    job = mine.find((j) => draftIdOf(j.id) === q.draftId) ?? null;
-    if (!job) return { kind: "not_found" };
-  } else {
-    return { kind: "not_found" };
-  }
-  if (!ACTIVE.includes(job.status)) return { kind: "already_done" };
-  const r = await prisma.aiJob.updateMany({
-    where: { id: job.id, userId: user.id, status: { in: ACTIVE } },
-    data: { status: "failed", error: "stopped_by_user", finishedAt: now },
-  });
-  if (r.count !== 1) return { kind: "already_done" };
-  registry.request(job.id, now.getTime());
-  return {
-    kind: "stopped",
-    jobId: job.id,
-    chatId: Number(q.telegramId),
-    wasQueued: job.status === "queued",
-  };
+  return stopJobWith(new PrismaStopStore(prisma), registry, q, now);
 }
