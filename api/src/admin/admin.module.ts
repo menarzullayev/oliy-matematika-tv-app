@@ -4,6 +4,15 @@ import { AdminService } from "./admin.service";
 import { AnalyticsService } from "./analytics.service";
 import { AdminTestsService } from "./application/admin-tests.service";
 import { AdminCollectionsService } from "./application/admin-collections.service";
+import { AdminSimulatorsService } from "./application/admin-simulators.service";
+import { AdminCoursesService } from "./application/admin-courses.service";
+import { AdminTaxonomyService } from "./application/admin-taxonomy.service";
+import { ADMIN_SIMULATORS_REPOSITORY } from "./application/admin-simulators.repository";
+import { ADMIN_COURSES_REPOSITORY } from "./application/admin-courses.repository";
+import { ADMIN_TAXONOMY_REPOSITORY } from "./application/admin-taxonomy.repository";
+import { PrismaAdminSimulatorsRepository } from "./infrastructure/prisma-admin-simulators.repository";
+import { PrismaAdminCoursesRepository } from "./infrastructure/prisma-admin-courses.repository";
+import { PrismaAdminTaxonomyRepository } from "./infrastructure/prisma-admin-taxonomy.repository";
 import { ADMIN_TESTS_REPOSITORY } from "./application/admin-tests.repository";
 import { ADMIN_COLLECTIONS_REPOSITORY } from "./application/admin-collections.repository";
 import { PrismaAdminTestsRepository } from "./infrastructure/prisma-admin-tests.repository";
@@ -20,11 +29,17 @@ import { jwtSecret } from "../common/jwt-secret";
     AdminService,
     AdminTestsService,
     AdminCollectionsService,
+    AdminSimulatorsService,
+    AdminCoursesService,
+    AdminTaxonomyService,
     AnalyticsService,
     JwtGuard,
     RolesGuard,
     { provide: ADMIN_TESTS_REPOSITORY, useClass: PrismaAdminTestsRepository },
     { provide: ADMIN_COLLECTIONS_REPOSITORY, useClass: PrismaAdminCollectionsRepository },
+    { provide: ADMIN_SIMULATORS_REPOSITORY, useClass: PrismaAdminSimulatorsRepository },
+    { provide: ADMIN_COURSES_REPOSITORY, useClass: PrismaAdminCoursesRepository },
+    { provide: ADMIN_TAXONOMY_REPOSITORY, useClass: PrismaAdminTaxonomyRepository },
   ],
   controllers: [AdminController, AnalyticsController],
 })
