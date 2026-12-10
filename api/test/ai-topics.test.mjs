@@ -17,8 +17,8 @@ import {
   pickSubject,
   withThread,
   isThreadGone,
-  TopicService,
-} from "../dist/ai/ai-topics.js";
+} from "../dist/ai/domain/topics.js";
+import { TopicService } from "../dist/ai/application/topics.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
 
