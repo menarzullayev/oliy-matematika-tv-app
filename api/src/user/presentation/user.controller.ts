@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { JwtGuard } from "../../auth/jwt.guard";
-import { UserService } from "../user.service";
+import { UserService } from "../application/user.service";
 import { EngagementService } from "../application/engagement.service";
 import { ReengageService } from "../application/reengage.service";
 import { PathService } from "../application/path.service";

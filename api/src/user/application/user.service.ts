@@ -1,6 +1,9 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { profileStats, rankUsers, referralReward } from "../domain/ranking";
 import {
+  USER_AVATAR_CACHE,
+  USER_AVATAR_SOURCE,
+  USER_REPOSITORY,
   type UserAvatar,
   type UserAvatarCache,
   type UserAvatarSource,
@@ -21,12 +24,12 @@ const AVATAR_TTL = 21600; // 6 soat — profil surati kam o'zgaradi
 const AVATAR_NEG_TTL = 3600; // "surat yo'q" ham keshlanadi (Telegram API'ni urmaslik uchun)
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Adapters are passed in by the composition root (src/user/user.service.ts). */
+@Injectable()
 export class UserService {
   constructor(
-    private readonly repo: UserRepository,
-    private readonly avatarCache: UserAvatarCache,
-    private readonly avatarSource: UserAvatarSource,
+    @Inject(USER_REPOSITORY) private readonly repo: UserRepository,
+    @Inject(USER_AVATAR_CACHE) private readonly avatarCache: UserAvatarCache,
+    @Inject(USER_AVATAR_SOURCE) private readonly avatarSource: UserAvatarSource,
   ) {}
 
   /**

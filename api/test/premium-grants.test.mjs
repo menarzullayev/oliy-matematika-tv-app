@@ -12,7 +12,12 @@ import { prismaOptions } from "../prisma/client-options.cjs";
 import { PaymentAdminService } from "../dist/payment/application/payment-admin.service.js";
 import { PaymentService } from "../dist/payment/application/payment.service.js";
 import { PrismaPaymentRepository } from "../dist/payment/infrastructure/prisma-payment.repository.js";
-import { UserService } from "../dist/user/user.service.js";
+import { UserService } from "../dist/user/application/user.service.js";
+import { PrismaUserRepository } from "../dist/user/infrastructure/prisma-user.repository.js";
+import {
+  RedisAvatarCache,
+  TelegramAvatarSource,
+} from "../dist/user/infrastructure/user-telegram.adapters.js";
 import { SEED_DB, prerequisitesMissing, sleep } from "./_harness.mjs";
 
 const DAY = 86_400_000;
@@ -38,7 +43,11 @@ const review = (client, request, status = "approved") =>
     status,
   });
 const claim = (client, referred, referrer) =>
-  new UserService(client, null).claim(referred.id, `ref_${referrer.id}`);
+  new UserService(
+    new PrismaUserRepository(client),
+    new RedisAvatarCache(null),
+    new TelegramAvatarSource(),
+  ).claim(referred.id, `ref_${referrer.id}`);
 const expiryJob = (client) =>
   new PaymentService(new PrismaPaymentRepository(client), {}, {}, {}).reconcileExpiredPremium();
 
