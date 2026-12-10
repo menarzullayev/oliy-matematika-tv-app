@@ -17,6 +17,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { proPlanWith, type ProStore } from "./application/pro";
+import { PrismaProStore } from "./infrastructure/pro-store";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
 import { PRO_INTENT_LIMITS, PRO_WEEKLY_SOLVE_CAP, TZ_OFFSET_MS, type Plan } from "./domain/quota";
@@ -99,10 +101,7 @@ export const isProStatus = (status: string) => status === "active" || status ===
 
 /** Effective plan of a user: Pro while an active|cancelled subscription has not expired. */
 export async function proPlanOf(db: Db, userId: string, now: Date): Promise<Plan> {
-  const n = await db.aiSubscription.count({
-    where: { userId, status: { in: ["active", "cancelled"] }, expiresAt: { gt: now } },
-  });
-  return n > 0 ? "pro" : "free";
+  return proPlanWith(new PrismaProStore(db), userId, now);
 }
 
 const fmtDate = (d: Date) => {
@@ -186,10 +185,14 @@ const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "P2
 
 export class AiProService {
   private lastExpireAt = 0;
+  private readonly store: ProStore;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly deps: ProDeps,
-  ) {}
+  ) {
+    this.store = new PrismaProStore(prisma);
+  }
 
   private secret(): string {
     return (this.deps.secret ?? defaultSecret)();
@@ -221,10 +224,10 @@ export class AiProService {
   }
 
   private upsertUser(from: StarsFrom) {
-    return this.prisma.user.upsert({
-      where: { telegramId: String(from.id) },
-      create: { telegramId: String(from.id), ...profileFields(from), language: "uz" },
-      update: {},
+    return this.store.userUpsert(String(from.id), {
+      telegramId: String(from.id),
+      ...profileFields(from),
+      language: "uz",
     });
   }
 
@@ -235,10 +238,7 @@ export class AiProService {
     try {
       const user = await this.upsertUser(from);
       if (user.isBlocked) return;
-      const sub = await this.prisma.aiSubscription.findFirst({
-        where: { userId: user.id, status: { in: ["active", "cancelled"] }, expiresAt: { gt: now } },
-        orderBy: { expiresAt: "desc" },
-      });
+      const sub = await this.store.liveSubscription(user.id, now);
       if (sub) {
         await this.say(chatId, PRO_TEXT.active(sub.expiresAt, sub.status === "cancelled"));
         return;
@@ -293,16 +293,14 @@ export class AiProService {
     now = new Date(),
   ): Promise<{ ok: true } | { ok: false; error: string }> {
     try {
-      const user = await this.prisma.user.findUnique({ where: { telegramId: String(q.from.id) } });
+      const user = await this.store.userByTelegram(String(q.from.id));
       if (!user || user.isBlocked) return { ok: false, error: PRO_TEXT.checkoutBad };
       const v = validateStarsPayment(q, user.id, this.secret());
       if (!v.ok) {
         logger.warn("pro_precheckout_rejected", { reason: v.reason });
         return { ok: false, error: PRO_TEXT.checkoutBad };
       }
-      const live = await this.prisma.aiSubscription.count({
-        where: { userId: user.id, status: "active", expiresAt: { gt: now } },
-      });
+      const live = await this.store.activeCount(user.id, now);
       if (live > 0) return { ok: false, error: PRO_TEXT.checkoutActive }; // a second auto-renewing subscription would double-charge
       return { ok: true };
     } catch (e) {
@@ -486,11 +484,9 @@ export class AiProService {
     now = new Date(),
   ): Promise<{ applied: boolean }> {
     try {
-      const user = await this.prisma.user.findUnique({ where: { telegramId: String(u.from.id) } });
+      const user = await this.store.userByTelegram(String(u.from.id));
       if (!user) return { applied: false };
-      const sub = await this.prisma.aiSubscription.findFirst({
-        where: { userId: user.id, invoicePayload: String(u.invoicePayload) },
-      });
+      const sub = await this.store.subscriptionByPayload(user.id, String(u.invoicePayload));
       if (!sub || sub.status === "refunded") return { applied: false }; // somebody else's / unknown payload: ignored
       let status: string | null = null;
       if (u.state === "canceled" || u.state === "failed")
@@ -500,7 +496,7 @@ export class AiProService {
       if (!status) return { applied: false };
       if (u.state === "failed")
         logger.warn("pro_renewal_failed", { subscription: sub.id.slice(0, 8) });
-      await this.prisma.aiSubscription.update({ where: { id: sub.id }, data: { status } });
+      await this.store.setSubscriptionStatus(sub.id, status);
       return { applied: true };
     } catch (e) {
       logger.warn("pro_subscription_update_failed", { message: (e as Error).message });
@@ -512,11 +508,7 @@ export class AiProService {
   async expireDue(now = new Date(), force = false): Promise<number> {
     if (!force && now.getTime() - this.lastExpireAt < 10 * 60_000) return 0;
     this.lastExpireAt = now.getTime();
-    const r = await this.prisma.aiSubscription.updateMany({
-      where: { status: { in: ["active", "cancelled"] }, expiresAt: { lte: now } },
-      data: { status: "expired" },
-    });
-    return r.count;
+    return this.store.expireDue(now);
   }
 
   // ── admin refund (explicit confirm; real money moves only when the owner runs it) ──
@@ -528,15 +520,10 @@ export class AiProService {
   ): Promise<{ ok: boolean; error?: string }> {
     if (o.confirm !== true) return { ok: false, error: "confirm_required" };
     const pay =
-      typeof chargeId === "string" && chargeId
-        ? await this.prisma.aiPayment.findUnique({ where: { chargeId } })
-        : null;
+      typeof chargeId === "string" && chargeId ? await this.store.paymentByCharge(chargeId) : null;
     if (!pay) return { ok: false, error: "payment_not_found" };
     if (pay.status !== "paid") return { ok: false, error: `payment_${pay.status}` };
-    const user = await this.prisma.user.findUnique({
-      where: { id: pay.userId },
-      select: { telegramId: true },
-    });
+    const user = await this.store.userTelegramOf(pay.userId);
     if (!user) return { ok: false, error: "user_not_found" };
     const r = await this.deps.tg("refundStarPayment", {
       user_id: Number(user.telegramId),
@@ -550,9 +537,7 @@ export class AiProService {
       return { ok: false, error: "telegram_refused" };
     }
     await this.revokeByCharge(chargeId, now);
-    const sub = pay.subscriptionId
-      ? await this.prisma.aiSubscription.findUnique({ where: { id: pay.subscriptionId } })
-      : null;
+    const sub = pay.subscriptionId ? await this.store.subscriptionById(pay.subscriptionId) : null;
     if (sub?.isRecurring) {
       // stop future renewals too (best effort: Telegram may refuse when the period already ended)
       await this.deps
