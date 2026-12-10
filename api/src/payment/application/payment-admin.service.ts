@@ -3,6 +3,8 @@ import { computeExpiry } from "../domain/subscription";
 import { extendExpiry } from "../../shared/domain/entitlements";
 import { PRICING_PORT, type PricingPort } from "./pricing.port";
 import { PAYMENT_REPOSITORY, type PaymentRepository } from "./payment.repository";
+import { RECEIPT_STORE, type ReceiptStore } from "./receipt-store.port";
+import { detectImage } from "../../shared/domain/image";
 
 interface ReviewDto {
   status: "approved" | "rejected";
@@ -22,6 +24,7 @@ export class PaymentAdminService {
   constructor(
     @Inject(PAYMENT_REPOSITORY) private readonly repo: PaymentRepository,
     @Inject(PRICING_PORT) private readonly pricing: PricingPort,
+    @Inject(RECEIPT_STORE) private readonly receipts: ReceiptStore,
   ) {}
 
   /** Barcha to'lov so'rovlari (filtr: status). */
@@ -42,6 +45,16 @@ export class PaymentAdminService {
       reviewedAt: r.reviewedAt,
       reviewedBy: r.reviewedBy,
     }));
+  }
+
+  /** Yuklangan chek. Tur faqat baytlardan aniqlanadi; rasm bo'lmasa oddiy ikkilik fayl. */
+  async receipt(id: string): Promise<{ id: string; mime: string; data: Buffer }> {
+    const request = await this.repo.findRequest(id);
+    if (!request) throw new NotFoundException("To'lov so'rovi topilmadi");
+    const key = request.receiptStorageKey;
+    const data = key ? await this.receipts.get(key) : null;
+    if (!data) throw new NotFoundException("Chek yuklanmagan");
+    return { id: request.id, mime: detectImage(data) ?? "application/octet-stream", data };
   }
 
   /**
