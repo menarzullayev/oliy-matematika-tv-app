@@ -48,6 +48,27 @@ export interface QuizStore {
   existingBankKeys(keys: string[]): Promise<Set<string>>;
   /** Stores a practice question; throws when the unique dedupe key is already taken (a lost race). */
   createPracticeQuestion(data: PracticeQuestionCreate): Promise<void>;
+  /** The user's id for a Telegram id, or null. */
+  userIdOf(telegramId: string): Promise<string | null>;
+  /** One of the user's jobs (any status), or null. */
+  ownedJob(
+    jobId: string,
+    userId: string,
+  ): Promise<{ id: string; status: string; meta: string | null; createdAt: Date } | null>;
+  /** The user's practice jobs that are running (meta carries the running state). */
+  runningJobsOf(userId: string): Promise<{ id: string; meta: string | null }[]>;
+  /** How many of the user's practice jobs finished since `since`. */
+  doneSince(userId: string, since: Date): Promise<number>;
+  /** Atomic claim: moves a done practice job to running only while its meta is still `expectedMeta`; returns rows changed. */
+  claimJob(
+    jobId: string,
+    userId: string,
+    expectedMeta: string | null,
+    nextMeta: string,
+  ): Promise<number>;
+  /** The current meta of a job, or null. */
+  jobMeta(jobId: string): Promise<string | null>;
+  setJobMeta(jobId: string, meta: string): Promise<void>;
   /** Verified stored questions for the topic, least served first. */
   storedQuestions(subject: string, stem: string | null, n: number): Promise<PracticeRow[]>;
 }
