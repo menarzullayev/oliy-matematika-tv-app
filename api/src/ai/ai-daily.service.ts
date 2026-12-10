@@ -9,6 +9,8 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DailyPost } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import type { DailyStore } from "./application/daily-store";
+import { PrismaDailyStore } from "./infrastructure/daily-store";
 import { logger } from "../common/logger";
 import { AiQueueService } from "./ai-queue.service";
 import { AiSolveService } from "./ai-solve.service";
@@ -105,11 +107,15 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     channelId: () => parseChannelId(process.env.DAILY_CHANNEL_ID),
   };
 
+  private readonly store: DailyStore;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: AiQueueService,
     private readonly solve: AiSolveService,
-  ) {}
+  ) {
+    this.store = new PrismaDailyStore(prisma);
+  }
 
   get dir(): string {
     return this.solve.dir;
@@ -269,18 +275,13 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     // 1. claim the date (unique): only one generator can ever hold it
     let claimedRowId: string;
     if (retry) {
-      const row = await this.prisma.dailyPost.findUnique({ where: { date } });
-      const r = await this.prisma.dailyPost.updateMany({
-        where: { date, status: "failed" },
-        data: { status: "generating", attempts: { increment: 1 }, error: null },
-      });
-      if (!r.count || !row) return "exists";
+      const row = await this.store.dailyByDate(date);
+      const r = await this.store.claimFailed(date);
+      if (!r || !row) return "exists";
       claimedRowId = row.id;
     } else {
       try {
-        claimedRowId = (
-          await this.prisma.dailyPost.create({ data: { date, status: "generating", attempts: 1 } })
-        ).id;
+        claimedRowId = (await this.store.createClaim(date)).id;
       } catch {
         return "exists"; // unique(date): another pass/instance already owns this date
       }
@@ -288,11 +289,12 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     const release = async (reason: string) => {
       // nothing was spent: put the row back exactly as it was (new row: delete; retry: failed again, allowance not burned)
       if (retry)
-        await this.prisma.dailyPost.update({
-          where: { id: claimedRowId },
-          data: { status: "failed", attempts: { decrement: 1 }, error: reason },
+        await this.store.updateRow(claimedRowId, {
+          status: "failed",
+          attempts: { decrement: 1 },
+          error: reason,
         });
-      else await this.prisma.dailyPost.delete({ where: { id: claimedRowId } });
+      else await this.store.deleteRow(claimedRowId);
     };
     // 2. quota/budget/enabled gate (system job, user quotas bypassed)
     let jobId: string;
