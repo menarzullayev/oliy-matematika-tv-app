@@ -37,7 +37,7 @@ import {
 import { isReplyLang } from "./domain/lang";
 import { langChangedReply } from "./domain/replies";
 import { runPreflight } from "./ai-preflight";
-import type { ClassifyFn } from "./ai-router";
+import type { ClassifyFn } from "./application/router";
 // [/workstream A]
 // [workstream E]
 import {
@@ -50,11 +50,11 @@ import {
   runExplainJob,
   type CreateResult,
   type ExplainResult,
-} from "./ai-intent-run";
+} from "./application/intent-run";
 import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from "./domain/quota";
 // [/workstream E]
 import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
-import { withPracticeButton } from "./ai-quiz"; // [workstream G]
+import { withPracticeButton } from "./application/quiz"; // [workstream G]
 import { AiProService, proPlanOf, type ProTg } from "./ai-pro"; // [workstream P]
 // [workstream F2] feedback + referral + share
 import {

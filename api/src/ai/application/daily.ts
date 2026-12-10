@@ -8,7 +8,7 @@
  * Crash safety: a step is CLAIMED in the database (`posting` / `revealing`) before Telegram is called, so a restart can never send
  * twice. A claim left behind by a crash is `uncertain`: the admins are told to look at the channel, nothing is resent by itself.
  */
-import { TZ_OFFSET_MS } from "./domain/quota";
+import { TZ_OFFSET_MS } from "../domain/quota";
 
 export const DAILY_SYSTEM_TELEGRAM_ID = "system:daily"; // owner of the system jobs (blocked, never contacted)
 export const GENERATE_FROM_MIN = 7 * 60 + 40; // minutes after Tashkent midnight

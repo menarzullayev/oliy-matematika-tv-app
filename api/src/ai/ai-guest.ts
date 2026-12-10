@@ -6,7 +6,7 @@ import type { AiQueueService } from "./ai-queue.service";
 import type { AiGuard } from "./domain/guard";
 import { resolveReplyLang, type ReplyLang } from "./domain/lang";
 import { runPreflight } from "./ai-preflight";
-import type { ClassifyFn } from "./ai-router";
+import type { ClassifyFn } from "./application/router";
 import { BF_TTL_MS, bfKeyboard } from "./domain/batafsil";
 import { withWatermark } from "./infrastructure/share"; // [workstream F2]
 
