@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { REENGAGE_TEXTS, type ReengageReason } from "../domain/reengage-texts";
 import {
   REENGAGE_SENDER,
@@ -30,6 +30,8 @@ interface Candidate {
 
 @Injectable()
 export class ReengageService {
+  private readonly logger = new Logger(ReengageService.name);
+
   constructor(
     @Inject(USER_REPOSITORY) private readonly repo: UserRepository,
     @Inject(REENGAGE_SENDER) private readonly sender: ReengageSender,
@@ -130,7 +132,13 @@ export class ReengageService {
     const res = await this.sender.send({ telegramId: c.telegramId, reason: c.reason, text });
     // Bloklangan/o'chirilgan chat — boshqa bezovta qilmaymiz
     if (!res.ok && (res.errorCode === 403 || res.errorCode === 400)) {
-      await this.repo.setUserOptOut(c.userId);
+      // A database error here must not stop the loop: the next candidates still get their message.
+      try {
+        await this.repo.setUserOptOut(c.userId);
+      } catch (e) {
+        this.logger.warn(`reengage yuborilmadi: ${(e as Error).message}`);
+        return false;
+      }
     }
     return res.ok;
   }
