@@ -17,6 +17,9 @@ interface MinimalResponse {
  * - 500 (server) xatolarda admin(lar)ga Telegram alert yuboradi (best-effort, bloklamaydi).
  * - Javob konverti ResponseInterceptor bilan bir xil: { status_code, data, message }.
  */
+/** The answer text for an internal error: nothing about what failed. */
+export const INTERNAL_MESSAGE = "Internal server error";
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -46,7 +49,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
           ? parserStatus
           : HttpStatus.INTERNAL_SERVER_ERROR;
 
+    // The real text goes to the log and to the admin alert. The client gets it only when we wrote it:
+    // an HttpException (or a 4xx from body-parser that is safe to show). Any other error is internal, and its
+    // text (a Prisma call with its arguments, an SQL error) never leaves the server.
     const message = this.extractMessage(exception);
+    const clientMessage =
+      exception instanceof HttpException || status < 500 ? message : INTERNAL_MESSAGE;
     const path = req?.originalUrl ?? req?.url ?? "";
     const method = req?.method ?? "";
 
@@ -66,7 +74,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       logger.warn("http_exception", { status, method, path, message });
     }
 
-    res.status(status).json({ status_code: status, data: null, message });
+    res.status(status).json({ status_code: status, data: null, message: clientMessage });
   }
 
   private extractMessage(exception: unknown): string {
@@ -80,7 +88,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return exception.message;
     }
     if (exception instanceof Error) return exception.message;
-    return "Internal server error";
+    return INTERNAL_MESSAGE;
   }
 }
 

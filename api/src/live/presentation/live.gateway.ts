@@ -1,4 +1,5 @@
-import { Inject, Logger } from "@nestjs/common";
+import { HttpException, Inject, Logger } from "@nestjs/common";
+import { INTERNAL_MESSAGE } from "../../common/exception.filter";
 import {
   ConnectedSocket,
   MessageBody,
@@ -37,6 +38,11 @@ interface AuthedSocket extends Socket {
  * Adapter: standart in-memory (bitta instans uchun yetarli). Redis adapter
  * ko'p-instans deploy'da qo'shiladi (MP-012).
  */
+/** Text for the client: a message we wrote (an HttpException); any other error is internal, nothing more. */
+function clientText(e: unknown): string {
+  return e instanceof HttpException ? e.message : INTERNAL_MESSAGE;
+}
+
 @WebSocketGateway({
   cors: { origin: true, credentials: true },
 })
@@ -101,7 +107,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(res.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: (e as Error).message });
+      client.emit("live_error", { message: clientText(e) });
     }
   }
 
@@ -150,7 +156,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(body.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: (e as Error).message });
+      client.emit("live_error", { message: clientText(e) });
     }
   }
 
@@ -166,7 +172,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(body.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: (e as Error).message });
+      client.emit("live_error", { message: clientText(e) });
     }
   }
 
@@ -182,7 +188,7 @@ export class LiveGateway implements OnGatewayConnection {
       this.server.to(this.room(body.sessionId)).emit("session_ended", res);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: (e as Error).message });
+      client.emit("live_error", { message: clientText(e) });
     }
   }
 
@@ -229,7 +235,7 @@ export class LiveGateway implements OnGatewayConnection {
       }
       return res;
     } catch (e) {
-      client.emit("duel_error", { message: (e as Error).message });
+      client.emit("duel_error", { message: clientText(e) });
     }
   }
   // [P13] "duel_result" socket handleri OLIB TASHLANDI — client duelni REST
