@@ -39,14 +39,36 @@ export function craftInitData(user) {
   return p.toString();
 }
 
-/** Serverni kutish — /health 200 qaytargunicha. */
-async function waitReady(port, timeoutMs = 60000) {
+/**
+ * fetch with a per-request deadline. A stuck request fails with a named error (label, method, path) instead of
+ * hanging until the test timeout. Used by login and the readiness probe; tests call it through `apiFetch`.
+ */
+export async function apiFetch(label, url, init = {}, ms = 15_000) {
+  const method = init.method ?? "GET";
+  const path = new URL(url).pathname;
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
+  } catch (e) {
+    const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
+    throw new Error(
+      `${label} ${method} ${path}: ${timedOut ? `no response in ${ms} ms` : (e?.message ?? e)}`,
+      { cause: e },
+    );
+  }
+}
+
+/** Serverni kutish — /health 200 qaytargunicha. Returns false early when the child has already exited. */
+async function waitReady(port, child, timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) return false;
     try {
-      if ((await fetch(`http://127.0.0.1:${port}/health`)).ok) return true;
+      const r = await fetch(`http://127.0.0.1:${port}/health`, {
+        signal: AbortSignal.timeout(3_000),
+      });
+      if (r.ok) return true;
     } catch {
-      /* hali ko'tarilmadi */
+      /* hali ko'tarilmadi (yoki javob bermadi) */
     }
     await sleep(300);
   }
@@ -115,8 +137,12 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
   proc.stderr.on("data", (d) => (serverLog += d));
 
   const stop = async () => {
-    proc.kill("SIGKILL");
-    await sleep(200);
+    // (3) the child is killed AND awaited (up to 5 s) before the next file may reuse its port or DB
+    if (proc.exitCode === null && proc.signalCode === null) {
+      const exited = new Promise((r) => proc.once("exit", r));
+      proc.kill("SIGKILL");
+      await Promise.race([exited, sleep(5_000)]);
+    }
     for (const f of [tmpDb, `${tmpDb}-journal`, `${tmpDb}-wal`, `${tmpDb}-shm`]) {
       try {
         if (existsSync(f)) rmSync(f);
@@ -126,10 +152,14 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
     }
   };
 
-  const ready = await waitReady(port);
+  const ready = await waitReady(port, proc);
   if (!ready) {
+    const code = proc.exitCode ?? `signal ${proc.signalCode}`;
+    const tail = serverLog.trimEnd().split("\n").slice(-20).join("\n");
     await stop();
-    throw new Error(`server ${port} portda ko'tarilmadi:\n${serverLog}`);
+    throw new Error(
+      `server ${port} not ready within 20 s (child exit: ${code}); last output:\n${tail}`,
+    );
   }
 
   const { PrismaClient } = require("@prisma/client");
@@ -150,7 +180,7 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
 /** Login → { access, refresh, H } (Authorization header tayyor). */
 export async function login(BASE, user) {
   const res = await jget(
-    await fetch(`${BASE}/auth/login`, {
+    await apiFetch("login", `${BASE}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initData: craftInitData(user) }),

@@ -7,7 +7,7 @@
  */
 import { test } from "vitest";
 import assert from "node:assert";
-import { startApi, login, prerequisitesMissing } from "./_harness.mjs";
+import { apiFetch, startApi, login, prerequisitesMissing } from "./_harness.mjs";
 
 const STEPS = JSON.stringify([
   { kind: "choice", question: "2+2?", options: ["3", "4"], answer: 1 },
@@ -18,7 +18,7 @@ test("admin lesson steps: stored on create, kept on a title-less edit, cleared b
   const api = await startApi({ portBase: 9970, tag: "lesson-steps" });
   const { BASE, prisma } = api;
   const call = async (method, path, H, body) => {
-    const res = await fetch(`${BASE}${path}`, {
+    const res = await apiFetch("call", `${BASE}${path}`, {
       method,
       headers: { ...H, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
