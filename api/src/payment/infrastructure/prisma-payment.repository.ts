@@ -1,16 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
+import {
+  expirePremium,
+  grantPremium,
+  type PremiumGrant,
+} from "../../shared/infrastructure/premium-access";
 import type {
   PaymentRepository,
   RequestCreate,
   RequestRow,
   RequestWithUser,
+  ReviewWrite,
   SettingsInput,
   SettingsRow,
   SubRow,
 } from "../application/payment.repository";
 
-/** Prisma adapter of the payment port. Same queries as the service issued before the split. */
+/** Prisma adapter of the payment port. */
 @Injectable()
 export class PrismaPaymentRepository implements PaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -63,30 +69,29 @@ export class PrismaPaymentRepository implements PaymentRepository {
     });
   }
 
-  flipPending(
-    id: string,
-    data: { status: string; note: string | null; reviewedBy: string; reviewedAt: Date },
-  ): Promise<{ count: number }> {
+  flipPending(id: string, data: ReviewWrite): Promise<{ count: number }> {
     return this.prisma.paymentRequest.updateMany({
       where: { id, status: "pending" },
       data,
     });
   }
 
+  approvePending(
+    id: string,
+    data: ReviewWrite,
+    { userId, ...grant }: PremiumGrant & { userId: string },
+  ): Promise<{ id: string; expiresAt: Date } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const flipped = await tx.paymentRequest.updateMany({
+        where: { id, status: "pending" },
+        data,
+      });
+      return flipped.count === 1 ? grantPremium(tx, userId, grant) : null;
+    });
+  }
+
   findUser(id: string): Promise<{ id: string; isPremium: boolean } | null> {
     return this.prisma.user.findUnique({ where: { id } });
-  }
-
-  async markPremium(userId: string): Promise<void> {
-    await this.prisma.user.update({ where: { id: userId }, data: { isPremium: true } });
-  }
-
-  async clearPremium(userId: string): Promise<number> {
-    const res = await this.prisma.user.updateMany({
-      where: { id: userId, isPremium: true },
-      data: { isPremium: false },
-    });
-    return res.count;
   }
 
   findActiveSub(userId: string, now: Date): Promise<SubRow | null> {
@@ -96,40 +101,16 @@ export class PrismaPaymentRepository implements PaymentRepository {
     });
   }
 
-  createSub(data: {
-    userId: string;
-    tier: string;
-    startedAt: Date;
-    expiresAt: Date | null;
-    status: string;
-  }): Promise<SubRow> {
-    return this.prisma.subscription.create({ data });
-  }
-
-  updateSub(
-    id: string,
-    data: { tier?: string; expiresAt?: Date | null; status?: string },
-  ): Promise<SubRow> {
-    return this.prisma.subscription.update({ where: { id }, data });
-  }
-
-  expiringSubs(now: Date): Promise<{ id: string; userId: string }[]> {
-    return this.prisma.subscription.findMany({
+  async usersToExpire(now: Date): Promise<string[]> {
+    const rows = await this.prisma.subscription.findMany({
       where: { status: "active", expiresAt: { not: null, lt: now } },
-      select: { id: true, userId: true },
+      select: { userId: true },
+      distinct: ["userId"],
     });
+    return rows.map((r) => r.userId);
   }
 
-  async expireSubs(ids: string[]): Promise<void> {
-    await this.prisma.subscription.updateMany({
-      where: { id: { in: ids } },
-      data: { status: "expired" },
-    });
-  }
-
-  countStillActive(userId: string, now: Date): Promise<number> {
-    return this.prisma.subscription.count({
-      where: { userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-    });
+  expireUser(userId: string, now: Date): Promise<{ expired: number; cleared: number }> {
+    return this.prisma.$transaction((tx) => expirePremium(tx, userId, now));
   }
 }

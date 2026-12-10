@@ -64,6 +64,13 @@ export interface SubRow {
   status: string;
 }
 
+export interface ReviewWrite {
+  status: string;
+  note: string | null;
+  reviewedBy: string;
+  reviewedAt: Date;
+}
+
 export interface PaymentRepository {
   // settings (single row)
   getSettings(): Promise<SettingsRow>;
@@ -78,27 +85,22 @@ export interface PaymentRepository {
   setReceiptKey(id: string, key: string): Promise<void>;
   recentRequests(userId: string): Promise<RequestRow[]>;
   /** Atomic status flip: changes only a pending request; count is 1 when it did. */
-  flipPending(
+  flipPending(id: string, data: ReviewWrite): Promise<{ count: number }>;
+  /** One transaction: the flip, the subscription and the flag. Null (and no change) when the request is not pending. */
+  approvePending(
     id: string,
-    data: { status: string; note: string | null; reviewedBy: string; reviewedAt: Date },
-  ): Promise<{ count: number }>;
+    data: ReviewWrite,
+    grant: {
+      userId: string;
+      tier: string;
+      expiry: (current: Date | null, now: Date) => Date;
+    },
+  ): Promise<{ id: string; expiresAt: Date } | null>;
   // users and subscriptions
   findUser(id: string): Promise<{ id: string; isPremium: boolean } | null>;
-  markPremium(userId: string): Promise<void>;
-  clearPremium(userId: string): Promise<number>;
   findActiveSub(userId: string, now: Date): Promise<SubRow | null>;
-  createSub(data: {
-    userId: string;
-    tier: string;
-    startedAt: Date;
-    expiresAt: Date | null;
-    status: string;
-  }): Promise<SubRow>;
-  updateSub(
-    id: string,
-    data: { tier?: string; expiresAt?: Date | null; status?: string },
-  ): Promise<SubRow>;
-  expiringSubs(now: Date): Promise<{ id: string; userId: string }[]>;
-  expireSubs(ids: string[]): Promise<void>;
-  countStillActive(userId: string, now: Date): Promise<number>;
+  /** Users with an active subscription that is over at `now`. */
+  usersToExpire(now: Date): Promise<string[]>;
+  /** One transaction: ends the user's subscriptions that are over, and clears the flag when no live one is left. */
+  expireUser(userId: string, now: Date): Promise<{ expired: number; cleared: number }>;
 }
