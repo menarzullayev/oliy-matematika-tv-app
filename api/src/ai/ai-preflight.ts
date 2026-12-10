@@ -1,4 +1,5 @@
 import type { PrismaService } from "../prisma/prisma.service";
+import { PrismaSetupStore } from "./infrastructure/setup-store";
 import { logger } from "../common/logger";
 import { AiGuard } from "./domain/guard";
 import { detectReplyLang, resolveReplyLang, type ReplyLang } from "./domain/lang";
@@ -51,16 +52,12 @@ export async function runPreflight(
     const detected = detectReplyLang(req.caption);
     if (detected) {
       lang = detected;
-      await prisma.user
-        .update({ where: { id: user.id }, data: { replyLang: detected } })
-        .catch(() => {});
+      await new PrismaSetupStore(prisma).setReplyLang(user.id, detected).catch(() => {});
     }
   }
 
   // 2) abuse guard: no model call, no quota, no job when blocked
-  const activeJobs = await prisma.aiJob.count({
-    where: { userId: user.id, status: { in: ["queued", "running"] } },
-  });
+  const activeJobs = await new PrismaSetupStore(prisma).activeJobCount(user.id);
   const verdict = deps.guard.check(user.id, {
     now,
     activeJobs,
