@@ -432,11 +432,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Eng eski navbatdagi ishni egallaydi (queued -> running, poyga-xavfsiz). */
   async claim(): Promise<{ id: string; userId: string; meta: Record<string, any> } | null> {
-    const candidates = await this.prisma.aiJob.findMany({
-      where: { status: "queued" },
-      orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
-      take: 20,
-    }); // [workstream P] Pro first, then oldest
+    const candidates = await this.userStore.queuedCandidates(20); // [workstream P] Pro first, then oldest
     for (const next of candidates) {
       let meta: Record<string, any> = {};
       try {
@@ -450,11 +446,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         Date.now() - next.createdAt.getTime() < IMAGE_WAIT_MS
       )
         continue;
-      const r = await this.prisma.aiJob.updateMany({
-        where: { id: next.id, status: "queued" },
-        data: { status: "running" },
-      });
-      if (r.count === 1) return { id: next.id, userId: next.userId, meta };
+      const r = await this.userStore.claimQueued(next.id);
+      if (r === 1) return { id: next.id, userId: next.userId, meta };
     }
     return null;
   }

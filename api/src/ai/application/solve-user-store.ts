@@ -28,4 +28,10 @@ export interface SolveUserStore {
   setReplyLang(telegramId: string, code: string): Promise<number>;
   /** Queued and running jobs, excluding one (the job just accepted). */
   activeAheadCount(excludeJobId: string): Promise<number>;
+  /** The oldest queued jobs first, Pro first (the worker's claim candidates). */
+  queuedCandidates(
+    take: number,
+  ): Promise<{ id: string; userId: string; meta: string | null; createdAt: Date }[]>;
+  /** Moves one queued job to running; returns how many rows changed (1 = this caller won). */
+  claimQueued(jobId: string): Promise<number>;
 }
