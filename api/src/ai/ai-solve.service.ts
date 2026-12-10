@@ -116,6 +116,8 @@ import {
 import { TopicService } from "./application/topics";
 import { callWithStyleFallback, quotaDeniedKeyboard } from "./infrastructure/ui";
 import { PrismaSetupStore } from "./infrastructure/setup-store";
+import type { BatafsilStore } from "./application/batafsil-store";
+import { PrismaBatafsilStore } from "./infrastructure/batafsil-store";
 // [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
@@ -284,11 +286,14 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   private readonly choices: SolveChoiceStore;
 
+  private readonly bf: BatafsilStore;
+
   constructor(
     private readonly prisma: PrismaService,
     readonly queue: AiQueueService, // [workstream E] public: the intent runners use it
   ) {
     this.choices = new PrismaSolveChoiceStore(prisma);
+    this.bf = new PrismaBatafsilStore(prisma);
     // [merge] referral bonus attempts feed the quota (free plan, after the daily limit is used up)
     this.queue.bonus = {
       available: (tx, u, n) => bonusAvailable(tx as never, u, n),
@@ -1255,20 +1260,16 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }): Promise<{ toast?: string }> {
     const jobId = parseBfData(cb.data);
     if (!jobId) return { toast: "Noma'lum tugma" };
-    const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
-    const job = user
-      ? await this.prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } })
-      : null;
+    const userId = await this.bf.userIdOf(String(cb.from.id));
+    const user = userId ? { id: userId } : null;
+    const job = user ? await this.bf.ownedJob(jobId, user.id) : null;
     if (!user || !job) return { toast: BF_TEXT.gone };
     let meta: BfMeta = {};
     try {
       meta = job.meta ? JSON.parse(job.meta) : {};
     } catch {}
     const now = Date.now();
-    const mine = await this.prisma.aiJob.findMany({
-      where: { userId: user.id, meta: { contains: '"bfState":"running"' } },
-      select: { id: true, meta: true },
-    });
+    const mine = await this.bf.runningBfOf(user.id);
     const userRunning = mine.filter((j) => {
       if (j.id === job.id) return false;
       try {
@@ -1277,13 +1278,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         return false;
       }
     }).length;
-    const userDayCount = await this.prisma.aiJob.count({
-      where: {
-        userId: user.id,
-        createdAt: { gte: new Date(now - BF_TTL_MS) },
-        meta: { contains: '"bfState":"done"' },
-      },
-    });
+    const userDayCount = await this.bf.doneBfSince(user.id, new Date(now - BF_TTL_MS));
     const isPro = (await proPlanOf(this.prisma, user.id, new Date(now))) === "pro"; // [workstream P] Batafsil daily cap does not apply to Pro
     const d = decideBatafsil({
       status: job.status,
@@ -1303,11 +1298,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       bfAt: now,
       bfTries: Number(meta.bfTries ?? 0) + 1,
     };
-    const claimed = await this.prisma.aiJob.updateMany({
-      where: { id: job.id, userId: user.id, status: "done", meta: job.meta },
-      data: { meta: JSON.stringify(next) },
-    });
-    if (claimed.count !== 1) return { toast: BF_TEXT.running };
+    const claimed = await this.bf.claimBf(job.id, user.id, job.meta, JSON.stringify(next));
+    if (claimed !== 1) return { toast: BF_TEXT.running };
     this.bfRunning += 1;
     void this.runBatafsil(
       job.id,
@@ -1347,13 +1339,10 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     }
     const cost = Math.max(0, Number(res.cost_usd ?? 0));
     const ok = res.status === "ok" && !!res.message;
-    const cur = await this.prisma.aiJob.findUnique({
-      where: { id: jobId },
-      select: { meta: true },
-    });
+    const curMeta = await this.bf.bfMeta(jobId);
     let meta: Record<string, unknown> = {};
     try {
-      meta = cur?.meta ? JSON.parse(cur.meta) : {};
+      meta = curMeta ? JSON.parse(curMeta) : {};
     } catch {}
     meta = {
       ...meta,
@@ -1362,10 +1351,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
       bfCost: Number(meta.bfCost ?? 0) + cost,
       bfPath: res.path,
     };
-    await this.prisma.aiJob.update({
-      where: { id: jobId },
-      data: { costUsd: { increment: cost }, meta: JSON.stringify(meta) },
-    });
+    await this.bf.recordBfCost(jobId, cost, JSON.stringify(meta));
     logger.info("ai_batafsil_cost", {
       jobId,
       provider: res.provider,
