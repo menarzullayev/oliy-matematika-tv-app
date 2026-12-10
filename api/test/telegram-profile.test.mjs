@@ -34,12 +34,11 @@ test("profileFields: last_name alohida, faqat berilgan boolean/URL maydonlar", (
     lastName: "B",
     username: "u",
     tgLanguage: "ru",
-    isPremium: true,
     allowsWritePm: false,
     photoUrl: "https://t.me/i/u.jpg",
   });
   const g = profileFields({ id: 2, first_name: "X" });
-  assert.equal("isPremium" in g, false, "kelmagan is_premium mavjud qiymatni false bilan BOSMASIN");
+  assert.equal("isPremium" in f, false, "Telegram Premium pullik kirish emas");
   assert.equal("allowsWritePm" in g, false);
   assert.equal("photoUrl" in g, false);
   assert.equal(g.lastName, null);

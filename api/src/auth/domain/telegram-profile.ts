@@ -5,7 +5,6 @@ export interface TgUserLike {
   last_name?: string;
   username?: string;
   language_code?: string;
-  is_premium?: boolean;
   allows_write_to_pm?: boolean;
   photo_url?: string;
 }
@@ -28,14 +27,16 @@ export function fullNameOf(u: TgUserLike): string {
   return [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || "User";
 }
 
-/** Har ikkala kirish yo'lida (bot /start va Mini App login) yangilanadigan umumiy maydonlar. */
+/**
+ * Har ikkala kirish yo'lida (bot /start va Mini App login) yangilanadigan umumiy maydonlar.
+ * Telegram `is_premium` ataylab olinmaydi: bizda `isPremium` pullik kirish belgisi.
+ */
 export function profileFields(u: TgUserLike) {
   return {
     fullName: fullNameOf(u),
     lastName: clip(u.last_name, 128),
     username: clip(u.username, 64),
     tgLanguage: clip(u.language_code, 16),
-    ...(typeof u.is_premium === "boolean" ? { isPremium: u.is_premium } : {}),
     ...(typeof u.allows_write_to_pm === "boolean" ? { allowsWritePm: u.allows_write_to_pm } : {}),
     ...(clip(u.photo_url, 512) ? { photoUrl: clip(u.photo_url, 512) } : {}),
   };
