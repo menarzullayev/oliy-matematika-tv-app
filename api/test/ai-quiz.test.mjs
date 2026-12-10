@@ -25,7 +25,7 @@ import {
   toPollParams,
   validatePollItem,
   withPracticeButton,
-} from "../dist/ai/ai-quiz.js";
+} from "../dist/ai/application/quiz.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
 

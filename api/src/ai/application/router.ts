@@ -1,4 +1,4 @@
-import type { ChatKind } from "./domain/replies";
+import type { ChatKind } from "../domain/replies";
 
 /**
  * Intent router (stage 2). Six intents; the model-based classifier (Haiku, python entry owned by

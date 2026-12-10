@@ -23,7 +23,7 @@ import {
   validatePollItem,
   type PollItem,
   type QzMeta,
-} from "./ai-quiz";
+} from "./application/quiz";
 
 export interface QuizGenResult {
   status: "ok" | "empty" | "error";

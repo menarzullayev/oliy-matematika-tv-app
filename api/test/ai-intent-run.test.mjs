@@ -20,7 +20,7 @@ import { PrismaClient } from "@prisma/client";
 import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
-import { routeMessage } from "../dist/ai/ai-router.js";
+import { routeMessage } from "../dist/ai/application/router.js";
 import {
   checkCreateResult,
   cleanOldDocs,
@@ -30,7 +30,7 @@ import {
   makePythonClassifier,
   parsePages,
   trimQuotes,
-} from "../dist/ai/ai-intent-run.js";
+} from "../dist/ai/application/intent-run.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
 
