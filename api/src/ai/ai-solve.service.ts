@@ -94,10 +94,10 @@ import {
   normalizeSubject,
   pickSubject,
   THREAD_METHODS,
-  TopicService,
   withThread,
   type TgResult,
-} from "./ai-topics";
+} from "./domain/topics";
+import { TopicService } from "./application/topics";
 import { callWithStyleFallback, quotaDeniedKeyboard } from "./infrastructure/ui";
 // [/workstream U]
 
