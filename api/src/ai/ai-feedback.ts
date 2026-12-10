@@ -12,11 +12,31 @@
  */
 import type { PrismaService } from "../prisma/prisma.service";
 import { shareButton } from "./infrastructure/share";
-import { setRatingWith, setReasonWith, type FbRating, type FbReason } from "./application/feedback";
+import {
+  applyReactionWith,
+  qualityMetricsWith,
+  reactionEmojis,
+  reactionSentiment,
+  setRatingWith,
+  setReasonWith,
+  summarizeFeedback,
+  type FbRating,
+  type FbReason,
+  type FeedbackRow,
+  type QualitySummary,
+  type ReactionInput,
+} from "./application/feedback";
 import { PrismaFeedbackStore } from "./infrastructure/feedback-store";
 
 export const FB_PREFIX = "fb:";
-export type { FbRating, FbReason } from "./application/feedback";
+export type {
+  FbRating,
+  FbReason,
+  FeedbackRow,
+  QualitySummary,
+  ReactionInput,
+} from "./application/feedback";
+export { reactionEmojis, reactionSentiment, summarizeFeedback } from "./application/feedback";
 
 const CODE_RATING: Record<string, FbRating> = { u: "up", d: "down" };
 const CODE_REASON: Record<string, FbReason> = {
@@ -122,41 +142,13 @@ export function replaceFeedbackRows(markup: Markup | undefined, rows: Button[][]
 
 // ───────────── reactions ─────────────
 
-const POSITIVE = new Set(["❤", "👍", "🔥"]);
-const NEGATIVE = new Set(["👎", "💩"]);
-const normEmoji = (e: unknown): string => String(e ?? "").replace(/️/g, "");
-
 /** Emojis of a ReactionType[] (custom/paid reactions are ignored). */
-export function reactionEmojis(list: unknown): string[] {
-  return (Array.isArray(list) ? list : [])
-    .filter((r) => r && r.type === "emoji")
-    .map((r) => normEmoji(r.emoji));
-}
-
-/**
- * Sentiment of a reaction change: looks only at emojis ADDED by this update (old -> new). Mixed or unmapped => null
- * (ignored); removing a reaction never deletes feedback.
- */
-export function reactionSentiment(newReaction: unknown, oldReaction: unknown): FbRating | null {
-  const old = new Set(reactionEmojis(oldReaction));
-  const added = reactionEmojis(newReaction).filter((e) => !old.has(e));
-  const pos = added.some((e) => POSITIVE.has(e));
-  const neg = added.some((e) => NEGATIVE.has(e));
-  if (pos === neg) return null;
-  return pos ? "up" : "down";
-}
 
 // ───────────── store ─────────────
 
-const FEEDBACK_KIND = "image_solve";
-
 async function ownedJob(prisma: PrismaService, telegramId: string, jobId: string) {
-  const user = await prisma.user.findUnique({ where: { telegramId } });
-  if (!user) return null;
-  const job = await prisma.aiJob.findFirst({
-    where: { id: jobId, userId: user.id, kind: FEEDBACK_KIND, status: "done" },
-  });
-  return job ? { user, job } : null;
+  const userId = await new PrismaFeedbackStore(prisma).doneJobOwnedBy(telegramId, jobId);
+  return userId ? { id: userId } : null;
 }
 
 export interface FeedbackOutcome {
@@ -198,7 +190,7 @@ export async function handleFeedbackCallback(
   if (!p) return { toast: FB_TEXT.unknown, changed: false };
   const owned = await ownedJob(prisma, String(from.id), p.jobId);
   if (!owned) return { toast: FB_TEXT.gone, changed: false };
-  const { user } = owned;
+  const user = owned;
   const share: Button[][] = [[shareButton(user.id, handle)]];
   const ctx = { jobId: p.jobId, userId: user.id };
   if (p.action === "up") {
@@ -207,9 +199,7 @@ export async function handleFeedbackCallback(
   }
   if (p.action === "down") {
     const changed = await setRating(prisma, user.id, p.jobId, "down", "button");
-    const cur = await prisma.aiFeedback.findUnique({
-      where: { jobId_userId: { jobId: p.jobId, userId: user.id } },
-    });
+    const cur = await new PrismaFeedbackStore(prisma).find(p.jobId, user.id);
     // a repeated 👎 that already has a reason closes the keyboard; otherwise the reasons are (still) offered
     if (!changed && cur?.reason) return { ...ctx, toast: FB_TEXT.dup, rows: share, changed };
     return { ...ctx, toast: FB_TEXT.askReason, rows: reasonRows(p.jobId), changed };
@@ -225,116 +215,20 @@ export async function handleFeedbackCallback(
   };
 }
 
-export interface ReactionInput {
-  telegramId: string;
-  chatId?: number;
-  messageId: number;
-  newReaction: unknown;
-  oldReaction: unknown;
-}
-
 /** Message reaction -> feedback of the job whose result message it is. Unknown message / mixed sentiment => ignored. */
 export async function applyReaction(
   prisma: PrismaService,
   r: ReactionInput,
 ): Promise<"ignored" | "recorded" | "duplicate"> {
-  const rating = reactionSentiment(r.newReaction, r.oldReaction);
-  if (!rating || !Number.isInteger(r.messageId)) return "ignored";
-  const user = await prisma.user.findUnique({ where: { telegramId: r.telegramId } });
-  if (!user) return "ignored";
-  const jobs = await prisma.aiJob.findMany({
-    where: {
-      userId: user.id,
-      kind: FEEDBACK_KIND,
-      status: "done",
-      meta: { contains: '"resultMsgId":' },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-    select: { id: true, meta: true },
-  });
-  const hit = jobs.find((j) => {
-    try {
-      const m = JSON.parse(j.meta ?? "{}");
-      return (
-        Number(m.resultMsgId) === r.messageId &&
-        (r.chatId === undefined || m.chatId === undefined || Number(m.chatId) === r.chatId)
-      );
-    } catch {
-      return false;
-    }
-  });
-  if (!hit) return "ignored";
-  return (await setRating(prisma, user.id, hit.id, rating, "reaction")) ? "recorded" : "duplicate";
+  return applyReactionWith(new PrismaFeedbackStore(prisma), r);
 }
 
 // ───────────── admin quality metric ─────────────
-
-export interface FeedbackRow {
-  rating: string;
-  reason: string | null;
-  createdAt: Date | number;
-}
-
-export interface QualitySummary {
-  days: number;
-  total: number;
-  up: number;
-  down: number;
-  /** up / (up + down); null when there is no feedback. */
-  upShare: number | null;
-  topReasons: { reason: string; count: number }[];
-}
-
-/** Pure aggregation (shared by the service and scripts/ai-recheck.mjs). */
-export function summarizeFeedback(
-  rows: FeedbackRow[],
-  now: Date | number = Date.now(),
-  days = 7,
-): QualitySummary {
-  const to = typeof now === "number" ? now : now.getTime();
-  const from = to - days * 86_400_000;
-  let up = 0;
-  let down = 0;
-  const reasons = new Map<string, number>();
-  for (const r of rows) {
-    const t = typeof r.createdAt === "number" ? r.createdAt : r.createdAt.getTime();
-    if (t < from || t > to) continue;
-    if (r.rating === "up") up++;
-    else if (r.rating === "down") {
-      down++;
-      if (r.reason) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + 1);
-    }
-  }
-  const topReasons = [...reasons.entries()]
-    .map(([reason, count]) => ({ reason, count }))
-    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
-  return {
-    days,
-    total: up + down,
-    up,
-    down,
-    upShare: up + down ? up / (up + down) : null,
-    topReasons,
-  };
-}
 
 export async function qualityMetrics(
   prisma: PrismaService,
   now = new Date(),
   days = 7,
 ): Promise<QualitySummary & { recheck: Record<string, number> }> {
-  const from = new Date(now.getTime() - days * 86_400_000);
-  const rows = await prisma.aiFeedback.findMany({
-    where: { createdAt: { gte: from } },
-    select: { rating: true, reason: true, createdAt: true },
-  });
-  const rc = await prisma.aiFeedback.groupBy({
-    by: ["recheckStatus"],
-    where: { recheckStatus: { not: null } },
-    _count: { _all: true },
-  });
-  const recheck: Record<string, number> = {};
-  for (const g of rc) recheck[String(g.recheckStatus)] = g._count._all;
-  return { ...summarizeFeedback(rows, now, days), recheck };
+  return qualityMetricsWith(new PrismaFeedbackStore(prisma), now, days);
 }
