@@ -169,10 +169,9 @@ export class AiQuizService {
   async handleCallback(cb: Cb): Promise<{ toast?: string }> {
     const jobId = parseQzData(cb.data);
     if (!jobId) return { toast: "Noma'lum tugma" };
-    const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
-    const job = user
-      ? await this.prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } })
-      : null;
+    const userId = await this.store.userIdOf(String(cb.from.id));
+    const user = userId ? { id: userId } : null;
+    const job = user ? await this.store.ownedJob(jobId, user.id) : null;
     if (!user || !job) return { toast: QZ_TEXT.gone };
     let meta: QzMeta = {};
     try {
@@ -184,10 +183,7 @@ export class AiQuizService {
       logger.warn("practice_sync_failed", { message: String(e?.message ?? e).slice(0, 120) }),
     );
     const stored = await this.findStored(guess.subject, guess.stem, QZ_COUNT);
-    const mine = await this.prisma.aiJob.findMany({
-      where: { userId: user.id, meta: { contains: '"qzState":"running"' } },
-      select: { id: true, meta: true },
-    });
+    const mine = await this.store.runningJobsOf(user.id);
     const userRunning = mine.filter((j) => {
       if (j.id === job.id) return false;
       try {
@@ -196,13 +192,7 @@ export class AiQuizService {
         return false;
       }
     }).length;
-    const userDayCount = await this.prisma.aiJob.count({
-      where: {
-        userId: user.id,
-        createdAt: { gte: new Date(now - QZ_TTL_MS) },
-        meta: { contains: '"qzState":"done"' },
-      },
-    });
+    const userDayCount = await this.store.doneSince(user.id, new Date(now - QZ_TTL_MS));
     const d = decidePractice({
       status: job.status,
       createdAt: job.createdAt.getTime(),
@@ -216,11 +206,13 @@ export class AiQuizService {
     if (d.act === "deny") return { toast: d.toast };
     // atomic claim: only the press that still sees the exact meta it read wins
     const claimedMeta: QzMeta = { ...meta, qzState: "running", qzAt: now };
-    const claimed = await this.prisma.aiJob.updateMany({
-      where: { id: job.id, userId: user.id, status: "done", meta: job.meta },
-      data: { meta: JSON.stringify(claimedMeta) },
-    });
-    if (claimed.count !== 1) return { toast: QZ_TEXT.running };
+    const claimed = await this.store.claimJob(
+      job.id,
+      user.id,
+      job.meta,
+      JSON.stringify(claimedMeta),
+    );
+    if (claimed !== 1) return { toast: QZ_TEXT.running };
     const fromBank = stored.slice(0, d.fromBank);
     let generate = d.generate;
     let quotaJobId: string | null = null;
@@ -258,18 +250,15 @@ export class AiQuizService {
     extra: Record<string, unknown> = {},
   ) {
     // merge into the CURRENT meta: the Batafsil button may have written its own keys meanwhile
-    const cur = await this.prisma.aiJob.findUnique({
-      where: { id: jobId },
-      select: { meta: true },
-    });
+    const cur = await this.store.jobMeta(jobId);
     let base: QzMeta = meta;
     try {
-      if (cur?.meta) base = JSON.parse(cur.meta);
+      if (cur) base = JSON.parse(cur);
     } catch {}
-    await this.prisma.aiJob.update({
-      where: { id: jobId },
-      data: { meta: JSON.stringify({ ...base, qzState: state, qzAt: Date.now(), ...extra }) },
-    });
+    await this.store.setJobMeta(
+      jobId,
+      JSON.stringify({ ...base, qzState: state, qzAt: Date.now(), ...extra }),
+    );
   }
 
   /** Background: generate the gap (if any), store verified AI items, send polls, close the quota job. */

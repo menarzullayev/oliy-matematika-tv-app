@@ -47,6 +47,56 @@ export class PrismaQuizStore implements QuizStore {
     await this.prisma.practiceQuestion.create({ data });
   }
 
+  async userIdOf(telegramId: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({ where: { telegramId } });
+    return user?.id ?? null;
+  }
+
+  async ownedJob(
+    jobId: string,
+    userId: string,
+  ): Promise<{ id: string; status: string; meta: string | null; createdAt: Date } | null> {
+    return this.prisma.aiJob.findFirst({ where: { id: jobId, userId } });
+  }
+
+  async runningJobsOf(userId: string): Promise<{ id: string; meta: string | null }[]> {
+    return this.prisma.aiJob.findMany({
+      where: { userId, meta: { contains: '"qzState":"running"' } },
+      select: { id: true, meta: true },
+    });
+  }
+
+  async doneSince(userId: string, since: Date): Promise<number> {
+    return this.prisma.aiJob.count({
+      where: { userId, createdAt: { gte: since }, meta: { contains: '"qzState":"done"' } },
+    });
+  }
+
+  async claimJob(
+    jobId: string,
+    userId: string,
+    expectedMeta: string | null,
+    nextMeta: string,
+  ): Promise<number> {
+    const claimed = await this.prisma.aiJob.updateMany({
+      where: { id: jobId, userId, status: "done", meta: expectedMeta },
+      data: { meta: nextMeta },
+    });
+    return claimed.count;
+  }
+
+  async jobMeta(jobId: string): Promise<string | null> {
+    const cur = await this.prisma.aiJob.findUnique({
+      where: { id: jobId },
+      select: { meta: true },
+    });
+    return cur?.meta ?? null;
+  }
+
+  async setJobMeta(jobId: string, meta: string): Promise<void> {
+    await this.prisma.aiJob.update({ where: { id: jobId }, data: { meta } });
+  }
+
   async storedQuestions(subject: string, stem: string | null, n: number): Promise<PracticeRow[]> {
     return this.prisma.practiceQuestion.findMany({
       where: {
