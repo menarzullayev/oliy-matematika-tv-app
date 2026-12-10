@@ -1,30 +1,18 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+// grammy and @malakapro/bot-core: the Telegram inbound side (update routing, handlers). See eslint-rules/layers.mjs.
 import { Bot } from "grammy";
 import { parseAdminIds, registerHandlers, type InlineMarkup } from "@malakapro/bot-core";
 import type { Update } from "grammy/types";
-import { logger } from "../common/logger";
-import { TelegramCaptureService } from "./telegram-capture.service";
-import { AiSolveService, fetchRetry } from "../ai/ai-solve.service";
-import { AiQueueService } from "../ai/ai-queue.service";
-import { AiGuest } from "../ai/ai-guest";
-import { makeOnboarding } from "../ai/ai-onboarding";
-import { bindReferral, parseRefPayload } from "../ai/ai-referral"; // [workstream F2]
-import { PrismaService } from "../prisma/prisma.service";
+import { logger } from "../../common/logger";
+import {
+  WEBHOOK_AI,
+  WEBHOOK_CAPTURE,
+  type PreCheckoutResult,
+  type WebhookAi,
+  type WebhookCapture,
+} from "../application/webhook-ai.port";
 
-/** Plain Bot API call (JSON body). Returns Telegram's {ok, description}. */
-async function telegramCall(
-  token: string,
-  method: string,
-  body: Record<string, unknown>,
-): Promise<{ ok: boolean; description?: string }> {
-  const r = await fetchRetry(`https://api.telegram.org/bot${token}/${method}`, () => ({
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
-  }));
-  return (await r.json()) as { ok: boolean; description?: string };
-}
+type HandlerOptions = Parameters<typeof registerHandlers>[1];
 
 /**
  * grammY bot instansi API ichida [MP-009].
@@ -45,10 +33,8 @@ export class BotService implements OnModuleInit {
   readonly mode = process.env.BOT_MODE || "polling";
 
   constructor(
-    private readonly capture: TelegramCaptureService,
-    private readonly ai: AiSolveService,
-    private readonly prisma: PrismaService,
-    private readonly queue: AiQueueService,
+    @Inject(WEBHOOK_CAPTURE) private readonly capture: WebhookCapture,
+    @Inject(WEBHOOK_AI) private readonly ai: WebhookAi,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -65,25 +51,21 @@ export class BotService implements OnModuleInit {
     const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
     const bot = new Bot(token);
     // [workstream F] guest mode + onboarding
-    const guest = new AiGuest({
-      prisma: this.prisma,
-      queue: this.queue,
-      guard: this.ai.guard,
-      classifier: () => this.ai.classifier,
-      tg: (method, body) => telegramCall(token, method, body),
-      botUsername: () => bot.botInfo?.username || process.env.BOT_USERNAME || "",
-    });
-    this.ai.guestHook = (jobId, text) => guest.notifyDone(jobId, text);
+    const guest = this.ai.createGuest(
+      (method, body) => this.ai.telegramCall(token, method, body),
+      () => bot.botInfo?.username || process.env.BOT_USERNAME || "",
+    );
+    this.ai.setGuestHook((jobId, text) => guest.notifyDone(jobId, text));
     // DEF-030: polling (`bot/`) bilan YAGONA handler manbasi — referral, chuqur havolalar, admin media.
     registerHandlers(bot, {
       webAppUrl,
       adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS),
       onStart: async (from, param) => {
-        await this.capture.recordStart(from, param);
+        await this.capture.recordStart(from, String(param ?? ""));
         // [workstream F2] `/start ref_<userId>`: bind the referral (rewards come on the first completed solve)
-        const refId = parseRefPayload(String(param ?? ""));
+        const refId = this.ai.parseRefPayload(String(param ?? ""));
         if (refId)
-          await bindReferral(this.prisma, from.id, refId).catch((e: unknown) =>
+          await this.ai.bindReferral(from.id, refId).catch((e: unknown) =>
             logger.warn("ai_referral_bind_failed", {
               message: String(e instanceof Error ? e.message : e).slice(0, 120),
             }),
@@ -109,21 +91,22 @@ export class BotService implements OnModuleInit {
       onStop: async (r) => {
         await this.ai.handleStopUpdate(r);
       },
-      onCallback: (cb) => this.ai.handleCallback(cb),
-      onboarding: makeOnboarding(this.prisma), // [workstream F]
+      onCallback: (cb) =>
+        this.ai.handleCallback(cb) as ReturnType<NonNullable<HandlerOptions["onCallback"]>>,
+      onboarding: this.ai.onboarding() as HandlerOptions["onboarding"],
       onGuest: (g) => guest.handle(g),
       onGuestOpen: (r) => guest.openResult(r.from, r.chatId, r.jobId),
       // [workstream P] Telegram Stars Pro plan
-      onPro: (r) => this.ai.pro.openPro(r.from, r.chatId),
-      onPreCheckout: (q) => this.ai.pro.preCheckout(q),
+      onPro: (r) => this.ai.openPro(r.from, r.chatId),
+      onPreCheckout: (q): Promise<PreCheckoutResult> => this.ai.preCheckout(q),
       onPayment: async (p) => {
-        await this.ai.pro.handleSuccessfulPayment(p);
+        await this.ai.handleSuccessfulPayment(p);
       },
       onRefund: async (r) => {
-        await this.ai.pro.handleRefunded(r);
+        await this.ai.handleRefunded(r);
       },
       onSubscription: async (u) => {
-        await this.ai.pro.handleSubscriptionUpdate(u);
+        await this.ai.handleSubscriptionUpdate(u);
       },
     });
     bot.catch((err) => logger.error("bot_error", { message: String(err.error) }));

@@ -2,7 +2,7 @@
 import { test } from "vitest";
 import assert from "node:assert";
 import { startApi, login, prerequisitesMissing } from "./_harness.mjs";
-import { TelegramCaptureService } from "../dist/webhook/telegram-capture.service.js";
+import { TelegramCaptureService } from "../dist/webhook/infrastructure/telegram-capture.service.js";
 import { AiProService } from "../dist/ai/ai-pro.js";
 import { AiGuest } from "../dist/ai/ai-guest.js";
 import { AiGuard } from "../dist/ai/domain/guard.js";
