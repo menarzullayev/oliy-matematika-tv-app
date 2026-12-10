@@ -130,7 +130,7 @@ export class AiQuizService {
       if (texts.some((t) => typeof t !== "string")) continue;
       const item: PollItem = {
         stem: latexToPlain(qt.content),
-        options: texts.map((t) => latexToPlain(t as string)),
+        options: texts.map((t) => latexToPlain(t!)),
         correctIds: q.options.map((o, i) => (o.isCorrect ? i : -1)).filter((i) => i >= 0),
         explanation: latexToPlain(qt.explanation ?? ""),
       };
