@@ -1,0 +1,708 @@
+[
+  {
+    "label": "list users",
+    "method": "GET",
+    "path": "/admin/users",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id1>",
+            "telegramId": "999440030",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id2>",
+            "telegramId": "999440020",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id3>",
+            "telegramId": "999440011",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id4>",
+            "telegramId": "999440010",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id5>",
+            "telegramId": "999440003",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id6>",
+            "telegramId": "999440002",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id7>",
+            "telegramId": "999440001",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 7,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list users by role",
+    "method": "GET",
+    "path": "/admin/users?role=superadmin",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id2>",
+            "telegramId": "999440020",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id6>",
+            "telegramId": "999440002",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "search users",
+    "method": "GET",
+    "path": "/admin/users?search=99944001",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id3>",
+            "telegramId": "999440011",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id4>",
+            "telegramId": "999440010",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "page 2 of size 1",
+    "method": "GET",
+    "path": "/admin/users?page=2&pageSize=1",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id2>",
+            "telegramId": "999440020",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 7,
+        "page": 2,
+        "pageSize": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "page 0 and size 500 are clamped",
+    "method": "GET",
+    "path": "/admin/users?page=0&pageSize=500",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id1>",
+            "telegramId": "999440030",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id2>",
+            "telegramId": "999440020",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id3>",
+            "telegramId": "999440011",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id4>",
+            "telegramId": "999440010",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id5>",
+            "telegramId": "999440003",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id6>",
+            "telegramId": "999440002",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id7>",
+            "telegramId": "999440001",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 7,
+        "page": 1,
+        "pageSize": 100
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "page beyond the end",
+    "method": "GET",
+    "path": "/admin/users?page=99",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [],
+        "total": 7,
+        "page": 99,
+        "pageSize": 20
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sets isPremium",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sets isBlocked",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin clears isBlocked",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sends null flags",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sends an empty body",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sends role as empty string",
+    "method": "PATCH",
+    "path": "/admin/users/<id3>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id3>",
+        "role": "user",
+        "isPremium": false,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sets role admin",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Faqat superadmin rolni o'zgartira oladi"
+    }
+  },
+  {
+    "label": "admin sets role superadmin",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Faqat superadmin rolni o'zgartira oladi"
+    }
+  },
+  {
+    "label": "admin blocks a superadmin",
+    "method": "PATCH",
+    "path": "/admin/users/<id2>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id2>",
+        "role": "superadmin",
+        "isPremium": false,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin sets isPremium on another admin",
+    "method": "PATCH",
+    "path": "/admin/users/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "role": "admin",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin blocks itself",
+    "method": "PATCH",
+    "path": "/admin/users/<id7>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id7>",
+        "role": "admin",
+        "isPremium": false,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "admin clears own block",
+    "method": "PATCH",
+    "path": "/admin/users/<id7>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id7>",
+        "role": "admin",
+        "isPremium": false,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin sets role admin",
+    "method": "PATCH",
+    "path": "/admin/users/<id3>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id3>",
+        "role": "admin",
+        "isPremium": false,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin demotes a superadmin",
+    "method": "PATCH",
+    "path": "/admin/users/<id2>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id2>",
+        "role": "user",
+        "isPremium": false,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin demotes an admin to user",
+    "method": "PATCH",
+    "path": "/admin/users/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "role": "user",
+        "isPremium": true,
+        "isBlocked": false
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin sets role and flags",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "admin",
+        "isPremium": false,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin sets an unknown role",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id4>",
+        "role": "wizard",
+        "isPremium": false,
+        "isBlocked": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "superadmin on unknown user",
+    "method": "PATCH",
+    "path": "/admin/users/<id8>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Foydalanuvchi topilmadi"
+    }
+  },
+  {
+    "label": "admin on unknown user with role",
+    "method": "PATCH",
+    "path": "/admin/users/<id8>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Foydalanuvchi topilmadi"
+    }
+  },
+  {
+    "label": "plain user lists users",
+    "method": "GET",
+    "path": "/admin/users",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "plain user updates a user",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "no token lists users",
+    "method": "GET",
+    "path": "/admin/users",
+    "status": 401,
+    "body": {
+      "status_code": 401,
+      "data": null,
+      "message": "Token yo'q"
+    }
+  },
+  {
+    "label": "no token updates a user",
+    "method": "PATCH",
+    "path": "/admin/users/<id4>",
+    "status": 401,
+    "body": {
+      "status_code": 401,
+      "data": null,
+      "message": "Token yo'q"
+    }
+  },
+  {
+    "label": "list users at the end",
+    "method": "GET",
+    "path": "/admin/users",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "rows": [
+          {
+            "id": "<id1>",
+            "telegramId": "999440030",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": true,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id2>",
+            "telegramId": "999440020",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": true,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id3>",
+            "telegramId": "999440011",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id4>",
+            "telegramId": "999440010",
+            "fullName": "B",
+            "username": null,
+            "role": "wizard",
+            "isPremium": false,
+            "isBlocked": true,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id5>",
+            "telegramId": "999440003",
+            "fullName": "B",
+            "username": null,
+            "role": "user",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id6>",
+            "telegramId": "999440002",
+            "fullName": "B",
+            "username": null,
+            "role": "superadmin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          },
+          {
+            "id": "<id7>",
+            "telegramId": "999440001",
+            "fullName": "B",
+            "username": null,
+            "role": "admin",
+            "isPremium": false,
+            "isBlocked": false,
+            "createdAt": "<date>"
+          }
+        ],
+        "total": 7,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "OK"
+    }
+  }
+]

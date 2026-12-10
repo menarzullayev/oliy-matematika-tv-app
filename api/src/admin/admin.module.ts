@@ -7,6 +7,9 @@ import { AdminCollectionsService } from "./application/admin-collections.service
 import { AdminSimulatorsService } from "./application/admin-simulators.service";
 import { AdminCoursesService } from "./application/admin-courses.service";
 import { AdminTaxonomyService } from "./application/admin-taxonomy.service";
+import { AdminUsersService } from "./application/admin-users.service";
+import { ADMIN_USERS_REPOSITORY } from "./application/admin-users.repository";
+import { PrismaAdminUsersRepository } from "./infrastructure/prisma-admin-users.repository";
 import { ADMIN_SIMULATORS_REPOSITORY } from "./application/admin-simulators.repository";
 import { ADMIN_COURSES_REPOSITORY } from "./application/admin-courses.repository";
 import { ADMIN_TAXONOMY_REPOSITORY } from "./application/admin-taxonomy.repository";
@@ -32,6 +35,7 @@ import { jwtSecret } from "../common/jwt-secret";
     AdminSimulatorsService,
     AdminCoursesService,
     AdminTaxonomyService,
+    AdminUsersService,
     AnalyticsService,
     JwtGuard,
     RolesGuard,
@@ -40,6 +44,7 @@ import { jwtSecret } from "../common/jwt-secret";
     { provide: ADMIN_SIMULATORS_REPOSITORY, useClass: PrismaAdminSimulatorsRepository },
     { provide: ADMIN_COURSES_REPOSITORY, useClass: PrismaAdminCoursesRepository },
     { provide: ADMIN_TAXONOMY_REPOSITORY, useClass: PrismaAdminTaxonomyRepository },
+    { provide: ADMIN_USERS_REPOSITORY, useClass: PrismaAdminUsersRepository },
   ],
   controllers: [AdminController, AnalyticsController],
 })

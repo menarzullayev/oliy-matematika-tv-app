@@ -16,7 +16,7 @@ export interface CreateCourseDto {
   lessons: {
     order?: number;
     tier?: string;
-    translations: { lang: string; title: string; body: string }[];
+    translations: { lang: string; title: string; body: string; stepsJson?: string }[];
   }[];
 }
 
