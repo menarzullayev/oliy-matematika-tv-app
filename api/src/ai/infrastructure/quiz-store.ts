@@ -43,8 +43,19 @@ export class PrismaQuizStore implements QuizStore {
     return new Set(found.map((x) => x.dedupeKey));
   }
 
-  async createPracticeQuestion(data: PracticeQuestionCreate): Promise<void> {
-    await this.prisma.practiceQuestion.create({ data });
+  async createPracticeQuestion(data: PracticeQuestionCreate): Promise<{ id: string }> {
+    return this.prisma.practiceQuestion.create({ data });
+  }
+
+  async practiceByDedupe(dedupeKey: string): Promise<{ id: string } | null> {
+    return this.prisma.practiceQuestion.findUnique({ where: { dedupeKey } });
+  }
+
+  async markServed(id: string): Promise<void> {
+    await this.prisma.practiceQuestion.update({
+      where: { id },
+      data: { servedCount: { increment: 1 } },
+    });
   }
 
   async userIdOf(telegramId: string): Promise<string | null> {
