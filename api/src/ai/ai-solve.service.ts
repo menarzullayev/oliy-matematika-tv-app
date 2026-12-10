@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
+import { clearKeyboard, stopNotice } from "./application/stop-notice";
 import {
   choiceMessage,
   expireChoices,
@@ -968,16 +969,12 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (o.kind === "stopped") {
       const a = this.acks.take(o.jobId);
       if (a)
-        await this.tgCall("editMessageReplyMarkup", {
-          chat_id: a.chatId,
-          message_id: a.messageId,
-          reply_markup: { inline_keyboard: [] },
-        }).catch(() => {});
-      await this.tgCall("sendMessage", {
-        chat_id: r.chatId,
-        text: STOP_TEXT.stopped,
-        ...(r.threadId ? { message_thread_id: r.threadId } : {}),
-      }).catch(() => {});
+        await this.tgCall("editMessageReplyMarkup", clearKeyboard(a.chatId, a.messageId)).catch(
+          () => {},
+        );
+      await this.tgCall("sendMessage", stopNotice(r.chatId, STOP_TEXT.stopped, r.threadId)).catch(
+        () => {},
+      );
     }
     return o;
   }
