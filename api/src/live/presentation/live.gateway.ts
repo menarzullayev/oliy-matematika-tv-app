@@ -1,5 +1,6 @@
 import { HttpException, Inject, Logger } from "@nestjs/common";
 import { INTERNAL_MESSAGE } from "../../common/exception.filter";
+import { logger } from "../../common/logger";
 import {
   ConnectedSocket,
   MessageBody,
@@ -80,6 +81,25 @@ export class LiveGateway implements OnGatewayConnection {
     }
   }
 
+  /** A failed event: an internal error is logged with its text (event, session, user); the client gets clientText only. */
+  private fail(
+    client: AuthedSocket,
+    event: string,
+    emit: string,
+    e: unknown,
+    ctx: { sessionId?: string },
+  ): void {
+    if (!(e instanceof HttpException)) {
+      logger.error(event, {
+        userId: client.data.userId ?? null,
+        sessionId: ctx.sessionId ?? null,
+        error: e instanceof Error ? e.message : String(e),
+        stack: e instanceof Error ? e.stack : undefined,
+      });
+    }
+    client.emit(emit, { message: clientText(e) });
+  }
+
   private userId(client: AuthedSocket): string {
     const id = client.data.userId;
     if (!id) {
@@ -107,7 +127,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(res.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: clientText(e) });
+      this.fail(client, "live_error", "live_error", e, { sessionId: body.liveTestId });
     }
   }
 
@@ -156,7 +176,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(body.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: clientText(e) });
+      this.fail(client, "live_error", "live_error", e, { sessionId: body.sessionId });
     }
   }
 
@@ -172,7 +192,7 @@ export class LiveGateway implements OnGatewayConnection {
       await this.broadcastLeaderboard(body.sessionId);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: clientText(e) });
+      this.fail(client, "live_error", "live_error", e, { sessionId: body.sessionId });
     }
   }
 
@@ -188,7 +208,7 @@ export class LiveGateway implements OnGatewayConnection {
       this.server.to(this.room(body.sessionId)).emit("session_ended", res);
       return res;
     } catch (e) {
-      client.emit("live_error", { message: clientText(e) });
+      this.fail(client, "live_error", "live_error", e, { sessionId: body.sessionId });
     }
   }
 
@@ -235,7 +255,7 @@ export class LiveGateway implements OnGatewayConnection {
       }
       return res;
     } catch (e) {
-      client.emit("duel_error", { message: clientText(e) });
+      this.fail(client, "duel_error", "duel_error", e, { sessionId: body.duelId });
     }
   }
   // [P13] "duel_result" socket handleri OLIB TASHLANDI — client duelni REST

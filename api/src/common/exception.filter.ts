@@ -42,17 +42,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
-        : Number.isInteger(parserStatus) &&
-            parserStatus >= 400 &&
-            parserStatus < 500 &&
-            ex?.expose === true
-          ? parserStatus
-          : HttpStatus.INTERNAL_SERVER_ERROR;
+        : isZodError(exception)
+          ? HttpStatus.BAD_REQUEST
+          : Number.isInteger(parserStatus) &&
+              parserStatus >= 400 &&
+              parserStatus < 500 &&
+              ex?.expose === true
+            ? parserStatus
+            : HttpStatus.INTERNAL_SERVER_ERROR;
 
     // The real text goes to the log and to the admin alert. The client gets it only when we wrote it:
     // an HttpException (or a 4xx from body-parser that is safe to show). Any other error is internal, and its
     // text (a Prisma call with its arguments, an SQL error) never leaves the server.
-    const message = this.extractMessage(exception);
+    const message = isZodError(exception) ? zodMessage(exception) : this.extractMessage(exception);
     const clientMessage =
       exception instanceof HttpException || status < 500 ? message : INTERNAL_MESSAGE;
     const path = req?.originalUrl ?? req?.url ?? "";
@@ -90,6 +92,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof Error) return exception.message;
     return INTERNAL_MESSAGE;
   }
+}
+
+/** A request body that does not fit its schema. Duck-typed: the zod instance may differ from the one the schema uses. */
+function isZodError(e: unknown): e is { issues: { path: PropertyKey[]; message: string }[] } {
+  return (
+    e instanceof Error && e.name === "ZodError" && Array.isArray((e as { issues?: unknown }).issues)
+  );
+}
+
+/** "path: message" for each issue, joined with ", ". The received value is never included. */
+function zodMessage(e: { issues: { path: PropertyKey[]; message: string }[] }): string {
+  return e.issues
+    .map((i) => (i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message))
+    .join(", ");
 }
 
 function escapeHtml(s: string): string {

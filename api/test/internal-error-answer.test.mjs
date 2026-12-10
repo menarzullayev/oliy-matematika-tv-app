@@ -3,7 +3,7 @@
  * A real Nest application (compiled dist) with the global AllExceptionsFilter and a probe controller that throws:
  *   - a Prisma-like error with its name, its SQL-ish text and a phone number  -> 500, generic text only
  *   - a plain Error with a secret-looking text                               -> 500, generic text only
- *   - a zod error (the way the request bodies fail)                          -> 500, generic text only
+ *   - a zod error (the way the request bodies fail)                          -> 400, "path: message"
  *   - BadRequestException with a text, and with a validation array           -> 400, unchanged
  *   - a 404 NotFoundException                                                -> 404, unchanged
  */
@@ -100,9 +100,10 @@ test("internal errors answer with a generic text; the log keeps the real one; cl
     assert.equal(plain.body.message, "Internal server error");
     assert.ok(!JSON.stringify(plain.body).includes("ECONNREFUSED"));
 
+    // a body that does not fit its schema is a client error: 400, the issue path and message, no value
     const zod = await get("zod");
-    assert.equal(zod.status, 500);
-    assert.equal(zod.body.message, "Internal server error");
+    assert.equal(zod.status, 400);
+    assert.equal(zod.body.message, "initData: Invalid input: expected string, received undefined");
 
     const bad = await get("bad");
     assert.equal(bad.status, 400);
