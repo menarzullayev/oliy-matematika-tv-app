@@ -15,4 +15,18 @@ export interface DailyStore {
   createClaim(date: string): Promise<{ id: string }>;
   updateRow(id: string, data: DailyRowUpdate): Promise<void>;
   deleteRow(id: string): Promise<void>;
+  /** The system user that owns the daily post, created on first use. */
+  upsertSystemUser(create: DailySystemUserCreate): Promise<{ id: string }>;
+  /** Statements of the posts before `date`, newest first, that have one. */
+  previousStatements(date: string, take: number): Promise<{ statement: string }[]>;
+  /** Updates the row only while it is still ready; returns how many rows changed. */
+  updateIfReady(id: string, data: DailyRowUpdate): Promise<number>;
+}
+
+export interface DailySystemUserCreate {
+  telegramId: string;
+  fullName: string;
+  isBlocked: boolean;
+  notifyOptOut: boolean;
+  language: string;
 }

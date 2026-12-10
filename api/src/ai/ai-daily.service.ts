@@ -201,11 +201,11 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
       case "reveal":
         return this.sendReveal(row!, channel);
       case "skip": {
-        const r = await this.prisma.dailyPost.updateMany({
-          where: { id: row!.id, status: "ready" },
-          data: { status: "skipped", error: "too_late" },
+        const r = await this.store.updateIfReady(row!.id, {
+          status: "skipped",
+          error: "too_late",
         });
-        if (r.count) await this.queue.alertAdmins(DAILY_TEXT.alertSkipped(date));
+        if (r) await this.queue.alertAdmins(DAILY_TEXT.alertSkipped(date));
         return "skipped";
       }
       case "recover":
@@ -217,27 +217,18 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
 
   private async ensureSystemUser(): Promise<string> {
     if (this.systemUserId) return this.systemUserId;
-    const u = await this.prisma.user.upsert({
-      where: { telegramId: DAILY_SYSTEM_TELEGRAM_ID },
-      create: {
-        telegramId: DAILY_SYSTEM_TELEGRAM_ID,
-        fullName: "Kun masalasi (tizim)",
-        isBlocked: true,
-        notifyOptOut: true,
-        language: "uz",
-      },
-      update: {},
+    const u = await this.store.upsertSystemUser({
+      telegramId: DAILY_SYSTEM_TELEGRAM_ID,
+      fullName: "Kun masalasi (tizim)",
+      isBlocked: true,
+      notifyOptOut: true,
+      language: "uz",
     });
     return (this.systemUserId = u.id);
   }
 
   private async previousStatements(date: string): Promise<string[]> {
-    const rows = await this.prisma.dailyPost.findMany({
-      where: { statement: { not: "" }, date: { not: date } },
-      orderBy: { date: "desc" },
-      take: PREVIOUS_LIMIT,
-      select: { statement: true },
-    });
+    const rows = await this.store.previousStatements(date, PREVIOUS_LIMIT);
     return rows.map((r) => r.statement).reverse();
   }
 

@@ -1,5 +1,5 @@
 import type { PrismaService } from "../../prisma/prisma.service";
-import type { DailyRowUpdate, DailyStore } from "../application/daily-store";
+import type { DailyRowUpdate, DailyStore, DailySystemUserCreate } from "../application/daily-store";
 
 /** Prisma implementation of the daily post claim store. */
 export class PrismaDailyStore implements DailyStore {
@@ -27,5 +27,27 @@ export class PrismaDailyStore implements DailyStore {
 
   async deleteRow(id: string): Promise<void> {
     await this.prisma.dailyPost.delete({ where: { id } });
+  }
+
+  async upsertSystemUser(create: DailySystemUserCreate): Promise<{ id: string }> {
+    return this.prisma.user.upsert({
+      where: { telegramId: create.telegramId },
+      create,
+      update: {},
+    });
+  }
+
+  async previousStatements(date: string, take: number): Promise<{ statement: string }[]> {
+    return this.prisma.dailyPost.findMany({
+      where: { statement: { not: "" }, date: { not: date } },
+      orderBy: { date: "desc" },
+      take,
+      select: { statement: true },
+    });
+  }
+
+  async updateIfReady(id: string, data: DailyRowUpdate): Promise<number> {
+    const r = await this.prisma.dailyPost.updateMany({ where: { id, status: "ready" }, data });
+    return r.count;
   }
 }
