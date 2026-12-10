@@ -7,7 +7,7 @@ import assert from "node:assert";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { FileAccessGuard, queryString } = require("../dist/auth/file-access.guard.js");
+const { FileAccessGuard, queryString } = require("../dist/auth/presentation/file-access.guard.js");
 const { jwtSecret } = require("../dist/common/jwt-secret.js");
 const { JwtService } = require("@nestjs/jwt");
 const { UnauthorizedException } = require("@nestjs/common");

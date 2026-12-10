@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { signPayload, makeToken, verifyToken } from "../dist/storage/signing.js";
+import { signPayload, makeToken, verifyToken } from "../dist/shared/domain/signing.js";
 
 const SECRET = "test-secret-12345";
 const ID = "file-abc-uuid";

@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { verifyToken } from "../storage/signing";
-import type { AuthedRequest } from "../common/http";
-import { jwtSecret } from "../common/jwt-secret";
+import { verifyToken } from "../../shared/domain/signing";
+import type { AuthedRequest } from "../../common/http";
+import { jwtSecret } from "../../common/jwt-secret";
 
 /**
  * Fayl yuklab olish route'i uchun guard [K1 fix].

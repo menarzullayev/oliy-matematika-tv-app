@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { Throttle, seconds } from "@nestjs/throttler";
-import { JwtGuard } from "../../auth/jwt.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
 import { createRequestDto, parseDto } from "./payment.dto";
 import { PaymentService } from "../application/payment.service";
 

@@ -10,7 +10,7 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
 import { UserService } from "../application/user.service";
 import { EngagementService } from "../application/engagement.service";
 import { ReengageService } from "../application/reengage.service";

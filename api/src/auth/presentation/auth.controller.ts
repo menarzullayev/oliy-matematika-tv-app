@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { Throttle, seconds } from "@nestjs/throttler";
-import { LoginRequest, RefreshRequest } from "@malakapro/shared";
 import { AuthService } from "../application/auth.service";
-import { JwtGuard } from "../jwt.guard";
+import { parseLoginRequest, parseRefreshRequest } from "../application/auth.requests";
+import { JwtGuard } from "./jwt.guard";
 
 @Controller()
 export class AuthController {
@@ -12,14 +12,14 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
   @Post("auth/login")
   login(@Body() body: unknown) {
-    const { initData } = LoginRequest.parse(body);
+    const { initData } = parseLoginRequest(body);
     return this.auth.login(initData);
   }
 
   @Throttle({ default: { limit: 20, ttl: seconds(60) } })
   @Post("auth/refresh")
   refresh(@Body() body: unknown) {
-    const { refreshToken } = RefreshRequest.parse(body);
+    const { refreshToken } = parseRefreshRequest(body);
     return this.auth.refresh(refreshToken);
   }
 

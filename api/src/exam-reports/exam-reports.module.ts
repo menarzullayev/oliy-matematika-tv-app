@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
+import { RolesGuard } from "../auth/presentation/roles.guard";
 import { ExamReportsService } from "./application/exam-reports.service";
 import { EXAM_REPORTS_REPOSITORY } from "./application/exam-reports.repository";
 import { PrismaExamReportsRepository } from "./infrastructure/prisma-exam-reports.repository";

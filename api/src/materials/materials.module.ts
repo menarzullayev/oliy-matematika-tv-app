@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { JwtGuard } from "../auth/jwt.guard";
-import { FileAccessGuard } from "../auth/file-access.guard";
-import { RolesGuard } from "../auth/roles.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
+import { FileAccessGuard } from "../auth/presentation/file-access.guard";
+import { RolesGuard } from "../auth/presentation/roles.guard";
 import { STORAGE_PROVIDER } from "../storage/storage.provider";
 import { LocalStorageProvider } from "../storage/local-storage.provider";
 import { MaterialsService } from "./application/materials.service";

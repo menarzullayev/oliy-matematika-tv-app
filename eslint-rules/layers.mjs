@@ -17,6 +17,7 @@ import { builtinModules } from "node:module";
 import { dirname, resolve } from "node:path";
 
 export const STRICT_FEATURES = [
+  "auth",
   "brand",
   "certificates",
   "courses",
@@ -86,7 +87,8 @@ function allowedRelative(here, target, abs) {
   if (target.module === "redis") return here.layer === "infrastructure";
   if (target.module === "storage")
     return here.layer === "infrastructure" || here.layer === "module";
-  if (CROSS_CUTTING.includes(target.module))
+  // auth is layered too: its own files follow the feature rules below; other features reach its guards only
+  if (CROSS_CUTTING.includes(target.module) && target.module !== here.module)
     return here.layer === "presentation" || here.layer === "module";
   if (target.module === "prisma") return here.layer === "infrastructure" || here.layer === "module";
   if (target.layer === "unknown" || target.layer === "root") return false;

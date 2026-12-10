@@ -129,7 +129,7 @@ test("allowed: infrastructure implements the port and uses Prisma and prisma/", 
 test("allowed: presentation imports its service, its own guards from auth and common", () => {
   const code = [
     `import { LibraryService } from "../application/library.service";`,
-    `import { JwtGuard } from "../../auth/jwt.guard";`,
+    `import { JwtGuard } from "../../auth/presentation/jwt.guard";`,
     `import { Injectable } from "@nestjs/common";`,
   ].join("\n");
   expect(reported(code, PRES)).toEqual([]);
@@ -139,7 +139,7 @@ test("allowed: the module file wires its own layers, auth guards and @nestjs pac
   const code = [
     `import { LibraryService } from "./application/library.service";`,
     `import { PrismaLibraryRepository } from "./infrastructure/prisma-library.repository";`,
-    `import { JwtGuard } from "../auth/jwt.guard";`,
+    `import { JwtGuard } from "../auth/presentation/jwt.guard";`,
     `import { jwtSecret } from "../common/jwt-secret";`,
     `import { JwtModule } from "@nestjs/jwt";`,
   ].join("\n");

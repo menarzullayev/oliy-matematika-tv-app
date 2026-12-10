@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { JwtGuard } from "../auth/jwt.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { STORAGE_PROVIDER } from "../storage/storage.provider";
 import { LocalStorageProvider } from "../storage/local-storage.provider";
 import { CertificatesService } from "./application/certificates.service";

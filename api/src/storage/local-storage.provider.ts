@@ -4,7 +4,7 @@ import { mkdir, stat, unlink, writeFile } from "fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
 import { Readable } from "stream";
 import { StorageProvider } from "./storage.provider";
-import { makeToken } from "./signing";
+import { makeToken } from "../shared/domain/signing";
 import { jwtSecret } from "../common/jwt-secret";
 
 /**

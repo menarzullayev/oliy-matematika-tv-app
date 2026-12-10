@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { JwtGuard } from "../auth/jwt.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { jwtSecret } from "../common/jwt-secret";
 import { SOLVER_PROVIDER } from "./application/solver.provider";
 import { SOLVE_QUOTA } from "./application/solve-quota.port";

@@ -8,7 +8,7 @@ import { RedisTestsCache } from "./infrastructure/redis-tests.cache";
 import { TelegramTestsNotifier } from "./infrastructure/telegram-tests.notifier";
 import { TestsController } from "./presentation/tests.controller";
 import { PracticeController } from "./presentation/practice.controller";
-import { JwtGuard } from "../auth/jwt.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { jwtSecret } from "../common/jwt-secret";
 
 @Module({

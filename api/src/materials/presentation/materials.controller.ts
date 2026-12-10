@@ -1,6 +1,6 @@
 import { Controller, Get, Headers, Param, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
-import { FileAccessGuard } from "../../auth/file-access.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
+import { FileAccessGuard } from "../../auth/presentation/file-access.guard";
 import { MaterialsService, HttpResponseLike } from "../application/materials.service";
 
 // Guard'lar route darajasida: metadata endpointlari — JWT; fayl STREAM esa
