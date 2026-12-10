@@ -52,26 +52,19 @@ export class PaymentService implements OnModuleInit {
    */
   async reconcileExpiredPremium(): Promise<{ expiredSubs: number; clearedUsers: number }> {
     const now = new Date();
-    const expiring = await this.repo.expiringSubs(now);
-    if (expiring.length === 0) return { expiredSubs: 0, clearedUsers: 0 };
-
-    await this.repo.expireSubs(expiring.map((s) => s.id));
-
-    const userIds = [...new Set(expiring.map((s) => s.userId))];
+    let expiredSubs = 0;
     let clearedUsers = 0;
-    for (const userId of userIds) {
-      // Muddatsiz (expiresAt=null) yoki hali amal qiladigan aktiv obuna qolganmi?
-      const stillActive = await this.repo.countStillActive(userId, now);
-      if (stillActive === 0) {
-        clearedUsers += await this.repo.clearPremium(userId);
-      }
+    for (const userId of await this.repo.usersToExpire(now)) {
+      const { expired, cleared } = await this.repo.expireUser(userId, now);
+      expiredSubs += expired;
+      clearedUsers += cleared;
     }
-    if (clearedUsers > 0 || expiring.length > 0) {
+    if (expiredSubs > 0) {
       this.logger.log(
-        `premium reconcile: ${expiring.length} obuna expired, ${clearedUsers} user isPremium=false`,
+        `premium reconcile: ${expiredSubs} obuna expired, ${clearedUsers} user isPremium=false`,
       );
     }
-    return { expiredSubs: expiring.length, clearedUsers };
+    return { expiredSubs, clearedUsers };
   }
 
   /** Yagona sozlama qatorini (bo'lmasa yaratib) qaytaradi. */

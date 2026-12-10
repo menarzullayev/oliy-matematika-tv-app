@@ -1,8 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { PRACTICE_KINDS } from "../common/kinds";
 import { RedisService } from "../redis/redis.service";
 import { extendByDays } from "../shared/domain/subscription";
+import { grantPremium } from "../shared/infrastructure/premium-access";
 import { profileStats, rankUsers, referralReward } from "./ranking";
 
 /** Referral deep-link start-param prefiksi (bot `/start ref_<userId>`). */
@@ -151,23 +153,21 @@ export class UserService {
       return { claimed: false, reason: "not_new" };
     }
 
-    // Har user faqat bir marta taklif qilinadi (referredId unique).
-    const existing = await this.prisma.referral.findUnique({
-      where: { referredId },
+    // Bitta tranzaksiya: referral qatori va ikkala mukofot birga yoziladi yoki hech biri yozilmaydi.
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      // Har user faqat bir marta taklif qilinadi (referredId unique).
+      if (await tx.referral.findUnique({ where: { referredId } })) return false;
+      await tx.referral.create({
+        data: { referrerId, referredId, reward: REWARD_PER_REFERRAL },
+      });
+      // Ikkitomonlama mukofot (№6): referrer to'liq mukofot, taklif qilingan
+      // esa xush-kelibsiz premium-kun(lar) oladi — TON mini-app standartidagi
+      // ikkitomonlama halqa (bir tomonlama halqa viral bo'lmaydi).
+      await this.grantPremiumDays(tx, referrerId, REWARD_PER_REFERRAL);
+      await this.grantPremiumDays(tx, referredId, REFERRED_WELCOME_DAYS);
+      return true;
     });
-    if (existing) {
-      return { claimed: false, reason: "already_referred" };
-    }
-
-    await this.prisma.referral.create({
-      data: { referrerId, referredId, reward: REWARD_PER_REFERRAL },
-    });
-
-    // Ikkitomonlama mukofot (№6): referrer to'liq mukofot, taklif qilingan
-    // esa xush-kelibsiz premium-kun(lar) oladi — TON mini-app standartidagi
-    // ikkitomonlama halqa (bir tomonlama halqa viral bo'lmaydi).
-    await this.grantPremiumDays(referrerId, REWARD_PER_REFERRAL);
-    await this.grantPremiumDays(referredId, REFERRED_WELCOME_DAYS);
+    if (!claimed) return { claimed: false, reason: "already_referred" };
 
     return {
       claimed: true,
@@ -178,23 +178,16 @@ export class UserService {
   }
 
   /** Foydalanuvchiga N premium-kun beradi (faol obunani uzaytiradi yoki yangi ochadi). */
-  private async grantPremiumDays(userId: string, days: number): Promise<void> {
+  private async grantPremiumDays(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    days: number,
+  ): Promise<void> {
     if (days <= 0) return;
-    const now = Date.now();
-    const active = await this.prisma.subscription.findFirst({
-      where: { userId, status: "active", expiresAt: { gt: new Date() } },
-      orderBy: { expiresAt: "desc" },
+    await grantPremium(tx, userId, {
+      expiry: (current, now) =>
+        new Date(extendByDays(current?.getTime() ?? null, days, now.getTime())),
     });
-    const currentExpiry = active?.expiresAt ? active.expiresAt.getTime() : null;
-    const expiresAt = new Date(extendByDays(currentExpiry, days, now));
-    if (active) {
-      await this.prisma.subscription.update({ where: { id: active.id }, data: { expiresAt } });
-    } else {
-      await this.prisma.subscription.create({
-        data: { userId, tier: "standart", startedAt: new Date(now), expiresAt, status: "active" },
-      });
-    }
-    await this.prisma.user.update({ where: { id: userId }, data: { isPremium: true } });
   }
 
   /**
