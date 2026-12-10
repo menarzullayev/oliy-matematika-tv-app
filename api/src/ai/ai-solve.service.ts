@@ -8,6 +8,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
+import { expireChoices, handleChoice, type SolveChoiceStore } from "./application/choice";
+import { PrismaSolveChoiceStore } from "./infrastructure/solve-choice-store";
 import {
   buildProviderEnv,
   maskSecrets,
@@ -122,7 +124,6 @@ const MAX_IMAGE_BYTES = GUARD_MAX_IMAGE_BYTES; // 10 MB (decision 13/13)
 const MAX_TEXT = 4000;
 const PIPELINE_TIMEOUT_MS = 10 * 60_000; // bitta ishning umumiy chegarasi (yechish + tekshirish + eskalatsiya)
 const IMAGE_WAIT_MS = 2 * 60_000;
-const CHOICE_TTL_MS = 15 * 60_000; // ko'p masalali rasmda tanlov muddati
 const WARM_IDLE_MS = 50 * 60_000; // Anthropic keshi 1 soat yashaydi: 50 daqiqa bo'sh tursa isitiladi
 const WARM_CHECK_MS = 5 * 60_000;
 const AVG_JOB_S = 90; // taxminiy bitta ish davomiyligi (navbat vaqtini baholash uchun)
@@ -266,10 +267,13 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }
   // [/workstream U]
 
+  private readonly choices: SolveChoiceStore;
+
   constructor(
     private readonly prisma: PrismaService,
     readonly queue: AiQueueService, // [workstream E] public: the intent runners use it
   ) {
+    this.choices = new PrismaSolveChoiceStore(prisma);
     // [merge] referral bonus attempts feed the quota (free plan, after the daily limit is used up)
     this.queue.bonus = {
       available: (tx, u, n) => bonusAvailable(tx as never, u, n),
@@ -576,14 +580,11 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         }
         const problems = this.cleanProblems(scan?.problems);
         if (problems.length >= 2) {
-          await this.prisma.aiJob.updateMany({
-            where: { id: job.id, status: { in: ["queued", "running"] } }, // [workstream U] a stop (failed) must not be overwritten
-            data: {
-              status: "awaiting",
-              costUsd: extraCost,
-              meta: JSON.stringify({ ...job.meta, scanned: true, scanCost: extraCost, problems }),
-            },
-          });
+          await this.choices.markAwaiting(
+            job.id,
+            extraCost,
+            JSON.stringify({ ...job.meta, scanned: true, scanCost: extraCost, problems }),
+          );
           if (this.stops.isStopped(job.id)) return;
           await this.sendChoice(chatId, job.id, problems, replyTo);
           keepImage = true; // tanlovni kutayotganda rasm saqlanadi
@@ -935,40 +936,13 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (cb.data.startsWith("pro:")) return this.pro.handleCallback(cb); // [workstream P] "pro:open" upsell button
     const m = /^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/.exec(cb.data);
     if (!m) return { toast: "Noma'lum tugma" };
-    const user = await this.prisma.user.findUnique({ where: { telegramId: String(cb.from.id) } });
-    const job = user
-      ? await this.prisma.aiJob.findFirst({
-          where: { id: m[1], userId: user.id, status: "awaiting" },
-        })
-      : null;
-    if (!job) return { toast: "Bu tanlov muddati o'tgan yoki allaqachon bajarilgan" };
-    let meta: Record<string, any> = {};
-    try {
-      meta = job.meta ? JSON.parse(job.meta) : {};
-    } catch {}
-    if (m[2] === "cancel") {
-      const r = await this.prisma.aiJob.updateMany({
-        where: { id: job.id, status: "awaiting" },
-        data: { status: "failed", error: "cancelled", finishedAt: new Date() },
-      });
-      if (r.count === 1) {
-        try {
-          unlinkSync(this.imagePath(job.id));
-        } catch {}
-      }
-      return { toast: "Bekor qilindi", edit: "❌ Bekor qilindi. Bepul urinishingiz qaytarildi." };
+    const r = await handleChoice(this.choices, cb.from.id, m[1], m[2]);
+    if (r.cancelledJobId) {
+      try {
+        unlinkSync(this.imagePath(r.cancelledJobId));
+      } catch {}
     }
-    const problems: { n: string; title: string }[] = meta.problems ?? [];
-    const picked = m[2] === "all" ? null : problems[Number(m[2])];
-    if (m[2] !== "all" && !picked) return { toast: "Noma'lum tanlov" };
-    meta.selection = picked ? picked.n : "all";
-    const r = await this.prisma.aiJob.updateMany({
-      where: { id: job.id, status: "awaiting" },
-      data: { status: "queued", meta: JSON.stringify(meta) },
-    });
-    if (r.count !== 1) return { toast: "Allaqachon tanlangan" };
-    const what = picked ? `<b>${picked.n}</b>-masala` : "hamma masalalar";
-    return { toast: "Qabul qilindi", edit: `✅ Tanlandi: ${what}. Yechilmoqda…` };
+    return { toast: r.toast, edit: r.edit };
   }
 
   // [workstream U] ───────────── "To'xtatish" ─────────────
@@ -1051,24 +1025,13 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
 
   /** Tanlov muddati o'tgan ishlar yopiladi (urinish qaytadi, rasm o'chiriladi). */
   async expireAwaiting(now = new Date()): Promise<number> {
-    const old = await this.prisma.aiJob.findMany({
-      where: { status: "awaiting", createdAt: { lt: new Date(now.getTime() - CHOICE_TTL_MS) } },
-      take: 20,
-    });
-    let n = 0;
-    for (const j of old) {
-      const r = await this.prisma.aiJob.updateMany({
-        where: { id: j.id, status: "awaiting" },
-        data: { status: "failed", error: "choice_timeout", finishedAt: now },
-      });
-      if (r.count === 1) {
-        n++;
-        try {
-          unlinkSync(this.imagePath(j.id));
-        } catch {}
-      }
+    const expired = await expireChoices(this.choices, now);
+    for (const id of expired) {
+      try {
+        unlinkSync(this.imagePath(id));
+      } catch {}
     }
-    return n;
+    return expired.length;
   }
 
   async downloadFile(fileId: string, dest: string): Promise<void> {
