@@ -6,11 +6,11 @@ import {
   createSecretTokenGate,
   isValidSecretToken,
   safeEqual,
-} from "../dist/webhook/webhook-secret.js";
-import { WebhookController } from "../dist/webhook/webhook.controller.js";
+} from "../dist/webhook/domain/webhook-secret.js";
+import { WebhookController } from "../dist/webhook/presentation/webhook.controller.js";
 import { AuthService } from "../dist/auth/application/auth.service.js";
 import { hashMatches } from "../dist/auth/domain/initdata.js";
-import { helpText, pickHelpLang, registerHelp } from "../dist/webhook/help-text.js";
+import { helpText, pickHelpLang, registerHelp } from "../dist/webhook/domain/help-text.js";
 
 const TOK = "Tg_secret-token_" + "a".repeat(20);
 const PATH = "p".repeat(32);

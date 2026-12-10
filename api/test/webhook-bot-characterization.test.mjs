@@ -50,7 +50,7 @@ test("webhook bot wiring: each update kind reaches the same ai call", async () =
   process.env.BOT_TOKEN = TOKEN;
   process.env.ROOT_TELEGRAM_IDS = "";
   const tg = stubTelegram();
-  const { BotService } = require("../dist/webhook/bot.service.js");
+  const { BotService } = require("../dist/webhook/presentation/bot.service.js");
   const seen = [];
   const rec =
     (name, ret) =>
@@ -61,31 +61,36 @@ test("webhook bot wiring: each update kind reaches the same ai call", async () =
       });
       return ret;
     };
+  // The port the bot wiring is given (application/webhook-ai.port.ts): the same recording fakes, under the port's names.
+  const { makeTelegramCall } = require("../dist/webhook/infrastructure/telegram-call.js");
   const ai = {
-    guard: {},
-    classifier: null,
-    guestHook: null,
+    setGuestHook: rec("setGuestHook"),
+    createGuest: () => ({
+      notifyDone: () => false,
+      handle: async () => undefined,
+      openResult: async () => false,
+    }),
+    onboarding: () => null,
+    bindReferral: async (telegramId, refId) => (rec("bindReferral")(telegramId, refId), undefined),
+    parseRefPayload: (p) => (p.startsWith("ref_") ? p.slice(4) : null),
+    telegramCall: makeTelegramCall((url, init) => fetch(url, init())),
     handleRequest: async (req, out) => (rec("handleRequest")(req, out), "ok"),
-    handleStopUpdate: rec("handleStopUpdate"),
-    handleCallback: rec("handleCallback"),
+    handleStopUpdate: async (r) => rec("handleStopUpdate")(r),
+    handleCallback: async (cb) => (rec("handleCallback")(cb), undefined),
     handleReaction: async (r) => rec("handleReaction")(r),
-    pro: {
-      openPro: rec("openPro"),
-      preCheckout: async (q) => (rec("preCheckout")(q), { ok: true }),
-      handleSuccessfulPayment: async (p) => rec("handleSuccessfulPayment")(p),
-      handleRefunded: async (r) => rec("handleRefunded")(r),
-      handleSubscriptionUpdate: async (u) => rec("handleSubscriptionUpdate")(u),
-    },
+    openPro: async (f, chatId) => rec("openPro")(f, chatId),
+    preCheckout: async (q) => (rec("preCheckout")(q), { ok: true }),
+    handleSuccessfulPayment: async (p) => rec("handleSuccessfulPayment")(p),
+    handleRefunded: async (r) => rec("handleRefunded")(r),
+    handleSubscriptionUpdate: async (u) => rec("handleSubscriptionUpdate")(u),
   };
   const capture = {
     recordStart: async (f, param) => rec("recordStart")(f, param),
     setBlocked: async () => undefined,
   };
   // prisma and queue: the bot wiring builds the guest and onboarding handlers from them; not called by these updates
-  const prisma = { user: { findUnique: async () => null, upsert: async () => ({}) } };
-  const queue = {};
   try {
-    const svc = new BotService(capture, ai, prisma, queue);
+    const svc = new BotService(capture, ai);
     await svc.onModuleInit();
     assert.equal(svc.isWebhookMode(), true);
 

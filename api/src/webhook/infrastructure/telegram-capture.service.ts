@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { TgFrom } from "@malakapro/bot-core";
-import { PrismaService } from "../prisma/prisma.service";
-import { cleanStartParam, profileFields } from "../auth/domain/telegram-profile";
+import { PrismaService } from "../../prisma/prisma.service";
+import { cleanStartParam, profileFields } from "../../auth/domain/telegram-profile";
 
 /** Bot hodisalarini (/start, bloklash) foydalanuvchi yozuviga yozadi. */
 @Injectable()
