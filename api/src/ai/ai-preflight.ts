@@ -3,7 +3,7 @@ import { logger } from "../common/logger";
 import { AiGuard } from "./domain/guard";
 import { detectReplyLang, resolveReplyLang, type ReplyLang } from "./domain/lang";
 import { guardReply, nonTaskReply } from "./domain/replies";
-import { isTaskIntent, routeMessage, type ClassifyFn, type Intent } from "./ai-router";
+import { isTaskIntent, routeMessage, type ClassifyFn, type Intent } from "./application/router";
 
 /** Everything that runs BEFORE the quota check: guard, reply language, intent routing. */
 export interface PreflightDeps {

@@ -21,7 +21,7 @@ import {
   parseDailyStart,
   tashkentDate,
   tashkentMinutes,
-} from "../dist/ai/ai-daily.js";
+} from "../dist/ai/application/daily.js";
 import { parseArgs, run as runScript } from "../scripts/daily-post.mjs";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";

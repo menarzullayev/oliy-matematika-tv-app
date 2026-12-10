@@ -6,7 +6,7 @@ import {
   validateClassifyResult,
   isIntent,
   INTENTS,
-} from "../dist/ai/ai-router.js";
+} from "../dist/ai/application/router.js";
 import { nonTaskReply, guardReply, langChangedReply } from "../dist/ai/domain/replies.js";
 
 const intent = (t, img = false) => heuristicIntent(t, img).intent;

@@ -25,7 +25,7 @@ import {
   tashkentDate,
   tashkentMinutes,
   type DailyAct,
-} from "./ai-daily";
+} from "./application/daily";
 
 export interface DailyGenResult {
   status: "ok" | "empty" | "error";
