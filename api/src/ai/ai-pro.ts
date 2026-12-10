@@ -191,7 +191,7 @@ export class AiProService {
     private readonly prisma: PrismaService,
     private readonly deps: ProDeps,
   ) {
-    this.store = new PrismaProStore(prisma);
+    this.store = new PrismaProStore(prisma, prisma);
   }
 
   private secret(): string {
@@ -327,11 +327,8 @@ export class AiProService {
       user = await this.upsertUser(p.from);
       const u = user;
       const v = validateStarsPayment(p, u.id, this.secret());
-      outcome = await this.prisma.$transaction(async (tx): Promise<PaymentOutcome> => {
-        if (
-          await tx.aiPayment.findUnique({ where: { chargeId: p.chargeId }, select: { id: true } })
-        )
-          return { kind: "replay" };
+      outcome = await this.store.transaction(async (tx): Promise<PaymentOutcome> => {
+        if (await tx.paymentIdOf(p.chargeId)) return { kind: "replay" };
         const base = {
           userId: u.id,
           chargeId: p.chargeId,
@@ -342,45 +339,39 @@ export class AiProService {
           invoicePayload: String(p.invoicePayload).slice(0, 200),
         };
         if (!v.ok) {
-          await tx.aiPayment.create({ data: { ...base, status: "rejected" } });
+          await tx.createPayment({ ...base, status: "rejected" });
           return { kind: "rejected", reason: v.reason };
         }
         const { expiresAt, trusted } = computeExpiry(p.subscriptionExpirationDate, now);
         if (!trusted)
           logger.warn("pro_expiry_untrusted", { hasDate: p.subscriptionExpirationDate != null });
-        const existing = await tx.aiSubscription.findFirst({
-          where: { userId: u.id, invoicePayload: p.invoicePayload },
-        });
+        // a new invoice payload is a new subscription (the double-subscription case, pinned by the #35 characterization)
+        const existing = await tx.subscriptionByUserPayload(u.id, p.invoicePayload);
         let sub;
         if (existing) {
           const next = new Date(Math.max(existing.expiresAt.getTime(), expiresAt));
-          sub = await tx.aiSubscription.update({
-            where: { id: existing.id },
-            data: {
-              expiresAt: next,
-              status: "active",
-              lastChargeId: p.chargeId,
-              isRecurring: existing.isRecurring || p.isRecurring === true,
-            },
+          sub = await tx.updateSubscription(existing.id, {
+            expiresAt: next,
+            status: "active",
+            lastChargeId: p.chargeId,
+            isRecurring: existing.isRecurring || p.isRecurring === true,
           });
         } else {
           newSub = true;
-          sub = await tx.aiSubscription.create({
-            data: {
-              userId: u.id,
-              plan: "pro",
-              status: "active",
-              startsAt: now,
-              expiresAt: new Date(expiresAt),
-              isRecurring: p.isRecurring === true,
-              chargeId: p.chargeId,
-              lastChargeId: p.chargeId,
-              starsAmount: base.starsAmount,
-              invoicePayload: p.invoicePayload,
-            },
+          sub = await tx.createSubscription({
+            userId: u.id,
+            plan: "pro",
+            status: "active",
+            startsAt: now,
+            expiresAt: new Date(expiresAt),
+            isRecurring: p.isRecurring === true,
+            chargeId: p.chargeId,
+            lastChargeId: p.chargeId,
+            starsAmount: base.starsAmount,
+            invoicePayload: p.invoicePayload,
           });
         }
-        await tx.aiPayment.create({ data: { ...base, subscriptionId: sub.id, status: "paid" } });
+        await tx.createPayment({ ...base, subscriptionId: sub.id, status: "paid" });
         return { kind: newSub ? "granted" : "renewed", expiresAt: sub.expiresAt };
       });
     } catch (e) {
@@ -424,30 +415,21 @@ export class AiProService {
     chargeId: string,
     now: Date,
   ): Promise<{ changed: boolean; telegramId?: string }> {
-    return this.prisma.$transaction(async (tx) => {
-      const pay = await tx.aiPayment.findUnique({ where: { chargeId } });
+    return this.store.transaction(async (tx) => {
+      const pay = await tx.paymentByCharge(chargeId);
       if (!pay) return { changed: false };
-      const user = await tx.user.findUnique({
-        where: { id: pay.userId },
-        select: { telegramId: true },
-      });
+      const user = await tx.userTelegramOf(pay.userId);
       let changed = false;
       if (pay.status !== "refunded") {
-        await tx.aiPayment.update({
-          where: { id: pay.id },
-          data: { status: "refunded", refundedAt: now },
-        });
+        await tx.updatePayment(pay.id, { status: "refunded", refundedAt: now });
         changed = true;
       }
       if (pay.subscriptionId) {
-        const sub = await tx.aiSubscription.findUnique({ where: { id: pay.subscriptionId } });
+        const sub = await tx.subscriptionById(pay.subscriptionId);
         if (sub && sub.status !== "refunded") {
-          await tx.aiSubscription.update({
-            where: { id: sub.id },
-            data: {
-              status: "refunded",
-              expiresAt: sub.expiresAt.getTime() > now.getTime() ? now : sub.expiresAt,
-            },
+          await tx.updateSubscription(sub.id, {
+            status: "refunded",
+            expiresAt: sub.expiresAt.getTime() > now.getTime() ? now : sub.expiresAt,
           });
           changed = true;
         }

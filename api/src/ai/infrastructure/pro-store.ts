@@ -4,7 +4,47 @@ import type { ProPayment, ProStore, ProSubscription, ProUser } from "../applicat
 
 /** Prisma implementation of the Pro store; `db` is the root or the transaction client. */
 export class PrismaProStore implements ProStore {
-  constructor(private readonly db: Prisma.TransactionClient) {}
+  constructor(
+    private readonly db: Prisma.TransactionClient,
+    private readonly root?: PrismaService,
+  ) {}
+
+  transaction<T>(fn: (tx: ProStore) => Promise<T>): Promise<T> {
+    if (!this.root) throw new Error("pro_store_no_root");
+    return this.root.$transaction((tx) => fn(new PrismaProStore(tx, this.root)));
+  }
+
+  async paymentIdOf(chargeId: string): Promise<{ id: string } | null> {
+    return this.db.aiPayment.findUnique({ where: { chargeId }, select: { id: true } });
+  }
+
+  async createPayment(data: Record<string, unknown>): Promise<void> {
+    await this.db.aiPayment.create({ data: data as never });
+  }
+
+  async updatePayment(id: string, data: Record<string, unknown>): Promise<void> {
+    await this.db.aiPayment.update({ where: { id }, data: data as never });
+  }
+
+  async subscriptionByUserPayload(
+    userId: string,
+    invoicePayload: string,
+  ): Promise<ProSubscription | null> {
+    return this.db.aiSubscription.findFirst({ where: { userId, invoicePayload } });
+  }
+
+  async updateSubscription(
+    id: string,
+    data: Record<string, unknown>,
+  ): Promise<{ id: string; expiresAt: Date }> {
+    return this.db.aiSubscription.update({ where: { id }, data: data as never });
+  }
+
+  async createSubscription(
+    data: Record<string, unknown>,
+  ): Promise<{ id: string; expiresAt: Date }> {
+    return this.db.aiSubscription.create({ data: data as never });
+  }
 
   async userUpsert(telegramId: string, create: Record<string, unknown>): Promise<ProUser> {
     return this.db.user.upsert({

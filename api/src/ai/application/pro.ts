@@ -14,6 +14,7 @@ export interface ProSubscription {
 }
 
 export interface ProPayment {
+  id: string;
   status: string;
   userId: string;
   subscriptionId: string | null;
@@ -35,6 +36,20 @@ export interface ProStore {
   /** Marks lapsed subscriptions expired; returns how many changed. */
   expireDue(now: Date): Promise<number>;
   paymentByCharge(chargeId: string): Promise<ProPayment | null>;
+  /** Runs fn in one database transaction; `tx` is bound to it. */
+  transaction<T>(fn: (tx: ProStore) => Promise<T>): Promise<T>;
+  paymentIdOf(chargeId: string): Promise<{ id: string } | null>;
+  createPayment(data: Record<string, unknown>): Promise<void>;
+  updatePayment(id: string, data: Record<string, unknown>): Promise<void>;
+  subscriptionByUserPayload(
+    userId: string,
+    invoicePayload: string,
+  ): Promise<ProSubscription | null>;
+  updateSubscription(
+    id: string,
+    data: Record<string, unknown>,
+  ): Promise<{ id: string; expiresAt: Date }>;
+  createSubscription(data: Record<string, unknown>): Promise<{ id: string; expiresAt: Date }>;
 }
 
 /** The Pro plan of a user: Pro while an active or cancelled subscription has not expired. */
