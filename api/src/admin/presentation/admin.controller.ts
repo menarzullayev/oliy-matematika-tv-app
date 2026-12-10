@@ -13,9 +13,9 @@ import {
 import { JwtGuard } from "../../auth/jwt.guard";
 import { RolesGuard } from "../../auth/roles.guard";
 import { Roles } from "../../auth/roles.decorator";
-import { AdminService } from "../admin.service";
 import { AdminTestsService } from "../application/admin-tests.service";
 import { AdminCollectionsService } from "../application/admin-collections.service";
+import { AdminAnnouncementsService } from "../application/admin-announcements.service";
 import { AdminSimulatorsService } from "../application/admin-simulators.service";
 import { AdminCoursesService } from "../application/admin-courses.service";
 import { AdminTaxonomyService } from "../application/admin-taxonomy.service";
@@ -26,13 +26,13 @@ import { AdminUsersService } from "../application/admin-users.service";
 @Controller("admin")
 export class AdminController {
   constructor(
-    private readonly admin: AdminService,
     private readonly tests: AdminTestsService,
     private readonly collections: AdminCollectionsService,
     private readonly simulators: AdminSimulatorsService,
     private readonly courses: AdminCoursesService,
     private readonly taxonomy: AdminTaxonomyService,
     private readonly users: AdminUsersService,
+    private readonly announcements: AdminAnnouncementsService,
   ) {}
 
   @Post("tests")
@@ -239,25 +239,25 @@ export class AdminController {
   // ─────────────── [№21] E'lonlar ───────────────
   @Get("announcements")
   listAnnouncements() {
-    return this.admin.listAnnouncements();
+    return this.announcements.listAnnouncements();
   }
 
   @Post("announcements")
-  createAnnouncement(@Body() dto: Parameters<AdminService["createAnnouncement"]>[0]) {
-    return this.admin.createAnnouncement(dto);
+  createAnnouncement(@Body() dto: Parameters<AdminAnnouncementsService["createAnnouncement"]>[0]) {
+    return this.announcements.createAnnouncement(dto);
   }
 
   @Patch("announcements/:id")
   updateAnnouncement(
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateAnnouncement"]>[1],
+    @Body() dto: Parameters<AdminAnnouncementsService["updateAnnouncement"]>[1],
   ) {
-    return this.admin.updateAnnouncement(id, dto);
+    return this.announcements.updateAnnouncement(id, dto);
   }
 
   @Delete("announcements/:id")
   deleteAnnouncement(@Param("id") id: string) {
-    return this.admin.deleteAnnouncement(id);
+    return this.announcements.deleteAnnouncement(id);
   }
 
   // ─────────────── [T17/T30] Modullar va mavzular ───────────────

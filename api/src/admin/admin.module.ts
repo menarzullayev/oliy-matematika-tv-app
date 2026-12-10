@@ -1,7 +1,11 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { AdminService } from "./admin.service";
-import { AnalyticsService } from "./analytics.service";
+import { AnalyticsService } from "./application/analytics.service";
+import { ANALYTICS_REPOSITORY } from "./application/analytics.repository";
+import { PrismaAnalyticsRepository } from "./infrastructure/prisma-analytics.repository";
+import { AdminAnnouncementsService } from "./application/admin-announcements.service";
+import { ADMIN_ANNOUNCEMENTS_REPOSITORY } from "./application/admin-announcements.repository";
+import { PrismaAdminAnnouncementsRepository } from "./infrastructure/prisma-admin-announcements.repository";
 import { AdminTestsService } from "./application/admin-tests.service";
 import { AdminCollectionsService } from "./application/admin-collections.service";
 import { AdminSimulatorsService } from "./application/admin-simulators.service";
@@ -29,13 +33,13 @@ import { jwtSecret } from "../common/jwt-secret";
 @Module({
   imports: [JwtModule.register({ secret: jwtSecret() })],
   providers: [
-    AdminService,
     AdminTestsService,
     AdminCollectionsService,
     AdminSimulatorsService,
     AdminCoursesService,
     AdminTaxonomyService,
     AdminUsersService,
+    AdminAnnouncementsService,
     AnalyticsService,
     JwtGuard,
     RolesGuard,
@@ -45,6 +49,8 @@ import { jwtSecret } from "../common/jwt-secret";
     { provide: ADMIN_COURSES_REPOSITORY, useClass: PrismaAdminCoursesRepository },
     { provide: ADMIN_TAXONOMY_REPOSITORY, useClass: PrismaAdminTaxonomyRepository },
     { provide: ADMIN_USERS_REPOSITORY, useClass: PrismaAdminUsersRepository },
+    { provide: ADMIN_ANNOUNCEMENTS_REPOSITORY, useClass: PrismaAdminAnnouncementsRepository },
+    { provide: ANALYTICS_REPOSITORY, useClass: PrismaAnalyticsRepository },
   ],
   controllers: [AdminController, AnalyticsController],
 })
