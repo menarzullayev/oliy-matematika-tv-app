@@ -58,12 +58,29 @@ function isFileTarget(abs) {
   return existsSync(abs) && statSync(abs).isFile();
 }
 
+/** The Telegram bot packages: allowed in presentation and infrastructure only (see allowedPackage). */
+function isGrammy(source) {
+  return (
+    source === "grammy" ||
+    source.startsWith("grammy/") ||
+    source === "@malakapro/bot-core" ||
+    source.startsWith("@malakapro/bot-core/")
+  );
+}
+
 function allowedPackage(layer, source) {
   if (source.startsWith("node:") || BUILTIN.has(source)) return true;
   if (layer === "domain") return source === "@malakapro/shared";
   if (layer === "application") return source === "@nestjs/common" || source === "@malakapro/shared";
+  // grammy and @malakapro/bot-core: the Telegram inbound side (update routing, handlers, the webhook controller).
+  // Never in domain or application: their types must not leak into a port.
   if (layer === "presentation")
-    return source.startsWith("@nestjs/") || source === "zod" || source === "socket.io";
+    return (
+      source.startsWith("@nestjs/") ||
+      source === "zod" ||
+      source === "socket.io" ||
+      isGrammy(source)
+    );
   // pdfkit and qrcode: the certificate PDF and QR adapters (L2-2); no other feature uses them.
   if (layer === "infrastructure")
     return (
@@ -72,7 +89,9 @@ function allowedPackage(layer, source) {
       source.startsWith("@prisma/") ||
       source === "@nestjs/jwt" ||
       source === "pdfkit" ||
-      source === "qrcode"
+      source === "qrcode" ||
+      // grammy and @malakapro/bot-core: the Telegram outbound side (sending through a port the application owns).
+      isGrammy(source)
     );
   if (layer === "module") return source.startsWith("@nestjs/");
   return false;
