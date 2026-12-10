@@ -243,14 +243,13 @@ test(
     assert.equal(sent[0].t, "rich");
     assert.equal(sent[0].md, LONG);
     assert.equal(sent[0].reply, 55);
-    assert.ok(
-      calls.some(
-        (c) =>
-          c.method === "editMessageReplyMarkup" &&
-          c.body.message_id === 55 &&
-          c.body.reply_markup.inline_keyboard.length === 0,
-      ),
-    );
+    const clear = calls.filter((c) => c.method === "editMessageReplyMarkup");
+    assert.deepEqual(clear, [
+      {
+        method: "editMessageReplyMarkup",
+        body: { chat_id: tg + 3, message_id: 55, reply_markup: { inline_keyboard: [] } },
+      },
+    ]);
     assert.equal(await prisma.aiJob.count(), 1, "yangi ish yaratilmadi");
     assert.deepEqual(await queue.usage(u.id), before, "kunlik kvota o'zgarmadi");
   },
