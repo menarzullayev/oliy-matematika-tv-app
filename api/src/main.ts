@@ -9,7 +9,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { ResponseInterceptor } from "./common/response.interceptor";
-import { ReengageService } from "./user/reengage.service";
+import { ReengageLoop } from "./user/presentation/reengage-loop";
 import { AllExceptionsFilter } from "./common/exception.filter";
 import { logger } from "./common/logger";
 import { checkProductionEnv } from "./common/env-guard";
@@ -47,7 +47,7 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? 8010);
   await app.listen(port, "0.0.0.0");
   // [№14] Re-engagement soatlik tsikli (REENGAGE_ENABLED=1 bo'lganda)
-  app.get(ReengageService).start();
+  app.get(ReengageLoop).start();
   logger.info("api_started", { port });
 }
 void bootstrap();

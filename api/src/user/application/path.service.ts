@@ -1,6 +1,10 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { PRACTICE_KINDS } from "../common/kinds";
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  USER_REPOSITORY,
+  type ModuleRow,
+  type TranslationRow,
+  type UserRepository,
+} from "./user.repository";
 
 /**
  * [№17] Tayyorgarlik yo'li — modul kesimida vertikal ketma-ketlik:
@@ -23,20 +27,17 @@ export interface PathNode {
   meta?: string;
 }
 
-function tr<T extends { lang: string }>(arr: T[], lang: string): T | undefined {
+function tr<T extends TranslationRow>(arr: T[], lang: string): T | undefined {
   return arr.find((x) => x.lang === lang) ?? arr.find((x) => x.lang === "uz") ?? arr[0];
 }
 
 @Injectable()
 export class PathService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(USER_REPOSITORY) private readonly repo: UserRepository) {}
 
   /** Foydalanuvchi premium/admin ekanini aniqlaydi (paywall belgilash uchun). */
   private async hasPremium(userId: string): Promise<boolean> {
-    const u = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isPremium: true, role: true },
-    });
+    const u = await this.repo.findUserAccess(userId);
     return u?.role === "admin" || u?.role === "superadmin" || u?.isPremium === true;
   }
 
@@ -47,67 +48,23 @@ export class PathService {
   async path(userId: string, lang: string, moduleId?: string) {
     const premium = await this.hasPremium(userId);
     const mod = moduleId
-      ? await this.prisma.module.findFirst({
-          where: { id: moduleId, isDeleted: false, isActive: true },
-          include: { translations: true },
-        })
+      ? await this.repo.findActiveModule(moduleId)
       : await this.pickModule(userId, lang);
     if (!mod) return { module: null, nodes: [] as PathNode[], progress: 0 };
 
-    const [materials, courses, tests, sims] = await Promise.all([
+    const [mat, course, tests, sim] = await Promise.all([
       // MaterialModule Module'ga bog'lanmagan — kategoriya bo'yicha moslashtiriladi
-      this.prisma.materialModule.findMany({
-        where: { isDeleted: false, isActive: true, category: mod.category },
-        include: { translations: true, _count: { select: { topics: true } } },
-        orderBy: { order: "asc" },
-        take: 1,
-      }),
-      this.prisma.course.findMany({
-        where: { isDeleted: false, isActive: true, moduleId: mod.id },
-        include: {
-          translations: true,
-          lessons: {
-            where: { isDeleted: false },
-            orderBy: { order: "asc" },
-            include: { translations: true },
-          },
-        },
-        orderBy: { createdAt: "asc" },
-        take: 1,
-      }),
-      this.prisma.test.findMany({
-        where: { isDeleted: false, isActive: true, moduleId: mod.id },
-        include: { translations: true },
-        orderBy: { createdAt: "asc" },
-        take: 3,
-      }),
-      this.prisma.simulator.findMany({
-        where: { isDeleted: false, isActive: true },
-        include: { translations: true },
-        orderBy: { createdAt: "asc" },
-        take: 1,
-      }),
+      this.repo.findFirstMaterialInCategory(mod.category),
+      this.repo.findFirstCourseForModule(mod.id),
+      this.repo.listTestsForModule(mod.id),
+      this.repo.findFirstActiveSimulator(),
     ]);
 
     // Real progress
     const [doneLessons, doneTests, doneSims] = await Promise.all([
-      this.prisma.lessonAttempt.findMany({
-        where: { userId, status: "completed" },
-        select: { lessonId: true },
-      }),
-      this.prisma.attempt.findMany({
-        where: {
-          userId,
-          status: "completed",
-          kind: { notIn: [...PRACTICE_KINDS] },
-          testId: { not: null },
-        },
-        select: { testId: true, percentage: true },
-      }),
-      this.prisma.simulatorAttempt.findMany({
-        where: { userId, status: "completed" },
-        select: { simulatorId: true },
-      }),
+      this.repo.listCompletedLessonIds(userId),
+      this.repo.listCompletedTestBests(userId),
+      this.repo.listCompletedSimulatorIds(userId),
     ]);
     const lessonDone = new Set(doneLessons.map((x) => x.lessonId));
     const testBest = new Map<string, number>();
@@ -126,7 +83,6 @@ export class PathService {
       meta?: string;
     }[] = [];
 
-    const mat = materials[0];
     if (mat) {
       raw.push({
         kind: "material",
@@ -139,7 +95,6 @@ export class PathService {
         meta: `${mat._count.topics}`,
       });
     }
-    const course = courses[0];
     for (const l of course?.lessons ?? []) {
       raw.push({
         kind: "lesson",
@@ -160,7 +115,6 @@ export class PathService {
         meta: best != null ? String(best) : undefined,
       });
     }
-    const sim = sims[0];
     if (sim) {
       raw.push({
         kind: "simulator",
@@ -199,11 +153,8 @@ export class PathService {
   }
 
   /** Eng zaif (yoki birinchi kontentli) modul — halol tanlov, fabrikatsiya yo'q. */
-  private async pickModule(userId: string, _lang: string) {
-    const logs = await this.prisma.answerLog.findMany({
-      where: { attempt: { userId, kind: { notIn: [...PRACTICE_KINDS] } } },
-      select: { isCorrect: true, attempt: { select: { test: { select: { moduleId: true } } } } },
-    });
+  private async pickModule(userId: string, _lang: string): Promise<ModuleRow | null> {
+    const logs = await this.repo.listRealAnswerLogs(userId);
     const agg = new Map<string, { total: number; correct: number }>();
     for (const l of logs) {
       const mid = l.attempt.test?.moduleId;
@@ -217,20 +168,9 @@ export class PathService {
       .filter(([, v]) => v.total >= 5)
       .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)[0]?.[0];
     if (weakest) {
-      const m = await this.prisma.module.findFirst({
-        where: { id: weakest, isDeleted: false, isActive: true },
-        include: { translations: true },
-      });
+      const m = await this.repo.findActiveModule(weakest);
       if (m) return m;
     }
-    return this.prisma.module.findFirst({
-      where: {
-        isDeleted: false,
-        isActive: true,
-        tests: { some: { isDeleted: false, isActive: true } },
-      },
-      include: { translations: true },
-      orderBy: { order: "asc" },
-    });
+    return this.repo.findFirstModuleWithTests();
   }
 }

@@ -9,7 +9,7 @@ import {
 import { extendByDays } from "../dist/shared/domain/subscription.js";
 import { canAccessTier, tierCatalog } from "../dist/payment/domain/tiers.js";
 import { TIER_RANK } from "../dist/shared/domain/tiers.js";
-import { rankUsers, referralReward, profileStats } from "../dist/user/ranking.js";
+import { rankUsers, referralReward, profileStats } from "../dist/user/domain/ranking.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 

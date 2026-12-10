@@ -1,12 +1,12 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { randomBytes } from "crypto";
-import { PrismaService } from "../prisma/prisma.service";
-import { PRACTICE_KINDS } from "../common/kinds";
+import { USER_REPOSITORY, type ScoreRow, type UserRepository } from "./user.repository";
 
 /**
  * [№22] Jamoa/maktab musobaqasi + [№25] Liga tizimi.
@@ -29,7 +29,7 @@ const DIVISIONS = [
 
 @Injectable()
 export class GroupService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(USER_REPOSITORY) private readonly repo: UserRepository) {}
 
   private genCode(): string {
     const b = randomBytes(6);
@@ -42,53 +42,39 @@ export class GroupService {
     if (clean.length < 2) throw new BadRequestException("Jamoa nomi juda qisqa");
     let code = this.genCode();
     for (let i = 0; i < 5; i++) {
-      const dup = await this.prisma.group.findUnique({ where: { code } });
+      const dup = await this.repo.findGroupByCode(code);
       if (!dup) break;
       code = this.genCode();
     }
-    const g = await this.prisma.group.create({
-      data: { name: clean, code, ownerId: userId, members: { create: { userId } } },
-    });
+    const g = await this.repo.createGroup(clean, code, userId);
     return { id: g.id, name: g.name, code: g.code };
   }
 
   /** Kod bilan qo'shilish. */
   async join(userId: string, code: string) {
-    const g = await this.prisma.group.findUnique({
-      where: { code: (code ?? "").trim().toUpperCase() },
-      include: { _count: { select: { members: true } } },
-    });
+    const g = await this.repo.findGroupByCodeWithCount((code ?? "").trim().toUpperCase());
     if (!g) throw new NotFoundException("Jamoa topilmadi");
     if (g._count.members >= MEMBER_LIMIT) throw new BadRequestException("Jamoa to'lgan");
-    const exists = await this.prisma.groupMember.findUnique({
-      where: { groupId_userId: { groupId: g.id, userId } },
-    });
+    const exists = await this.repo.findGroupMember(g.id, userId);
     if (exists) return { id: g.id, name: g.name, code: g.code, joined: false };
-    await this.prisma.groupMember.create({ data: { groupId: g.id, userId } });
+    await this.repo.addGroupMember(g.id, userId);
     return { id: g.id, name: g.name, code: g.code, joined: true };
   }
 
   async leave(userId: string, groupId: string) {
-    const g = await this.prisma.group.findUnique({ where: { id: groupId } });
+    const g = await this.repo.findGroupById(groupId);
     if (!g) throw new NotFoundException("Jamoa topilmadi");
     if (g.ownerId === userId) throw new ForbiddenException("Ega jamoani tark eta olmaydi");
-    await this.prisma.groupMember.deleteMany({ where: { groupId, userId } });
+    await this.repo.removeGroupMember(groupId, userId);
     return { left: true };
   }
 
   /** Foydalanuvchining jamoasi + a'zolar reytingi (real ball) + jamoa o'rni. */
   async myGroup(userId: string) {
-    const membership = await this.prisma.groupMember.findFirst({
-      where: { userId },
-      include: { group: true },
-      orderBy: { joinedAt: "asc" },
-    });
+    const membership = await this.repo.findFirstGroupMembership(userId);
     if (!membership) return { group: null };
     const g = membership.group;
-    const members = await this.prisma.groupMember.findMany({
-      where: { groupId: g.id },
-      include: { user: { select: { id: true, fullName: true } } },
-    });
+    const members = await this.repo.listGroupMembers(g.id);
     const scores = await this.scoresFor(members.map((m) => m.userId));
     const rows = members
       .map((m) => ({
@@ -107,7 +93,7 @@ export class GroupService {
         isOwner: g.ownerId === userId,
         memberCount: rows.length,
         totalScore: total,
-        ...(await this.divisionOf(total)),
+        ...this.divisionOf(total),
       },
       members: rows,
     };
@@ -115,10 +101,7 @@ export class GroupService {
 
   /** Jamoalar reytingi — a'zolar real ballari yig'indisi bo'yicha. */
   async leaderboard(limit = 20) {
-    const groups = await this.prisma.group.findMany({
-      include: { members: { select: { userId: true } } },
-      take: 100,
-    });
+    const groups = await this.repo.listGroupsWithMembers(100);
     if (!groups.length) return { groups: [] };
     const allIds = [...new Set(groups.flatMap((g) => g.members.map((m) => m.userId)))];
     const scores = await this.scoresFor(allIds);
@@ -138,10 +121,7 @@ export class GroupService {
   /** Real ballar: yakunlangan, mashq bo'lmagan urinishlar score yig'indisi. */
   private async scoresFor(userIds: string[]): Promise<Map<string, number>> {
     if (!userIds.length) return new Map();
-    const rows = await this.prisma.attempt.findMany({
-      where: { userId: { in: userIds }, status: "completed", kind: { notIn: [...PRACTICE_KINDS] } },
-      select: { userId: true, score: true },
-    });
+    const rows: ScoreRow[] = await this.repo.listRankScoresFor(userIds);
     const m = new Map<string, number>();
     for (const r of rows) m.set(r.userId, (m.get(r.userId) ?? 0) + r.score);
     return m;
@@ -151,7 +131,7 @@ export class GroupService {
    * [№25] Divizion — feature flag bilan. O'chirilgan bo'lsa `division: null`
    * qaytadi va client hech narsa ko'rsatmaydi (yolg'on liga yo'q).
    */
-  private async divisionOf(totalScore: number) {
+  private divisionOf(totalScore: number) {
     if (process.env.LEAGUES_ENABLED !== "1")
       return { division: null as string | null, nextDivisionAt: null as number | null };
     let cur = DIVISIONS[0];
