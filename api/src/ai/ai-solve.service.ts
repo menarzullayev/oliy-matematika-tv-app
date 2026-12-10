@@ -1375,11 +1375,9 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (ok) {
       await this.sendRich(chatId, res.message!, messageId);
       if (messageId)
-        await this.tgCall("editMessageReplyMarkup", {
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: { inline_keyboard: [] },
-        }).catch(() => {});
+        await this.tgCall("editMessageReplyMarkup", clearKeyboard(chatId, messageId)).catch(
+          () => {},
+        );
     } else {
       await this.sendText(
         chatId,
