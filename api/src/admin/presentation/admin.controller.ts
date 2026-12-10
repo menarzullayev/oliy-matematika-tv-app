@@ -16,6 +16,9 @@ import { Roles } from "../../auth/roles.decorator";
 import { AdminService } from "../admin.service";
 import { AdminTestsService } from "../application/admin-tests.service";
 import { AdminCollectionsService } from "../application/admin-collections.service";
+import { AdminSimulatorsService } from "../application/admin-simulators.service";
+import { AdminCoursesService } from "../application/admin-courses.service";
+import { AdminTaxonomyService } from "../application/admin-taxonomy.service";
 
 @UseGuards(JwtGuard, RolesGuard)
 @Roles("admin", "superadmin")
@@ -25,6 +28,9 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly tests: AdminTestsService,
     private readonly collections: AdminCollectionsService,
+    private readonly simulators: AdminSimulatorsService,
+    private readonly courses: AdminCoursesService,
+    private readonly taxonomy: AdminTaxonomyService,
   ) {}
 
   @Post("tests")
@@ -94,82 +100,88 @@ export class AdminController {
 
   // ─────────────── Simulyator (M2) ───────────────
   @Post("simulators")
-  createSimulator(@Body() dto: Parameters<AdminService["createSimulator"]>[0]) {
-    return this.admin.createSimulator(dto);
+  createSimulator(@Body() dto: Parameters<AdminSimulatorsService["createSimulator"]>[0]) {
+    return this.simulators.createSimulator(dto);
   }
 
   @Get("simulators")
   listSimulators() {
-    return this.admin.listSimulators();
+    return this.simulators.listSimulators();
   }
 
   @Patch("simulators/:id")
   updateSimulator(
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateSimulator"]>[1],
+    @Body() dto: Parameters<AdminSimulatorsService["updateSimulator"]>[1],
   ) {
-    return this.admin.updateSimulator(id, dto);
+    return this.simulators.updateSimulator(id, dto);
   }
 
   @Delete("simulators/:id")
   removeSimulator(@Param("id") id: string) {
-    return this.admin.softDeleteSimulator(id);
+    return this.simulators.softDeleteSimulator(id);
   }
 
   // ─────────────── [Y2] Situatsiya muharriri (mavjud simulyatorga) ───────────────
   @Get("simulators/:id/detail")
   simulatorDetail(@Param("id") id: string, @Query("lang") lang = "uz") {
-    return this.admin.getSimulatorDetail(id, lang);
+    return this.simulators.getSimulatorDetail(id, lang);
   }
 
   @Post("simulators/:id/situations")
   createSituation(
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["createSituation"]>[1],
+    @Body() dto: Parameters<AdminSimulatorsService["createSituation"]>[1],
   ) {
-    return this.admin.createSituation(id, dto);
+    return this.simulators.createSituation(id, dto);
   }
 
   @Delete("situations/:id")
   removeSituation(@Param("id") id: string) {
-    return this.admin.softDeleteSituation(id);
+    return this.simulators.softDeleteSituation(id);
   }
 
   // ─────────────── Kurs / Dars (M3) ───────────────
   @Post("courses")
-  createCourse(@Body() dto: Parameters<AdminService["createCourse"]>[0]) {
-    return this.admin.createCourse(dto);
+  createCourse(@Body() dto: Parameters<AdminCoursesService["createCourse"]>[0]) {
+    return this.courses.createCourse(dto);
   }
 
   @Get("courses")
   listCourses() {
-    return this.admin.listCourses();
+    return this.courses.listCourses();
   }
 
   @Patch("courses/:id")
-  updateCourse(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateCourse"]>[1]) {
-    return this.admin.updateCourse(id, dto);
+  updateCourse(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminCoursesService["updateCourse"]>[1],
+  ) {
+    return this.courses.updateCourse(id, dto);
   }
 
   @Delete("courses/:id")
   removeCourse(@Param("id") id: string) {
-    return this.admin.softDeleteCourse(id);
+    return this.courses.softDeleteCourse(id);
   }
 
   // ─────────────── Dars CRUD (mavjud kursga) ───────────────
   @Post("courses/:id/lessons")
-  addLesson(@Param("id") id: string, @Body() dto: Parameters<AdminService["addLesson"]>[1]) {
-    return this.admin.addLesson(id, dto);
+  addLesson(@Param("id") id: string, @Body() dto: Parameters<AdminCoursesService["addLesson"]>[1]) {
+    return this.courses.addLesson(id, dto);
   }
 
   @Patch("lessons/:id")
-  updateLesson(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateLesson"]>[1]) {
-    return this.admin.updateLesson(id, dto);
+  updateLesson(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminCoursesService["updateLesson"]>[1],
+  ) {
+    return this.courses.updateLesson(id, dto);
   }
 
   @Delete("lessons/:id")
   removeLesson(@Param("id") id: string) {
-    return this.admin.softDeleteLesson(id);
+    return this.courses.softDeleteLesson(id);
   }
 
   // ─────────────── Test to'plamlari (Collections) ───────────────
@@ -249,26 +261,29 @@ export class AdminController {
   // ─────────────── [T17/T30] Modullar va mavzular ───────────────
   @Get("modules")
   listModules() {
-    return this.admin.listModules();
+    return this.taxonomy.listModules();
   }
 
   @Get("topics")
   listTopics(@Query("moduleId") moduleId?: string) {
-    return this.admin.listTopics(moduleId);
+    return this.taxonomy.listTopics(moduleId);
   }
 
   @Post("topics")
-  createTopic(@Body() dto: Parameters<AdminService["createTopic"]>[0]) {
-    return this.admin.createTopic(dto);
+  createTopic(@Body() dto: Parameters<AdminTaxonomyService["createTopic"]>[0]) {
+    return this.taxonomy.createTopic(dto);
   }
 
   @Patch("topics/:id")
-  updateTopic(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateTopic"]>[1]) {
-    return this.admin.updateTopic(id, dto);
+  updateTopic(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminTaxonomyService["updateTopic"]>[1],
+  ) {
+    return this.taxonomy.updateTopic(id, dto);
   }
 
   @Delete("topics/:id")
   deleteTopic(@Param("id") id: string) {
-    return this.admin.deleteTopic(id);
+    return this.taxonomy.deleteTopic(id);
   }
 }

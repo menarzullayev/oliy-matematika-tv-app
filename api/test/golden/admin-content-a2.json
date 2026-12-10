@@ -1,0 +1,879 @@
+[
+  {
+    "label": "create simulator",
+    "method": "POST",
+    "path": "/admin/simulators",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id1>",
+        "situationCount": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create simulator (defaults)",
+    "method": "POST",
+    "path": "/admin/simulators",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id2>",
+        "situationCount": 0
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list simulators",
+    "method": "GET",
+    "path": "/admin/simulators",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id2>",
+          "name": "Sim 2",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 60,
+          "situationCount": 0
+        },
+        {
+          "id": "<id3>",
+          "name": "Direktor kuni",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": true,
+          "passPercent": 60,
+          "situationCount": 3
+        },
+        {
+          "id": "<id4>",
+          "name": "Bog'cha mudirasi",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 60,
+          "situationCount": 4
+        },
+        {
+          "id": "<id5>",
+          "name": "Qanday ta'lim menejerisiz?",
+          "mode": "psycho",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 0,
+          "situationCount": 8
+        },
+        {
+          "id": "<id1>",
+          "name": "Sim",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": true,
+          "passPercent": 55,
+          "situationCount": 1
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "simulator detail",
+    "method": "GET",
+    "path": "/admin/simulators/<id1>/detail",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "situations": [
+          {
+            "id": "<id6>",
+            "order": 1,
+            "content": "S1",
+            "choices": [
+              {
+                "id": "<id7>",
+                "order": 1,
+                "text": "c1"
+              },
+              {
+                "id": "<id8>",
+                "order": 2,
+                "text": "c2"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "simulator detail ru",
+    "method": "GET",
+    "path": "/admin/simulators/<id1>/detail?lang=ru",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "situations": [
+          {
+            "id": "<id6>",
+            "order": 1,
+            "content": "S1",
+            "choices": [
+              {
+                "id": "<id7>",
+                "order": 1,
+                "text": "c1"
+              },
+              {
+                "id": "<id8>",
+                "order": 2,
+                "text": "c2"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update simulator",
+    "method": "PATCH",
+    "path": "/admin/simulators/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update simulator ranks",
+    "method": "PATCH",
+    "path": "/admin/simulators/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add situation",
+    "method": "POST",
+    "path": "/admin/simulators/<id1>/situations",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id9>",
+        "simulatorId": "<id1>",
+        "choiceCount": 2
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add situation with one choice",
+    "method": "POST",
+    "path": "/admin/simulators/<id1>/situations",
+    "status": 400,
+    "body": {
+      "status_code": 400,
+      "data": null,
+      "message": "Kamida 2 ta tanlov kerak"
+    }
+  },
+  {
+    "label": "add situation to unknown simulator",
+    "method": "POST",
+    "path": "/admin/simulators/<id10>/situations",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Simulyator topilmadi"
+    }
+  },
+  {
+    "label": "detail after situation",
+    "method": "GET",
+    "path": "/admin/simulators/<id1>/detail",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "situations": [
+          {
+            "id": "<id6>",
+            "order": 1,
+            "content": "S1",
+            "choices": [
+              {
+                "id": "<id7>",
+                "order": 1,
+                "text": "c1"
+              },
+              {
+                "id": "<id8>",
+                "order": 2,
+                "text": "c2"
+              }
+            ]
+          },
+          {
+            "id": "<id9>",
+            "order": 2,
+            "content": "S2",
+            "choices": [
+              {
+                "id": "<id11>",
+                "order": 1,
+                "text": "x"
+              },
+              {
+                "id": "<id12>",
+                "order": 2,
+                "text": "y"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete situation",
+    "method": "DELETE",
+    "path": "/admin/situations/<id9>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id9>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete unknown situation",
+    "method": "DELETE",
+    "path": "/admin/situations/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Situatsiya topilmadi"
+    }
+  },
+  {
+    "label": "delete simulator",
+    "method": "DELETE",
+    "path": "/admin/simulators/<id1>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id1>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list simulators after delete",
+    "method": "GET",
+    "path": "/admin/simulators",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id2>",
+          "name": "Sim 2",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 60,
+          "situationCount": 0
+        },
+        {
+          "id": "<id3>",
+          "name": "Direktor kuni",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": true,
+          "passPercent": 60,
+          "situationCount": 3
+        },
+        {
+          "id": "<id4>",
+          "name": "Bog'cha mudirasi",
+          "mode": "sim",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 60,
+          "situationCount": 4
+        },
+        {
+          "id": "<id5>",
+          "name": "Qanday ta'lim menejerisiz?",
+          "mode": "psycho",
+          "tier": "free",
+          "isDemo": false,
+          "passPercent": 0,
+          "situationCount": 8
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update unknown simulator",
+    "method": "PATCH",
+    "path": "/admin/simulators/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Simulyator topilmadi"
+    }
+  },
+  {
+    "label": "delete unknown simulator",
+    "method": "DELETE",
+    "path": "/admin/simulators/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Simulyator topilmadi"
+    }
+  },
+  {
+    "label": "detail unknown simulator",
+    "method": "GET",
+    "path": "/admin/simulators/<id10>/detail",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Simulyator topilmadi"
+    }
+  },
+  {
+    "label": "create course",
+    "method": "POST",
+    "path": "/admin/courses",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id13>",
+        "lessonsCount": 1
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create course (defaults)",
+    "method": "POST",
+    "path": "/admin/courses",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id14>",
+        "lessonsCount": 0
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list courses",
+    "method": "GET",
+    "path": "/admin/courses",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id14>",
+          "title": "K2",
+          "category": "geo",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": false,
+          "lessonsCount": 0
+        },
+        {
+          "id": "<id15>",
+          "title": "Ta'lim rahbari uchun boshqaruv asoslari",
+          "category": "school",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": true,
+          "lessonsCount": 3
+        },
+        {
+          "id": "<id16>",
+          "title": "Bog'cha rahbari uchun pedagogik yetakchilik",
+          "category": "kindergarten",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": false,
+          "lessonsCount": 3
+        },
+        {
+          "id": "<id13>",
+          "title": "K",
+          "category": "algebra",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": true,
+          "lessonsCount": 1
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update course",
+    "method": "PATCH",
+    "path": "/admin/courses/<id13>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id13>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add lesson",
+    "method": "POST",
+    "path": "/admin/courses/<id13>/lessons",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id17>"
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update lesson",
+    "method": "PATCH",
+    "path": "/admin/lessons/<id17>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id17>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update lesson translation with steps",
+    "method": "PATCH",
+    "path": "/admin/lessons/<id17>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id17>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "add lesson to unknown course",
+    "method": "POST",
+    "path": "/admin/courses/<id10>/lessons",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Kurs topilmadi"
+    }
+  },
+  {
+    "label": "update unknown lesson",
+    "method": "PATCH",
+    "path": "/admin/lessons/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Dars topilmadi"
+    }
+  },
+  {
+    "label": "delete lesson",
+    "method": "DELETE",
+    "path": "/admin/lessons/<id17>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id17>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete unknown lesson",
+    "method": "DELETE",
+    "path": "/admin/lessons/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Dars topilmadi"
+    }
+  },
+  {
+    "label": "update unknown course",
+    "method": "PATCH",
+    "path": "/admin/courses/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Kurs topilmadi"
+    }
+  },
+  {
+    "label": "delete course",
+    "method": "DELETE",
+    "path": "/admin/courses/<id13>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id13>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete unknown course",
+    "method": "DELETE",
+    "path": "/admin/courses/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Kurs topilmadi"
+    }
+  },
+  {
+    "label": "list courses after delete",
+    "method": "GET",
+    "path": "/admin/courses",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id14>",
+          "title": "K2",
+          "category": "geo",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": false,
+          "lessonsCount": 0
+        },
+        {
+          "id": "<id15>",
+          "title": "Ta'lim rahbari uchun boshqaruv asoslari",
+          "category": "school",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": true,
+          "lessonsCount": 3
+        },
+        {
+          "id": "<id16>",
+          "title": "Bog'cha rahbari uchun pedagogik yetakchilik",
+          "category": "kindergarten",
+          "tier": "free",
+          "isPremium": false,
+          "isDemo": false,
+          "lessonsCount": 3
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list modules",
+    "method": "GET",
+    "path": "/admin/modules",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id18>",
+          "name": "Bog'cha rahbariyati",
+          "category": "kindergarten",
+          "isActive": true,
+          "topicCount": 0,
+          "testCount": 1
+        },
+        {
+          "id": "<id19>",
+          "name": "Erta rivojlanish pedagogikasi",
+          "category": "kindergarten",
+          "isActive": true,
+          "topicCount": 0,
+          "testCount": 0
+        },
+        {
+          "id": "<id20>",
+          "name": "Maktab menejmenti",
+          "category": "school",
+          "isActive": true,
+          "topicCount": 0,
+          "testCount": 2
+        },
+        {
+          "id": "<id21>",
+          "name": "Ta'lim sifati va monitoring",
+          "category": "school",
+          "isActive": true,
+          "topicCount": 0,
+          "testCount": 1
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create topic",
+    "method": "POST",
+    "path": "/admin/topics",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id22>"
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create topic (defaults)",
+    "method": "POST",
+    "path": "/admin/topics",
+    "status": 201,
+    "body": {
+      "status_code": 201,
+      "data": {
+        "id": "<id23>"
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "create topic in unknown module",
+    "method": "POST",
+    "path": "/admin/topics",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Modul topilmadi"
+    }
+  },
+  {
+    "label": "list topics",
+    "method": "GET",
+    "path": "/admin/topics",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id23>",
+          "moduleId": "<id18>",
+          "name": "Тема",
+          "questionCount": 0
+        },
+        {
+          "id": "<id22>",
+          "moduleId": "<id18>",
+          "name": "Mavzu",
+          "questionCount": 0
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "list topics of module",
+    "method": "GET",
+    "path": "/admin/topics?moduleId=<id18>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id23>",
+          "moduleId": "<id18>",
+          "name": "Тема",
+          "questionCount": 0
+        },
+        {
+          "id": "<id22>",
+          "moduleId": "<id18>",
+          "name": "Mavzu",
+          "questionCount": 0
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update topic",
+    "method": "PATCH",
+    "path": "/admin/topics/<id22>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id22>",
+        "updated": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "update unknown topic",
+    "method": "PATCH",
+    "path": "/admin/topics/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Mavzu topilmadi"
+    }
+  },
+  {
+    "label": "delete topic",
+    "method": "DELETE",
+    "path": "/admin/topics/<id22>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": {
+        "id": "<id22>",
+        "deleted": true
+      },
+      "message": "OK"
+    }
+  },
+  {
+    "label": "delete unknown topic",
+    "method": "DELETE",
+    "path": "/admin/topics/<id10>",
+    "status": 404,
+    "body": {
+      "status_code": 404,
+      "data": null,
+      "message": "Mavzu topilmadi"
+    }
+  },
+  {
+    "label": "list topics after delete",
+    "method": "GET",
+    "path": "/admin/topics?moduleId=<id18>",
+    "status": 200,
+    "body": {
+      "status_code": 200,
+      "data": [
+        {
+          "id": "<id23>",
+          "moduleId": "<id18>",
+          "name": "Тема",
+          "questionCount": 0
+        }
+      ],
+      "message": "OK"
+    }
+  },
+  {
+    "label": "user list simulators",
+    "method": "GET",
+    "path": "/admin/simulators",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "user create course",
+    "method": "POST",
+    "path": "/admin/courses",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "user delete topic",
+    "method": "DELETE",
+    "path": "/admin/topics/<id10>",
+    "status": 403,
+    "body": {
+      "status_code": 403,
+      "data": null,
+      "message": "Ruxsat yo'q (admin talab qilinadi)"
+    }
+  },
+  {
+    "label": "no token list courses",
+    "method": "GET",
+    "path": "/admin/courses",
+    "status": 401,
+    "body": {
+      "status_code": 401,
+      "data": null,
+      "message": "Token yo'q"
+    }
+  }
+]
