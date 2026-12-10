@@ -14,7 +14,7 @@ import {
   normalizeProvider,
   ProviderHealth,
   type AiProvider,
-} from "./ai-provider";
+} from "./infrastructure/provider";
 import {
   BF_MAX_SOLUTION_CHARS,
   BF_MAX_TRIES_PER_JOB,
@@ -27,11 +27,15 @@ import {
   parseBfData,
   type BfMeta,
   type ExpandResult,
-} from "./ai-batafsil";
+} from "./domain/batafsil";
 // [workstream A] guard + router + reply language
-import { AiGuard, guardOptionsFromEnv, MAX_IMAGE_BYTES as GUARD_MAX_IMAGE_BYTES } from "./ai-guard";
-import { isReplyLang } from "./ai-lang";
-import { langChangedReply } from "./ai-replies";
+import {
+  AiGuard,
+  guardOptionsFromEnv,
+  MAX_IMAGE_BYTES as GUARD_MAX_IMAGE_BYTES,
+} from "./domain/guard";
+import { isReplyLang } from "./domain/lang";
+import { langChangedReply } from "./domain/replies";
 import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./ai-router";
 // [/workstream A]
@@ -47,7 +51,7 @@ import {
   type CreateResult,
   type ExplainResult,
 } from "./ai-intent-run";
-import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from "./ai-quota";
+import { isAdminUser, KIND_OF_INTENT, quotaDenyReply, type QuotaIntent } from "./domain/quota";
 // [/workstream E]
 import { AiQuizService } from "./ai-quiz.service"; // [workstream G]
 import { withPracticeButton } from "./ai-quiz"; // [workstream G]
@@ -94,7 +98,7 @@ import {
   withThread,
   type TgResult,
 } from "./ai-topics";
-import { callWithStyleFallback, quotaDeniedKeyboard } from "./ai-ui";
+import { callWithStyleFallback, quotaDeniedKeyboard } from "./infrastructure/ui";
 // [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */

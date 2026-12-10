@@ -10,7 +10,7 @@ import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 import { AiGuest, GUEST_TEXT } from "../dist/ai/ai-guest.js";
-import { AiGuard } from "../dist/ai/ai-guard.js";
+import { AiGuard } from "../dist/ai/domain/guard.js";
 import {
   FB_TEXT,
   applyReaction,

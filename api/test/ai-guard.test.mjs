@@ -5,7 +5,7 @@ import {
   guardOptionsFromEnv,
   DEFAULT_GUARD,
   MAX_IMAGE_BYTES,
-} from "../dist/ai/ai-guard.js";
+} from "../dist/ai/domain/guard.js";
 
 const T0 = 1_000_000;
 const ok = (g, u, now, extra = {}) => g.check(u, { now, activeJobs: 0, ...extra });

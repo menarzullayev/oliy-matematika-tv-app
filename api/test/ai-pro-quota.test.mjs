@@ -7,7 +7,7 @@ import {
   PRO_WEEKLY_SOLVE_CAP,
   quotaDenyReply,
   tashkentWeekStart,
-} from "../dist/ai/ai-quota.js";
+} from "../dist/ai/domain/quota.js";
 
 const base = {
   enabled: true,

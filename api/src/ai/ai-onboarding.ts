@@ -1,6 +1,6 @@
 import type { OnboardingHooks, TgFrom } from "@malakapro/bot-core";
 import type { PrismaService } from "../prisma/prisma.service";
-import { resolveReplyLang, type ReplyLang } from "./ai-lang";
+import { resolveReplyLang, type ReplyLang } from "./domain/lang";
 
 /**
  * Onboarding ("darhol namuna yechim"): /start shows a short greeting and a "Namuna masala" button; the button sends a

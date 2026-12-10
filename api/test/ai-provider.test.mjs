@@ -14,7 +14,7 @@ import {
   maskSecrets,
   normalizeProvider,
   ProviderHealth,
-} from "../dist/ai/ai-provider.js";
+} from "../dist/ai/infrastructure/provider.js";
 import { AiConfigController, AiConfigService } from "../dist/ai/ai-config.service.js";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";

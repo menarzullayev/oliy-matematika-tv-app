@@ -9,8 +9,8 @@
 import { existsSync, lstatSync, readdirSync, rmSync, rmdirSync, unlinkSync } from "node:fs";
 import { basename, extname, join, resolve, sep } from "node:path";
 import type { ClassifyFn } from "./ai-router";
-import { CREATE_MAX_PAGES } from "./ai-quota";
-import type { ReplyLang } from "./ai-lang";
+import { CREATE_MAX_PAGES } from "./domain/quota";
+import type { ReplyLang } from "./domain/lang";
 
 // ───────────── Haiku router adapter ─────────────
 

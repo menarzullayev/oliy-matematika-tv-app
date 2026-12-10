@@ -12,7 +12,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { PrismaService } from "../prisma/prisma.service";
-import { btn } from "./ai-ui";
+import { btn } from "./infrastructure/ui";
 
 export const STOP_PREFIX = "stop:";
 export const stopData = (jobId: string): string => `${STOP_PREFIX}${jobId}`;

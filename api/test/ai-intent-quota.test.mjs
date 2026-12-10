@@ -7,7 +7,7 @@ import {
   isAdminUser,
   quotaDenyReply,
   KIND_OF_INTENT,
-} from "../dist/ai/ai-quota.js";
+} from "../dist/ai/domain/quota.js";
 
 const base = {
   enabled: true,
