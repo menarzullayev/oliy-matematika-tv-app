@@ -65,3 +65,31 @@ export async function expireChoices(store: SolveChoiceStore, now: Date): Promise
   }
   return expired;
 }
+
+/** The "which problem?" message: one button per problem, then all and cancel. */
+export function choiceMessage(
+  chatId: number,
+  jobId: string,
+  problems: { n: string; title: string }[],
+  replyTo?: number,
+): Record<string, unknown> {
+  const keyboard = [
+    ...problems.map((p, i) => [
+      { text: `${p.n} — ${p.title}`.slice(0, 56), callback_data: `ai:${jobId}:${i}` },
+    ]),
+    [
+      { text: "✅ Hammasini yechish", callback_data: `ai:${jobId}:all` },
+      { text: "❌ Bekor", callback_data: `ai:${jobId}:cancel` },
+    ],
+  ];
+  const reply = replyTo
+    ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } }
+    : {};
+  return {
+    chat_id: chatId,
+    text: `🖼 Rasmda <b>${problems.length}</b> ta masala topdim. Qaysi birini yechay?`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: keyboard },
+    ...reply,
+  };
+}

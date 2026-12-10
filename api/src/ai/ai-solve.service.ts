@@ -8,7 +8,12 @@ import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
-import { expireChoices, handleChoice, type SolveChoiceStore } from "./application/choice";
+import {
+  choiceMessage,
+  expireChoices,
+  handleChoice,
+  type SolveChoiceStore,
+} from "./application/choice";
 import { PrismaSolveChoiceStore } from "./infrastructure/solve-choice-store";
 import {
   buildProviderEnv,
@@ -899,25 +904,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     problems: { n: string; title: string }[],
     replyTo?: number,
   ): Promise<void> {
-    const keyboard = [
-      ...problems.map((p, i) => [
-        { text: `${p.n} — ${p.title}`.slice(0, 56), callback_data: `ai:${jobId}:${i}` },
-      ]),
-      [
-        { text: "✅ Hammasini yechish", callback_data: `ai:${jobId}:all` },
-        { text: "❌ Bekor", callback_data: `ai:${jobId}:cancel` },
-      ],
-    ];
-    const reply = replyTo
-      ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } }
-      : {};
-    await this.tgCall("sendMessage", {
-      chat_id: chatId,
-      text: `🖼 Rasmda <b>${problems.length}</b> ta masala topdim. Qaysi birini yechay?`,
-      parse_mode: "HTML",
-      reply_markup: { inline_keyboard: keyboard },
-      ...reply,
-    });
+    await this.tgCall("sendMessage", choiceMessage(chatId, jobId, problems, replyTo));
   }
 
   /** Tanlov tugmasi: faqat ishning egasi, faqat "awaiting" holatda; ikki marta bosish bir marta ishlaydi. */
@@ -936,13 +923,13 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     if (cb.data.startsWith("pro:")) return this.pro.handleCallback(cb); // [workstream P] "pro:open" upsell button
     const m = /^ai:([0-9a-f-]{36}):(all|cancel|\d{1,2})$/.exec(cb.data);
     if (!m) return { toast: "Noma'lum tugma" };
-    const r = await handleChoice(this.choices, cb.from.id, m[1], m[2]);
-    if (r.cancelledJobId) {
+    const { cancelledJobId, ...reply } = await handleChoice(this.choices, cb.from.id, m[1], m[2]);
+    if (cancelledJobId) {
       try {
-        unlinkSync(this.imagePath(r.cancelledJobId));
+        unlinkSync(this.imagePath(cancelledJobId));
       } catch {}
     }
-    return { toast: r.toast, edit: r.edit };
+    return reply;
   }
 
   // [workstream U] ───────────── "To'xtatish" ─────────────
