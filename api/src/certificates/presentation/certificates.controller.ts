@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
 import { CertificatesService } from "../application/certificates.service";
 
 /** Express Response'ning bizga kerak minimal qismi. */

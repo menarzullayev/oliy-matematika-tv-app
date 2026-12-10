@@ -1,5 +1,4 @@
 import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
 import { createHmac } from "crypto";
 import type { AuthResponse, Lang, Role, UserDto } from "@malakapro/shared";
 import { hashMatches } from "../domain/initdata";
@@ -11,12 +10,13 @@ import {
 } from "../domain/telegram-profile";
 import { evaluateRefresh, refreshExpiry } from "../domain/refresh-rotation";
 import { AUTH_REPOSITORY, type AuthRepository } from "./auth.repository";
+import { AUTH_TOKENS, type AuthTokens } from "./auth.tokens.port";
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(AUTH_REPOSITORY) private readonly repo: AuthRepository,
-    private readonly jwt: JwtService,
+    @Inject(AUTH_TOKENS) private readonly tokens: AuthTokens,
   ) {}
 
   /** Telegram WebApp initData ni HMAC bilan tekshirish */
@@ -92,7 +92,7 @@ export class AuthService {
   async refresh(refreshToken: string): Promise<AuthResponse> {
     let decoded: { sub: string; typ?: string; jti?: string };
     try {
-      decoded = this.jwt.verify(refreshToken);
+      decoded = this.tokens.verify<{ sub: string; typ?: string; jti?: string }>(refreshToken);
     } catch {
       throw new UnauthorizedException("refresh: noto'g'ri");
     }
@@ -149,7 +149,7 @@ export class AuthService {
     isPremium: boolean;
     role: string;
   }): Promise<AuthResponse> {
-    const accessToken = this.jwt.sign(
+    const accessToken = this.tokens.sign(
       { sub: user.id, tid: user.telegramId, role: user.role },
       { expiresIn: Number(process.env.JWT_ACCESS_TTL ?? 3600) },
     );
@@ -157,7 +157,7 @@ export class AuthService {
     // Refresh rotatsiyasi [MP-088]: har token bir DB qatori (jti) bilan bog'lanadi.
     const ttl = Number(process.env.JWT_REFRESH_TTL ?? 2592000);
     const row = await this.repo.createRefresh(user.id, refreshExpiry(ttl));
-    const refreshToken = this.jwt.sign(
+    const refreshToken = this.tokens.sign(
       { sub: user.id, typ: "refresh", jti: row.id },
       { expiresIn: ttl },
     );

@@ -18,7 +18,7 @@ import {
 import { AiConfigController, AiConfigService } from "../dist/ai/ai-config.service.js";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
-import { RolesGuard } from "../dist/auth/roles.guard.js";
+import { RolesGuard } from "../dist/auth/presentation/roles.guard.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
 

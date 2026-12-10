@@ -4,7 +4,7 @@ import { SimulatorService } from "./application/simulator.service";
 import { SIMULATOR_REPOSITORY } from "./application/simulator.repository";
 import { PrismaSimulatorRepository } from "./infrastructure/prisma-simulator.repository";
 import { SimulatorController } from "./presentation/simulator.controller";
-import { JwtGuard } from "../auth/jwt.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { jwtSecret } from "../common/jwt-secret";
 
 @Module({

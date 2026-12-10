@@ -4,7 +4,7 @@ import { CoursesService } from "./application/courses.service";
 import { COURSES_REPOSITORY } from "./application/courses.repository";
 import { PrismaCoursesRepository } from "./infrastructure/prisma-courses.repository";
 import { CoursesController } from "./presentation/courses.controller";
-import { JwtGuard } from "../auth/jwt.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { jwtSecret } from "../common/jwt-secret";
 
 @Module({

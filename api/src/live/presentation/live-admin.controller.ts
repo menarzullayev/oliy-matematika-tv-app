@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
-import { RolesGuard } from "../../auth/roles.guard";
-import { Roles } from "../../auth/roles.decorator";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
+import { RolesGuard } from "../../auth/presentation/roles.guard";
+import { Roles } from "../../auth/presentation/roles.decorator";
 import { LiveAdminService } from "../application/live-admin.service";
 
 @UseGuards(JwtGuard, RolesGuard)

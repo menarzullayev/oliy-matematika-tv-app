@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
 import { RaschService } from "../application/rasch.service";
 
 @UseGuards(JwtGuard)

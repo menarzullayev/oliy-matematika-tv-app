@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { ScheduleModule } from "@nestjs/schedule";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
+import { RolesGuard } from "../auth/presentation/roles.guard";
 import { jwtSecret } from "../common/jwt-secret";
 import { LiveService } from "./application/live.service";
 import { DuelService } from "./application/duel.service";

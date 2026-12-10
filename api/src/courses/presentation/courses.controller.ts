@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { JwtGuard } from "../../auth/jwt.guard";
+import { JwtGuard } from "../../auth/presentation/jwt.guard";
 import { CoursesService } from "../application/courses.service";
 
 @UseGuards(JwtGuard)

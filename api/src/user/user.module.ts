@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
+import { RolesGuard } from "../auth/presentation/roles.guard";
 import { jwtSecret } from "../common/jwt-secret";
 import { EngagementService } from "./application/engagement.service";
 import { GroupService } from "./application/group.service";

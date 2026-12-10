@@ -26,8 +26,8 @@ import { PrismaAdminTestsRepository } from "./infrastructure/prisma-admin-tests.
 import { PrismaAdminCollectionsRepository } from "./infrastructure/prisma-admin-collections.repository";
 import { AdminController } from "./presentation/admin.controller";
 import { AnalyticsController } from "./presentation/analytics.controller";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
+import { JwtGuard } from "../auth/presentation/jwt.guard";
+import { RolesGuard } from "../auth/presentation/roles.guard";
 import { jwtSecret } from "../common/jwt-secret";
 
 @Module({

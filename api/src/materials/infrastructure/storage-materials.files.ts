@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { Readable } from "stream";
 import { STORAGE_PROVIDER, type StorageProvider } from "../../storage/storage.provider";
 import { LocalStorageProvider } from "../../storage/local-storage.provider";
-import { verifyToken } from "../../storage/signing";
+import { verifyToken } from "../../shared/domain/signing";
 import type { MaterialsFiles } from "../application/materials.repository";
 
 /** File store of the materials feature: the StorageProvider the module binds, plus the signed download tokens. */
