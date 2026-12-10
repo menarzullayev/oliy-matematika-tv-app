@@ -10,6 +10,8 @@ import type { ClassifyFn } from "./application/router";
 import { BF_TTL_MS, bfKeyboard } from "./domain/batafsil";
 import { withWatermark } from "./infrastructure/share"; // [workstream F2]
 import { PrismaSetupStore } from "./infrastructure/setup-store";
+import type { GuestStore } from "./application/guest-store";
+import { PrismaGuestStore } from "./infrastructure/guest-store";
 
 /**
  * Guest mode (Bot API 10.0): the bot is summoned in a chat it is NOT a member of (Update.guest_message). It answers once
@@ -152,9 +154,12 @@ export class AiGuest {
   private readonly waitMs: number;
   private readonly pollMs: number;
 
+  private readonly store: GuestStore;
+
   constructor(private readonly d: GuestDeps) {
     this.waitMs = d.waitMs ?? guestWaitFromEnv();
     this.pollMs = d.pollMs ?? 1000;
+    this.store = new PrismaGuestStore(d.prisma);
   }
 
   /** Resolves when every background answer has been sent (tests; graceful shutdown). */
@@ -180,10 +185,10 @@ export class AiGuest {
   async handle(req: GuestRequest): Promise<void> {
     const { prisma, queue } = this.d;
     const caller = req.caller;
-    const user = await prisma.user.upsert({
-      where: { telegramId: String(caller.id) },
-      create: { telegramId: String(caller.id), ...profileFields(caller), language: "uz" },
-      update: {},
+    const user = await this.store.upsertUser({
+      telegramId: String(caller.id),
+      ...profileFields(caller),
+      language: "uz",
     });
     const lang = resolveReplyLang(user.replyLang, user.tgLanguage ?? caller.language_code);
     const say = async (text: string, jobId?: string): Promise<void> => {
@@ -241,8 +246,8 @@ export class AiGuest {
       this.waiters.set(jobId, (text) => end({ kind: "done", text }));
       timer = setTimeout(() => end({ kind: "timeout" }), this.waitMs);
       poll = setInterval(() => {
-        void this.d.prisma.aiJob
-          .findUnique({ where: { id: jobId }, select: { status: true } })
+        void this.store
+          .jobStatus(jobId)
           .then((j) => {
             if (j?.status === "failed") end({ kind: "failed" });
           })
@@ -263,13 +268,11 @@ export class AiGuest {
       ); // [workstream F2] shared copy carries the watermark
       if (!ok) {
         // the query expired before we answered: the solution must not be lost, try the private chat
-        const job = await this.d.prisma.aiJob
-          .findUnique({ where: { id: jobId }, include: { user: { select: { telegramId: true } } } })
-          .catch(() => null);
-        if (job)
+        const ownerTg = await this.store.ownerTelegramOf(jobId).catch(() => null);
+        if (ownerTg)
           await this.d
             .tg("sendRichMessage", {
-              chat_id: Number(job.user.telegramId),
+              chat_id: Number(ownerTg),
               rich_message: { markdown: o.text },
               reply_markup: bfKeyboard(jobId),
             })
@@ -320,11 +323,9 @@ export class AiGuest {
     jobId: string,
     now = Date.now(),
   ): Promise<boolean> {
-    const { prisma, tg } = this.d;
-    const user = await prisma.user.findUnique({ where: { telegramId: String(from.id) } });
-    const job = user
-      ? await prisma.aiJob.findFirst({ where: { id: jobId, userId: user.id } })
-      : null;
+    const { tg } = this.d;
+    const user = await this.store.userByTelegram(String(from.id));
+    const job = user ? await this.store.ownedJob(jobId, user.id) : null;
     let meta: Record<string, any> = {};
     try {
       meta = job?.meta ? JSON.parse(job.meta) : {};
