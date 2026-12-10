@@ -1,76 +1,9 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
-interface UpdateUserDto {
-  role?: string; // faqat superadmin o'zgartira oladi (controllerda tekshiriladi)
-  isPremium?: boolean;
-  isBlocked?: boolean;
-}
-
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
-
-  // ─────────────── Foydalanuvchilar ───────────────
-  /** Ro'yxat — qidiruv (ism/username/telegramId) + rol filtri + sahifalash. */
-  async listUsers(opts: { search?: string; role?: string; page?: number; pageSize?: number }) {
-    const page = Math.max(1, opts.page ?? 1);
-    const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 20));
-    const where = {
-      ...(opts.role ? { role: opts.role } : {}),
-      ...(opts.search
-        ? {
-            OR: [
-              { fullName: { contains: opts.search } },
-              { username: { contains: opts.search } },
-              { telegramId: { contains: opts.search } },
-            ],
-          }
-        : {}),
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.user.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        select: {
-          id: true,
-          telegramId: true,
-          fullName: true,
-          username: true,
-          role: true,
-          isPremium: true,
-          isBlocked: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.user.count({ where }),
-    ]);
-    return { rows, total, page, pageSize };
-  }
-
-  /**
-   * Foydalanuvchini tahrirlash — `role` MAYDONI faqat `allowRoleChange=true`
-   * (chaqiruvchi superadmin) bo'lsa qabul qilinadi — imtiyoz eskalatsiyasidan himoya.
-   */
-  async updateUser(id: string, dto: UpdateUserDto, allowRoleChange: boolean) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException("Foydalanuvchi topilmadi");
-    if (dto.role && !allowRoleChange) {
-      throw new ForbiddenException("Faqat superadmin rolni o'zgartira oladi");
-    }
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: {
-        role: allowRoleChange ? (dto.role ?? undefined) : undefined,
-        isPremium: dto.isPremium ?? undefined,
-        isBlocked: dto.isBlocked ?? undefined,
-      },
-      select: { id: true, role: true, isPremium: true, isBlocked: true },
-    });
-    return updated;
-  }
 
   // ─────────────── [№21] E'lonlar CRUD ───────────────
   async listAnnouncements() {

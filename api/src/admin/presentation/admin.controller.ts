@@ -19,6 +19,7 @@ import { AdminCollectionsService } from "../application/admin-collections.servic
 import { AdminSimulatorsService } from "../application/admin-simulators.service";
 import { AdminCoursesService } from "../application/admin-courses.service";
 import { AdminTaxonomyService } from "../application/admin-taxonomy.service";
+import { AdminUsersService } from "../application/admin-users.service";
 
 @UseGuards(JwtGuard, RolesGuard)
 @Roles("admin", "superadmin")
@@ -31,6 +32,7 @@ export class AdminController {
     private readonly simulators: AdminSimulatorsService,
     private readonly courses: AdminCoursesService,
     private readonly taxonomy: AdminTaxonomyService,
+    private readonly users: AdminUsersService,
   ) {}
 
   @Post("tests")
@@ -216,7 +218,7 @@ export class AdminController {
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
-    return this.admin.listUsers({
+    return this.users.listUsers({
       search,
       role,
       page: page ? Number(page) : undefined,
@@ -229,9 +231,9 @@ export class AdminController {
   updateUser(
     @Req() req: { user: { role: string } },
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateUser"]>[1],
+    @Body() dto: Parameters<AdminUsersService["updateUser"]>[1],
   ) {
-    return this.admin.updateUser(id, dto, req.user.role === "superadmin");
+    return this.users.updateUser(id, dto, req.user.role === "superadmin");
   }
 
   // ─────────────── [№21] E'lonlar ───────────────
