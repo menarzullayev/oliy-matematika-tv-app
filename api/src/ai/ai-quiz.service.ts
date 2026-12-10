@@ -6,6 +6,8 @@
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PrismaService } from "../prisma/prisma.service";
+import type { QuizStore } from "./application/quiz-store";
+import { PrismaQuizStore } from "./infrastructure/quiz-store";
 import { logger } from "../common/logger";
 import type { AiQueueService } from "./ai-queue.service";
 import {
@@ -57,19 +59,21 @@ interface Cb {
   chatId?: number;
   messageId?: number;
 }
-const BANK_TYPES = ["single_choice", "multi_select"];
 const BANK_SYNC_TTL_MS = 10 * 60_000;
-const BANK_IMPORT_LIMIT = 300;
 
 export class AiQuizService {
   private running = 0; // generation runs in flight
   private lastSync = new Map<string, number>();
 
+  private readonly store: QuizStore;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: AiQueueService,
     private readonly deps: () => QuizDeps,
-  ) {}
+  ) {
+    this.store = new PrismaQuizStore(prisma);
+  }
 
   /** Python: generate + verify similar items. Replaced in tests. */
   async runGenerate(
@@ -112,36 +116,9 @@ export class AiQuizService {
     const key = `${subject}|${stem ?? ""}`;
     if (now - (this.lastSync.get(key) ?? 0) < BANK_SYNC_TTL_MS) return 0;
     this.lastSync.set(key, now);
-    const rows = await this.prisma.question.findMany({
-      where: {
-        isActive: true,
-        isDeleted: false,
-        type: { in: BANK_TYPES },
-        test: { module: { translations: { some: { name: { contains: subject } } } } },
-        ...(stem ? { topic: { translations: { some: { name: { contains: stem } } } } } : {}),
-      },
-      take: BANK_IMPORT_LIMIT,
-      orderBy: { id: "asc" },
-      include: {
-        translations: true,
-        topic: { include: { translations: true } },
-        test: { include: { module: { include: { translations: true } } } },
-        options: {
-          where: { isDeleted: false },
-          orderBy: { order: "asc" },
-          include: { translations: true },
-        },
-      },
-    });
+    const rows = await this.store.bankRowsFor(subject, stem);
     if (!rows.length) return 0;
-    const have = new Set(
-      (
-        await this.prisma.practiceQuestion.findMany({
-          where: { dedupeKey: { in: rows.map((r) => `bank:${r.id}`) } },
-          select: { dedupeKey: true },
-        })
-      ).map((x) => x.dedupeKey),
-    );
+    const have = new Set(await this.store.existingBankKeys(rows.map((r) => `bank:${r.id}`)));
     let added = 0;
     for (const q of rows) {
       if (have.has(`bank:${q.id}`)) continue;
@@ -153,7 +130,7 @@ export class AiQuizService {
       if (texts.some((t) => typeof t !== "string")) continue;
       const item: PollItem = {
         stem: latexToPlain(qt.content),
-        options: texts.map((t) => latexToPlain(t as string)),
+        options: texts.map((t) => latexToPlain(t!)),
         correctIds: q.options.map((o, i) => (o.isCorrect ? i : -1)).filter((i) => i >= 0),
         explanation: latexToPlain(qt.explanation ?? ""),
       };
@@ -161,20 +138,18 @@ export class AiQuizService {
       const topicName = (q.topic && pick(q.topic.translations)?.name) || "umumiy";
       const modName = (q.test.module && pick(q.test.module.translations)?.name) || subject;
       try {
-        await this.prisma.practiceQuestion.create({
-          data: {
-            subject: modName.toLowerCase().slice(0, 60),
-            topic: topicName.toLowerCase().slice(0, 60),
-            lang: "uz",
-            stem: item.stem,
-            options: JSON.stringify(item.options),
-            correctOptionIds: JSON.stringify(item.correctIds),
-            explanation: cleanExplanation(item.explanation),
-            source: "bank",
-            sourceRef: q.id,
-            verified: true,
-            dedupeKey: dedupeKey("bank", item.stem, item.options, q.id),
-          },
+        await this.store.createPracticeQuestion({
+          subject: modName.toLowerCase().slice(0, 60),
+          topic: topicName.toLowerCase().slice(0, 60),
+          lang: "uz",
+          stem: item.stem,
+          options: JSON.stringify(item.options),
+          correctOptionIds: JSON.stringify(item.correctIds),
+          explanation: cleanExplanation(item.explanation),
+          source: "bank",
+          sourceRef: q.id,
+          verified: true,
+          dedupeKey: dedupeKey("bank", item.stem, item.options, q.id),
         });
         added++;
       } catch (e) {
@@ -188,15 +163,7 @@ export class AiQuizService {
 
   /** Stored verified questions for the topic, least served first (rotation without per-user tracking). */
   async findStored(subject: string, stem: string | null, n: number) {
-    return this.prisma.practiceQuestion.findMany({
-      where: {
-        verified: true,
-        subject: { contains: subject },
-        ...(stem ? { topic: { contains: stem } } : {}),
-      },
-      orderBy: [{ servedCount: "asc" }, { createdAt: "asc" }],
-      take: n,
-    });
+    return this.store.storedQuestions(subject, stem, n);
   }
 
   async handleCallback(cb: Cb): Promise<{ toast?: string }> {
