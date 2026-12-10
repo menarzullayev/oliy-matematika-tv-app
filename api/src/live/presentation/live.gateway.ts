@@ -13,6 +13,7 @@ import type { Server, Socket } from "socket.io";
 import { LiveService } from "../application/live.service";
 import { DuelService } from "../application/duel.service";
 import { LIVE_TOKENS, type LiveTokens } from "../application/live.repository";
+import { isRefreshPayload } from "../../shared/domain/tokens";
 
 interface AnswerResult {
   isCorrect: boolean;
@@ -70,6 +71,8 @@ export class LiveGateway implements OnGatewayConnection {
     }
     try {
       const payload = this.tokens.verify(token);
+      // A refresh token is not an access token: refused like a bad token.
+      if (isRefreshPayload(payload)) throw new Error("refresh token");
       client.data.userId = payload.sub;
       client.data.role = payload.role;
       // [O6] Har foydalanuvchi o'z shaxsiy xonasiga qo'shiladi — real duelda

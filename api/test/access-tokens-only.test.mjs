@@ -17,6 +17,8 @@ function connectSocket(io, BASE, token) {
   const s = io(origin, { auth: { token }, transports: ["websocket"], reconnection: false });
   const events = [];
   s.onAny((name, payload) => events.push({ name, payload }));
+  // "connect" is a reserved event: onAny does not see it
+  s.on("connect", () => events.push({ name: "connect", payload: null }));
   return { s, events };
 }
 async function waitForEvent(events, names, ms = 3000) {
@@ -46,10 +48,7 @@ test("access routes accept access tokens only: refresh tokens are refused on use
 
     // the access token works on the user route and on the file route (the file is missing: 404, not 401)
     assert.equal(await get("/user/profile", access), 200);
-    assert.notEqual(
-      await get("/materials/files/00000000-0000-0000-0000-000000000000/download", access),
-      401,
-    );
+    assert.notEqual(await get("/files/00000000-0000-0000-0000-000000000000/download", access), 401);
     assert.equal(H.Authorization, `Bearer ${access}`);
 
     // the refresh token is refused on the user route and on the file route
@@ -59,7 +58,7 @@ test("access routes accept access tokens only: refresh tokens are refused on use
       "refresh token as Bearer on a user route",
     );
     assert.equal(
-      await get("/materials/files/00000000-0000-0000-0000-000000000000/download", refresh),
+      await get("/files/00000000-0000-0000-0000-000000000000/download", refresh),
       401,
       "refresh token as Bearer on a file",
     );

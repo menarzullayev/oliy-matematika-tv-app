@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verifyToken } from "../../shared/domain/signing";
+import { isRefreshPayload } from "../../shared/domain/tokens";
 import type { AuthedRequest } from "../../common/http";
 import { jwtSecret } from "../../common/jwt-secret";
 
@@ -35,12 +36,17 @@ export class FileAccessGuard implements CanActivate {
     // 1) Bearer JWT (fetch / Mini App).
     const auth: string | undefined = req.headers.authorization;
     if (auth?.startsWith("Bearer ")) {
+      let payload: object;
       try {
-        req.user = this.jwt.verify(auth.slice(7));
-        return true;
+        payload = this.jwt.verify(auth.slice(7));
       } catch {
         throw new UnauthorizedException("Token noto'g'ri yoki eskirgan");
       }
+      // A refresh token is not an access token (it is valid only at /auth/refresh).
+      if (isRefreshPayload(payload))
+        throw new UnauthorizedException("Token noto'g'ri yoki eskirgan");
+      req.user = payload;
+      return true;
     }
 
     // 2) Signed token + userId (header-siz brauzer navigatsiyasi).
