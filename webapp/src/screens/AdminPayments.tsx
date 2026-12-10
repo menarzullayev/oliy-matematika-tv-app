@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../icons";
 import { t, type Lang } from "../i18n";
 import { fmt, softColor } from "../theme";
-import { getAdminPaymentRequests, reviewAdminPaymentRequest } from "../api";
+import { getAdminPaymentRequests, getAdminReceipt, reviewAdminPaymentRequest } from "../api";
 import type { AdminPaymentRequest } from "../types";
 
 /**
@@ -10,7 +11,7 @@ import type { AdminPaymentRequest } from "../types";
  * TO'LIQ REAL: barcha statuslar getAdminPaymentRequests(status) bilan olinadi,
  * filter tab'lar (kutilmoqda/tasdiqlangan/rad etilgan/barchasi) real hisob bilan,
  * tasdiqlash/rad etish reviewAdminPaymentRequest orqali → refetch, jonli daromad
- * = tasdiqlangan summalar yig'indisi, chek indikatori (hasReceipt).
+ * = tasdiqlangan summalar yig'indisi, chek (hasReceipt) bosilsa rasm bo'lib ochiladi.
  */
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -31,6 +32,10 @@ export function AdminPayments({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
+  const [receipt, setReceipt] = useState<string | null>(null); // blob URL
+  useEffect(() => {
+    if (receipt) return () => URL.revokeObjectURL(receipt);
+  }, [receipt]);
 
   const load = useCallback(async () => {
     const [p, a, r] = await Promise.all([
@@ -62,6 +67,23 @@ export function AdminPayments({ lang }: { lang: Lang }) {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function openReceipt(id: string) {
+    setBusy(id);
+    try {
+      setReceipt(URL.createObjectURL(await getAdminReceipt(id)));
+    } catch {
+      /* api.ts xatoni o'zi ko'rsatadi */
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function receiptNotImage() {
+    setReceipt(null);
+    setToast(t(lang, "admin_receipt_bad"));
+    setTimeout(() => setToast(""), 2500);
   }
 
   const counts = {
@@ -246,7 +268,25 @@ export function AdminPayments({ lang }: { lang: Lang }) {
                   }}
                 >
                   <Icon name="doc" color="var(--muted)" size={13} />
-                  {r.hasReceipt ? t(lang, "admin_receipt_yes") : t(lang, "admin_receipt_no")}
+                  {r.hasReceipt ? (
+                    <button
+                      onClick={() => openReceipt(r.id)}
+                      disabled={busy === r.id}
+                      style={{
+                        border: "none",
+                        background: "none",
+                        padding: "6px 0",
+                        font: "inherit",
+                        color: "var(--brand)",
+                        textDecoration: "underline",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {t(lang, "admin_receipt_open")}
+                    </button>
+                  ) : (
+                    t(lang, "admin_receipt_no")
+                  )}
                 </span>
               </div>
               {isPending && (
@@ -305,6 +345,34 @@ export function AdminPayments({ lang }: { lang: Lang }) {
           );
         })
       )}
+
+      {/* body'ga chiqariladi: aks holda sarlavha va pastki menyu chekning chetini yopadi */}
+      {receipt &&
+        createPortal(
+          <button
+            autoFocus
+            aria-label={t(lang, "admin_receipt_close")}
+            onClick={() => setReceipt(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 40,
+              width: "100%",
+              border: "none",
+              padding: 12,
+              background: "rgba(0,0,0,.88)",
+              cursor: "zoom-out",
+            }}
+          >
+            <img
+              src={receipt}
+              alt={t(lang, "admin_receipt")}
+              onError={receiptNotImage}
+              style={{ width: "100%", height: "100%", objectFit: "contain" }}
+            />
+          </button>,
+          document.body,
+        )}
 
       {toast && (
         <div

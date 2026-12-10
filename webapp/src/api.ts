@@ -121,6 +121,7 @@ async function tryRefresh(): Promise<boolean> {
 interface ReqOpts {
   auth?: boolean; // default true — Authorization header + 401 refresh
   _retry?: boolean;
+  blob?: boolean; // javob JSON konvert emas, fayl (T = Blob)
 }
 
 async function req<T>(path: string, init: RequestInit = {}, opts: ReqOpts = {}): Promise<T> {
@@ -156,6 +157,7 @@ async function req<T>(path: string, init: RequestInit = {}, opts: ReqOpts = {}):
     throw new Error(msg);
   }
 
+  if (opts.blob && res.ok) return (await res.blob()) as T;
   const json = (await res.json().catch(() => ({}))) as ApiEnvelope<T> & { message?: string };
   if (!res.ok) {
     const raw = json.message;
@@ -640,6 +642,9 @@ export function getAdminAnalytics(): Promise<AdminAnalytics> {
 export function getAdminPaymentRequests(status?: string): Promise<AdminPaymentRequest[]> {
   const q = status ? `?status=${encodeURIComponent(status)}` : "";
   return req<AdminPaymentRequest[]>(`/admin/payment-requests${q}`);
+}
+export function getAdminReceipt(id: string): Promise<Blob> {
+  return req<Blob>(`/admin/payment-requests/${id}/receipt`, {}, { blob: true });
 }
 export function reviewAdminPaymentRequest(
   id: string,
