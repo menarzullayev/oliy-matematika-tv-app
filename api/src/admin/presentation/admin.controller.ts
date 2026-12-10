@@ -10,74 +10,86 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { JwtGuard } from "../auth/jwt.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
-import { AdminService } from "./admin.service";
+import { JwtGuard } from "../../auth/jwt.guard";
+import { RolesGuard } from "../../auth/roles.guard";
+import { Roles } from "../../auth/roles.decorator";
+import { AdminService } from "../admin.service";
+import { AdminTestsService } from "../application/admin-tests.service";
+import { AdminCollectionsService } from "../application/admin-collections.service";
 
 @UseGuards(JwtGuard, RolesGuard)
 @Roles("admin", "superadmin")
 @Controller("admin")
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly tests: AdminTestsService,
+    private readonly collections: AdminCollectionsService,
+  ) {}
 
   @Post("tests")
-  create(@Body() dto: Parameters<AdminService["createTest"]>[0]) {
-    return this.admin.createTest(dto);
+  create(@Body() dto: Parameters<AdminTestsService["createTest"]>[0]) {
+    return this.tests.createTest(dto);
   }
 
   @Get("tests")
   list() {
-    return this.admin.listTests();
+    return this.tests.listTests();
   }
 
   @Get("tests/:id")
   getOne(@Param("id") id: string, @Query("lang") lang = "uz") {
-    return this.admin.getTestDetail(id, lang);
+    return this.tests.getTestDetail(id, lang);
   }
 
   @Patch("tests/:id")
-  update(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateTest"]>[1]) {
-    return this.admin.updateTest(id, dto);
+  update(@Param("id") id: string, @Body() dto: Parameters<AdminTestsService["updateTest"]>[1]) {
+    return this.tests.updateTest(id, dto);
   }
 
   @Delete("tests/:id")
   remove(@Param("id") id: string) {
-    return this.admin.softDelete(id);
+    return this.tests.softDelete(id);
   }
 
   // ─────────────── Savol / Variant CRUD (mavjud testga) ───────────────
   @Post("tests/:id/questions")
-  addQuestion(@Param("id") id: string, @Body() dto: Parameters<AdminService["addQuestion"]>[1]) {
-    return this.admin.addQuestion(id, dto);
+  addQuestion(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminTestsService["addQuestion"]>[1],
+  ) {
+    return this.tests.addQuestion(id, dto);
   }
 
   @Patch("questions/:id")
   updateQuestion(
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateQuestion"]>[1],
+    @Body() dto: Parameters<AdminTestsService["updateQuestion"]>[1],
   ) {
-    return this.admin.updateQuestion(id, dto);
+    return this.tests.updateQuestion(id, dto);
   }
 
   @Delete("questions/:id")
   removeQuestion(@Param("id") id: string) {
-    return this.admin.softDeleteQuestion(id);
+    return this.tests.softDeleteQuestion(id);
   }
 
   @Post("questions/:id/options")
-  addOption(@Param("id") id: string, @Body() dto: Parameters<AdminService["addOption"]>[1]) {
-    return this.admin.addOption(id, dto);
+  addOption(@Param("id") id: string, @Body() dto: Parameters<AdminTestsService["addOption"]>[1]) {
+    return this.tests.addOption(id, dto);
   }
 
   @Patch("options/:id")
-  updateOption(@Param("id") id: string, @Body() dto: Parameters<AdminService["updateOption"]>[1]) {
-    return this.admin.updateOption(id, dto);
+  updateOption(
+    @Param("id") id: string,
+    @Body() dto: Parameters<AdminTestsService["updateOption"]>[1],
+  ) {
+    return this.tests.updateOption(id, dto);
   }
 
   @Delete("options/:id")
   removeOption(@Param("id") id: string) {
-    return this.admin.softDeleteOption(id);
+    return this.tests.softDeleteOption(id);
   }
 
   // ─────────────── Simulyator (M2) ───────────────
@@ -162,26 +174,26 @@ export class AdminController {
 
   // ─────────────── Test to'plamlari (Collections) ───────────────
   @Post("test-collections")
-  createCollection(@Body() dto: Parameters<AdminService["createCollection"]>[0]) {
-    return this.admin.createCollection(dto);
+  createCollection(@Body() dto: Parameters<AdminCollectionsService["createCollection"]>[0]) {
+    return this.collections.createCollection(dto);
   }
 
   @Get("test-collections")
   listCollectionsAdmin() {
-    return this.admin.listCollectionsAdmin();
+    return this.collections.listCollectionsAdmin();
   }
 
   @Patch("test-collections/:id")
   updateCollection(
     @Param("id") id: string,
-    @Body() dto: Parameters<AdminService["updateCollection"]>[1],
+    @Body() dto: Parameters<AdminCollectionsService["updateCollection"]>[1],
   ) {
-    return this.admin.updateCollection(id, dto);
+    return this.collections.updateCollection(id, dto);
   }
 
   @Delete("test-collections/:id")
   removeCollection(@Param("id") id: string) {
-    return this.admin.softDeleteCollection(id);
+    return this.collections.softDeleteCollection(id);
   }
 
   // ─────────────── Foydalanuvchilar ───────────────
