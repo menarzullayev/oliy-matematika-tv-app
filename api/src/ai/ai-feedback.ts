@@ -11,7 +11,7 @@
  *   ❤ 👍 🔥 => up, 👎 💩 => down, on the message id recorded in the job meta (`resultMsgId`).
  */
 import type { PrismaService } from "../prisma/prisma.service";
-import { shareButton } from "./ai-share";
+import { shareButton } from "./infrastructure/share";
 
 export const FB_PREFIX = "fb:";
 export type FbRating = "up" | "down";

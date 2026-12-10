@@ -19,7 +19,7 @@ import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
-import { PRO_INTENT_LIMITS, PRO_WEEKLY_SOLVE_CAP, TZ_OFFSET_MS, type Plan } from "./ai-quota";
+import { PRO_INTENT_LIMITS, PRO_WEEKLY_SOLVE_CAP, TZ_OFFSET_MS, type Plan } from "./domain/quota";
 
 export const PRO_PRICE_STARS = 400;
 export const PRO_CURRENCY = "XTR";

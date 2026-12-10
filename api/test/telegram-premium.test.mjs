@@ -5,7 +5,7 @@ import { startApi, login, prerequisitesMissing } from "./_harness.mjs";
 import { TelegramCaptureService } from "../dist/webhook/telegram-capture.service.js";
 import { AiProService } from "../dist/ai/ai-pro.js";
 import { AiGuest } from "../dist/ai/ai-guest.js";
-import { AiGuard } from "../dist/ai/ai-guard.js";
+import { AiGuard } from "../dist/ai/domain/guard.js";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
 

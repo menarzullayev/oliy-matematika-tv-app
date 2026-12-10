@@ -22,7 +22,7 @@ import {
   PROVIDER_KEY,
   PROVIDERS,
   type AiProvider,
-} from "./ai-provider";
+} from "./infrastructure/provider";
 import { parseEnvFile } from "./ai-solve.service";
 
 /** Which provider credentials exist in the server-side env file (names only, never values). */

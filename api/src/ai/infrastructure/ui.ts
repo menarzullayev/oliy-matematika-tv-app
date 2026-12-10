@@ -3,8 +3,8 @@
  * the "Pro'ga o'tish" upsell keyboard and the style-rejected retry. Pure helpers, no I/O except `callWithStyleFallback`.
  */
 import { markupHasStyle, stripButtonStyle } from "@malakapro/bot-core";
-import type { ReplyLang } from "./ai-lang";
-import type { DenyReason, QuotaIntent } from "./ai-quota";
+import type { ReplyLang } from "../domain/lang";
+import type { DenyReason, QuotaIntent } from "../domain/quota";
 
 /** Bot API 9.4 InlineKeyboardButton.style: "danger" (red), "success" (green), "primary" (blue). ("link" is 10.x and callback-only: not used.) */
 export type ButtonStyle = "danger" | "success" | "primary";

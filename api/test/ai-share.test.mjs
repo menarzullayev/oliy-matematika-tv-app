@@ -11,7 +11,7 @@ import {
   STORY_CAPTION_MAX,
   watermarkLine,
   withWatermark,
-} from "../dist/ai/ai-share.js";
+} from "../dist/ai/infrastructure/share.js";
 
 const UID = "123e4567-e89b-12d3-a456-426614174000";
 

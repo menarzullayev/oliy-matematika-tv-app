@@ -9,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 import { prismaOptions } from "../prisma/client-options.cjs";
 import { AiQueueService } from "../dist/ai/ai-queue.service.js";
 import { AiSolveService } from "../dist/ai/ai-solve.service.js";
-import { AiGuard } from "../dist/ai/ai-guard.js";
+import { AiGuard } from "../dist/ai/domain/guard.js";
 import { AiGuest, GUEST_TEXT, guestPlain, guestWaitFromEnv } from "../dist/ai/ai-guest.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";

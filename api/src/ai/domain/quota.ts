@@ -1,4 +1,4 @@
-import type { ReplyLang } from "./ai-lang";
+import type { ReplyLang } from "./lang";
 
 /** AI kvota va byudjet qarori — sof funksiyalar (DB'siz sinaladi). Fail-closed. */
 export const TZ_OFFSET_MS = 5 * 3_600_000; // Toshkent UTC+5 (yozgi vaqt yo'q)
