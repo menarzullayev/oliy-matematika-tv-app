@@ -22,6 +22,8 @@
  */
 import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
+import { bonusAvailableWith, consumeBonusWith, refundBonusWith } from "./application/referral";
+import { PrismaBonusStore } from "./infrastructure/bonus-store";
 import { tashkentDayStart, tashkentMonthStart } from "./domain/quota";
 
 type Db = Prisma.TransactionClient;
@@ -46,11 +48,7 @@ export async function bonusAvailable(
   userId: string,
   now: Date = new Date(),
 ): Promise<number> {
-  const a = await prisma.aiBonusAttempt.aggregate({
-    _sum: { remaining: true },
-    where: { userId, remaining: { gt: 0 }, expiresAt: { gt: now } },
-  });
-  return a._sum.remaining ?? 0;
+  return bonusAvailableWith(new PrismaBonusStore(prisma), userId, now);
 }
 
 export async function consumeBonus(
@@ -58,33 +56,11 @@ export async function consumeBonus(
   userId: string,
   now: Date = new Date(),
 ): Promise<string | null> {
-  for (let i = 0; i < 5; i++) {
-    const row = await tx.aiBonusAttempt.findFirst({
-      where: { userId, remaining: { gt: 0 }, expiresAt: { gt: now } },
-      orderBy: { expiresAt: "asc" },
-      select: { id: true },
-    });
-    if (!row) return null;
-    const r = await tx.aiBonusAttempt.updateMany({
-      where: { id: row.id, remaining: { gt: 0 } },
-      data: { remaining: { decrement: 1 } },
-    });
-    if (r.count === 1) return row.id;
-  }
-  return null;
+  return consumeBonusWith(new PrismaBonusStore(tx), userId, now);
 }
 
 export async function refundBonus(tx: Db, bonusId: string): Promise<boolean> {
-  const row = await tx.aiBonusAttempt.findUnique({
-    where: { id: bonusId },
-    select: { amount: true, remaining: true },
-  });
-  if (!row || row.remaining >= row.amount) return false;
-  const r = await tx.aiBonusAttempt.updateMany({
-    where: { id: bonusId, remaining: row.remaining },
-    data: { remaining: { increment: 1 } },
-  });
-  return r.count === 1;
+  return refundBonusWith(new PrismaBonusStore(tx), bonusId);
 }
 
 // ───────────── bind ─────────────
