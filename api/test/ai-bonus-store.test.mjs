@@ -40,7 +40,8 @@ const fakeTx = (rows, { race = {} } = {}) => {
         }
         const r = rows.find((x) => x.id === where.id);
         if (!r) return { count: 0 };
-        if (where.remaining?.gt !== undefined && !(r.remaining > where.remaining.gt)) return { count: 0 };
+        if (where.remaining?.gt !== undefined && !(r.remaining > where.remaining.gt))
+          return { count: 0 };
         if (where.remaining !== undefined && typeof where.remaining === "number") {
           if (r.remaining !== where.remaining) return { count: 0 };
         }
@@ -89,11 +90,17 @@ test("consumeBonus: takes one attempt from the row that expires first; returns t
 test("consumeBonus: nothing live -> null, nothing written", async () => {
   const tx = fakeTx([row({ remaining: 0 })]);
   assert.equal(await consumeBonus(tx, "u1", NOW), null);
-  assert.equal(tx.log.some((e) => e.op === "updateMany"), false);
+  assert.equal(
+    tx.log.some((e) => e.op === "updateMany"),
+    false,
+  );
 });
 
 test("consumeBonus: a lost race on the row is retried and the next row is used", async () => {
-  const rows = [row({ id: "x", remaining: 1 }), row({ id: "y", remaining: 1, expiresAt: new Date("2026-12-30T00:00:00Z") })];
+  const rows = [
+    row({ id: "x", remaining: 1 }),
+    row({ id: "y", remaining: 1, expiresAt: new Date("2026-12-30T00:00:00Z") }),
+  ];
   const tx = fakeTx(rows, { race: { x: 1 } });
   assert.equal(await consumeBonus(tx, "u1", NOW), "x");
   assert.equal(rows.find((r) => r.id === "x").remaining, 0);
@@ -106,7 +113,10 @@ test("consumeBonus: five lost races in a row -> null (no infinite loop)", async 
 });
 
 test("refundBonus: gives one attempt back when the row has been used; not when it is full or missing", async () => {
-  const rows = [row({ id: "r", amount: 2, remaining: 1 }), row({ id: "full", amount: 2, remaining: 2 })];
+  const rows = [
+    row({ id: "r", amount: 2, remaining: 1 }),
+    row({ id: "full", amount: 2, remaining: 2 }),
+  ];
   const tx = fakeTx(rows);
   assert.equal(await refundBonus(tx, "r"), true);
   assert.equal(rows.find((r) => r.id === "r").remaining, 2);
