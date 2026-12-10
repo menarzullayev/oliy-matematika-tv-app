@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { USER_REPOSITORY, type ModuleRow, type TranslationRow, type UserRepository } from "./user.repository";
+import {
+  USER_REPOSITORY,
+  type ModuleRow,
+  type TranslationRow,
+  type UserRepository,
+} from "./user.repository";
 
 /**
  * [№17] Tayyorgarlik yo'li — modul kesimida vertikal ketma-ketlik:

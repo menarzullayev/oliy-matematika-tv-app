@@ -1,15 +1,17 @@
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
-import { Cron, CronExpression } from "@nestjs/schedule";
-import { PrismaService } from "../prisma/prisma.service";
-import { PRACTICE_KINDS } from "../common/kinds";
-import { notifyAdmin } from "../common/notify";
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  USER_ADMIN_NOTIFIER,
+  USER_REPOSITORY,
+  type UserAdminNotifier,
+  type UserRepository,
+} from "./user.repository";
 import {
   blendedScore,
   previousTashkentWeek,
   tashkentWeek,
   type PrizeWeights,
   type WeekRange,
-} from "./weekly-scoring";
+} from "../domain/weekly-scoring";
 
 export interface Settings {
   enabled: boolean;
@@ -47,27 +49,18 @@ interface UserWeekly {
 /**
  * Haftalik mukofot xizmati — aralash ball (faol referal ustun + test sifati),
  * fraud-gated referal (do'st faol bo'lishi shart), Toshkent kalendar-hafta snapshot
- * (idempotent cron), admin payout nazorati. Sof formula: weekly-scoring.ts.
+ * (idempotent cron), admin payout nazorati. Sof formula: domain/weekly-scoring.ts.
+ * Cron va boot tetikleri presentation/prize-snapshot.job.ts da.
  */
 @Injectable()
-export class PrizeService implements OnModuleInit {
-  private readonly logger = new Logger(PrizeService.name);
-
-  constructor(private readonly prisma: PrismaService) {}
-
-  onModuleInit(): void {
-    // Boot'da o'tkazib yuborilgan (deploy paytida tugagan) hafta snapshot'ini tekshiramiz.
-    void this.snapshotIfDue().catch((e) =>
-      this.logger.warn(`boot snapshot xato: ${(e as Error).message}`),
-    );
-  }
+export class PrizeService {
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly repo: UserRepository,
+    @Inject(USER_ADMIN_NOTIFIER) private readonly notifier: UserAdminNotifier,
+  ) {}
 
   async settings(): Promise<Settings> {
-    return this.prisma.prizeSettings.upsert({
-      where: { id: "singleton" },
-      update: {},
-      create: { id: "singleton" },
-    });
+    return this.repo.findPrizeSettings();
   }
 
   private weights(s: Settings): PrizeWeights {
@@ -86,27 +79,19 @@ export class PrizeService implements OnModuleInit {
   /** Bitta user uchun haftalik ball: FAOL referal (fraud-gated) + o'tgan test. */
   private async userWeekly(userId: string, week: WeekRange, s: Settings): Promise<UserWeekly> {
     // Faol referal: shu haftada claim qilingan, do'sti >= activeTests real test yechgan.
-    const refs = await this.prisma.referral.findMany({
-      where: { referrerId: userId, createdAt: { gte: week.start, lte: week.end } },
-      select: { referredId: true },
-    });
+    const refs = await this.repo.listReferralsOfReferrerInWeek(userId, week.start, week.end);
     let activeRefs = 0;
     for (const r of refs) {
-      const cnt = await this.prisma.attempt.count({
-        where: { userId: r.referredId, status: "completed", kind: { notIn: [...PRACTICE_KINDS] } },
-      });
+      const cnt = await this.repo.countRealTests(r.referredId);
       if (cnt >= s.activeTests) activeRefs++;
     }
     // O'tgan real test (shu haftada, foiz >= passPercent) — SIFAT (grinding cap bilan cheklanadi).
-    const testPasses = await this.prisma.attempt.count({
-      where: {
-        userId,
-        status: "completed",
-        kind: { notIn: [...PRACTICE_KINDS] },
-        finishedAt: { gte: week.start, lte: week.end },
-        percentage: { gte: s.passPercent },
-      },
-    });
+    const testPasses = await this.repo.countPassedRealTestsInWeek(
+      userId,
+      week.start,
+      week.end,
+      s.passPercent,
+    );
     const b = blendedScore(activeRefs, testPasses, this.weights(s));
     return { userId, score: b.score, refCapped: b.refCapped, testPoints: b.testPoints };
   }
@@ -114,21 +99,8 @@ export class PrizeService implements OnModuleInit {
   /** Haftalik candidate userlar: shu haftada referal QILGAN yoki test O'TGAN. */
   private async candidates(week: WeekRange, s: Settings): Promise<string[]> {
     const [refUsers, testUsers] = await Promise.all([
-      this.prisma.referral.findMany({
-        where: { createdAt: { gte: week.start, lte: week.end } },
-        select: { referrerId: true },
-        distinct: ["referrerId"],
-      }),
-      this.prisma.attempt.findMany({
-        where: {
-          status: "completed",
-          kind: { notIn: [...PRACTICE_KINDS] },
-          finishedAt: { gte: week.start, lte: week.end },
-          percentage: { gte: s.passPercent },
-        },
-        select: { userId: true },
-        distinct: ["userId"],
-      }),
+      this.repo.listReferrerIdsInWeek(week.start, week.end),
+      this.repo.listPassedUserIdsInWeek(week.start, week.end, s.passPercent),
     ]);
     const set = new Set<string>();
     for (const r of refUsers) set.add(r.referrerId);
@@ -139,10 +111,7 @@ export class PrizeService implements OnModuleInit {
   private async weeklyRanked(week: WeekRange, s: Settings, limit: number) {
     const ids = await this.candidates(week, s);
     const rows = await Promise.all(ids.map((id) => this.userWeekly(id, week, s)));
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, fullName: true },
-    });
+    const users = await this.repo.findUserNames(ids);
     const nameById = new Map(users.map((u) => [u.id, u.fullName]));
     return rows
       .filter((r) => r.score > 0)
@@ -177,50 +146,44 @@ export class PrizeService implements OnModuleInit {
 
   /**
    * Tugagan haftaning top-3 SNAPSHOT — idempotent. Yakshanba yakunlangach (30 daq cron
-   * yoki boot) bir marta muzlatiladi; admin panelда tasdiqlanadi. Idempotentlik:
+   * yoki boot) bir marta muzlatiladi; admin panelda tasdiqlanadi. Idempotentlik:
    * `@@unique([weekStart, rank])` + oldindan count tekshiruvi.
+   * R15: the count check and the creates are separate writes (old code). Two runs at once
+   * can both pass the check; the unique key then rejects the second create.
    */
-  @Cron(CronExpression.EVERY_30_MINUTES, { name: "weekly-prize-snapshot" })
   async snapshotIfDue(): Promise<{ created: boolean; week?: string }> {
     const s = await this.settings();
     const week = previousTashkentWeek(Date.now());
     if (week.end.getTime() >= Date.now()) return { created: false }; // hali tugamagan
-    const existing = await this.prisma.weeklyWinner.count({ where: { weekStart: week.start } });
+    const existing = await this.repo.countWinnersForWeek(week.start);
     if (existing > 0) return { created: false }; // allaqachon snapshot qilingan
     const ranked = await this.weeklyRanked(week, s, 3);
     if (ranked.length === 0) return { created: false };
     for (const r of ranked) {
-      await this.prisma.weeklyWinner.create({
-        data: {
-          weekStart: week.start,
-          rank: r.rank,
-          userId: r.userId,
-          score: r.score,
-          refCount: r.refCapped,
-          testPoints: r.testPoints,
-          prizeAmount: this.prizeFor(r.rank, s),
-          status: "pending",
-        },
+      await this.repo.createWinner({
+        weekStart: week.start,
+        rank: r.rank,
+        userId: r.userId,
+        score: r.score,
+        refCount: r.refCapped,
+        testPoints: r.testPoints,
+        prizeAmount: this.prizeFor(r.rank, s),
+        status: "pending",
       });
     }
     const lines = ranked
       .map((r) => `${r.rank}. ${r.fullName} — ${r.score} ball (${r.refCapped} faol referal)`)
       .join("\n");
-    await notifyAdmin(
+    await this.notifier.notify(
       `🏆 <b>Haftalik g'oliblar</b> (${week.start.toISOString().slice(0, 10)}):\n${lines}\n\n` +
         `Admin panel → G'oliblar: firibgarlikni tekshirib, pul o'tkazing va "to'landi" belgilang.`,
     );
-    this.logger.log(`weekly snapshot: ${ranked.length} g'olib (hafta ${week.start.toISOString()})`);
     return { created: true, week: week.start.toISOString() };
   }
 
   // ─────────────── Admin ───────────────
   async adminWinners(limit = 60) {
-    const rows = await this.prisma.weeklyWinner.findMany({
-      orderBy: [{ weekStart: "desc" }, { rank: "asc" }],
-      take: limit,
-      include: { user: { select: { fullName: true, telegramId: true, username: true } } },
-    });
+    const rows = await this.repo.listWinners(limit);
     return rows.map((w) => ({
       id: w.id,
       weekStart: w.weekStart,
@@ -239,9 +202,10 @@ export class PrizeService implements OnModuleInit {
   }
 
   async markWinner(id: string, status: "paid" | "rejected", note?: string) {
-    await this.prisma.weeklyWinner.update({
-      where: { id },
-      data: { status, note: note ?? null, paidAt: status === "paid" ? new Date() : null },
+    await this.repo.updateWinner(id, {
+      status,
+      note: note ?? null,
+      paidAt: status === "paid" ? new Date() : null,
     });
     return { id, status };
   }
@@ -251,10 +215,6 @@ export class PrizeService implements OnModuleInit {
     for (const k of SETTINGS_KEYS) {
       if (dto[k] !== undefined) (clean as Record<string, unknown>)[k] = dto[k];
     }
-    return this.prisma.prizeSettings.upsert({
-      where: { id: "singleton" },
-      update: clean,
-      create: { id: "singleton", ...clean },
-    });
+    return this.repo.updatePrizeSettings(clean);
   }
 }

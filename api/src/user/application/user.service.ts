@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
-import { PrismaService } from "../prisma/prisma.service";
-import { PRACTICE_KINDS } from "../common/kinds";
-import { RedisService } from "../redis/redis.service";
-import { extendByDays } from "../shared/domain/subscription";
-import { grantPremium } from "../shared/infrastructure/premium-access";
-import { profileStats, rankUsers, referralReward } from "./ranking";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { profileStats, rankUsers, referralReward } from "../domain/ranking";
+import {
+  type UserAvatar,
+  type UserAvatarCache,
+  type UserAvatarSource,
+  type UserRepository,
+} from "./user.repository";
 
 /** Referral deep-link start-param prefiksi (bot `/start ref_<userId>`). */
 const REF_PREFIX = "ref_";
@@ -19,92 +19,49 @@ const WEAK_TOPIC_MIN_ANSWERS = 5;
 
 const AVATAR_TTL = 21600; // 6 soat — profil surati kam o'zgaradi
 const AVATAR_NEG_TTL = 3600; // "surat yo'q" ham keshlanadi (Telegram API'ni urmaslik uchun)
-const AVATAR_MAX_BYTES = 1_000_000; // eng kichik PhotoSize ~5-30KB; himoya chegarasi
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-@Injectable()
+/** Adapters are passed in by the composition root (src/user/user.service.ts). */
 export class UserService {
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    private readonly repo: UserRepository,
+    private readonly avatarCache: UserAvatarCache,
+    private readonly avatarSource: UserAvatarSource,
   ) {}
 
   /**
    * Foydalanuvchi profil surati — Telegram Bot API orqali server-side proxy.
    * Frontend to'g'ridan-to'g'ri Telegram fayl-URL'ini ololmaydi (u tarkibida
    * BOT_TOKEN ochiq bo'ladi) — shu sabab rasm baytlari shu yerda yuklanib,
-   * Redis'да keshlanadi va clientga toza binary sifatida uzatiladi.
+   * Redis'da keshlanadi va clientga toza binary sifatida uzatiladi.
    * null — surat yo'q yoki maxfiylik cheklagan (frontend halol initials fallback).
    */
-  async avatar(userId: string): Promise<{ mime: string; data: Buffer } | null> {
+  async avatar(userId: string): Promise<UserAvatar | null> {
     const cacheKey = `avatar:v2:${userId}`; // v2: mime normallashtirish (octet-stream→jpeg)dan keyin
-    const hit = await this.redis.get(cacheKey);
+    const hit = await this.avatarCache.get(cacheKey);
     if (hit !== null) {
       if (hit === "0") return null;
       const sep = hit.indexOf("|");
       if (sep > 0)
         return { mime: hit.slice(0, sep), data: Buffer.from(hit.slice(sep + 1), "base64") };
     }
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { telegramId: true },
-    });
+    const user = await this.repo.findUserTelegramId(userId);
     if (!user) throw new NotFoundException("Foydalanuvchi topilmadi");
-    const img = await this.fetchTelegramAvatar(user.telegramId);
+    const img = await this.avatarSource.fetch(user.telegramId);
     if (!img) {
-      await this.redis.set(cacheKey, "0", AVATAR_NEG_TTL);
+      await this.avatarCache.set(cacheKey, "0", AVATAR_NEG_TTL);
       return null;
     }
-    await this.redis.set(cacheKey, `${img.mime}|${img.data.toString("base64")}`, AVATAR_TTL);
+    await this.avatarCache.set(cacheKey, `${img.mime}|${img.data.toString("base64")}`, AVATAR_TTL);
     return img;
   }
 
-  /** getUserProfilePhotos → getFile → yuklab olish. Har qanday xatoda null (halol fallback). */
-  private async fetchTelegramAvatar(
-    telegramId: string,
-  ): Promise<{ mime: string; data: Buffer } | null> {
-    const token = process.env.BOT_TOKEN;
-    if (!token) return null;
-    const api = `https://api.telegram.org/bot${token}`;
-    try {
-      const photosRes = await fetch(`${api}/getUserProfilePhotos?user_id=${telegramId}&limit=1`, {
-        signal: AbortSignal.timeout(8000),
-      });
-      const photos = (await photosRes.json()) as {
-        ok: boolean;
-        result?: { photos?: { file_id: string }[][] };
-      };
-      // PhotoSize massivi kichikdan kattaga tartiblangan; [0] (~160px) 24-58px doiralar uchun yetarli.
-      const fileId = photos.ok ? photos.result?.photos?.[0]?.[0]?.file_id : undefined;
-      if (!fileId) return null;
-      const fileRes = await fetch(`${api}/getFile?file_id=${encodeURIComponent(fileId)}`, {
-        signal: AbortSignal.timeout(8000),
-      });
-      const file = (await fileRes.json()) as { ok: boolean; result?: { file_path?: string } };
-      const path = file.ok ? file.result?.file_path : undefined;
-      if (!path) return null;
-      // DIQQAT: bu URL tarkibida BOT_TOKEN bor — faqat server ichida, clientga chiqmaydi.
-      const imgRes = await fetch(`https://api.telegram.org/file/bot${token}/${path}`, {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!imgRes.ok) return null;
-      const data = Buffer.from(await imgRes.arrayBuffer());
-      if (data.length === 0 || data.length > AVATAR_MAX_BYTES) return null;
-      // Telegram fayl-serveri odatda application/octet-stream qaytaradi; profil
-      // suratlari doim JPEG — aniq rasm-mime bo'lmasa normallashtiramiz.
-      const rawMime = imgRes.headers.get("content-type") ?? "";
-      const mime = rawMime.startsWith("image/") ? rawMime : "image/jpeg";
-      return { mime, data };
-    } catch {
-      return null; // tarmoq/timeout — surat yo'q kabi (keyingi TTL'да qayta uriniladi)
-    }
-  }
-
-  /** Referral kodini userId'дан yasaydi (deep-link start-param). */
+  /** Referral kodini userId'dan yasaydi (deep-link start-param). */
   private refCode(userId: string): string {
     return `${REF_PREFIX}${userId}`;
   }
 
-  /** start-param'дан referrer userId'ni ajratadi (yaroqsiz bo'lsa null). */
+  /** start-param'dan referrer userId'ni ajratadi (yaroqsiz bo'lsa null). */
   private parseRef(startParam: string): string | null {
     if (!startParam?.startsWith(REF_PREFIX)) return null;
     const id = startParam.slice(REF_PREFIX.length).trim();
@@ -113,11 +70,9 @@ export class UserService {
 
   /** Foydalanuvchining referral ma'lumoti — link + soni + mukofot. */
   async referral(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.repo.findUserById(userId);
     if (!user) throw new NotFoundException("Foydalanuvchi topilmadi");
-    const count = await this.prisma.referral.count({
-      where: { referrerId: userId },
-    });
+    const count = await this.repo.countReferrals(userId);
     const botUser = process.env.BOT_USERNAME || "OliyMatematikaTVbot";
     const code = this.refCode(userId);
     return {
@@ -138,34 +93,24 @@ export class UserService {
     if (referrerId === referredId) {
       throw new BadRequestException("O'zini taklif qilib bo'lmaydi");
     }
-    const referrer = await this.prisma.user.findUnique({
-      where: { id: referrerId },
-    });
+    const referrer = await this.repo.findUserById(referrerId);
     if (!referrer) throw new NotFoundException("Taklif qiluvchi topilmadi");
 
     // [fraud] Faqat YANGI user (24 soat ichida ro'yxatdan o'tgan) referal bo'la oladi —
     // aks holda eski userlarni ref-havola bilan "ferma" qilib bo'lardi (pul mukofoti bilan KRITIK).
-    const referred = await this.prisma.user.findUnique({
-      where: { id: referredId },
-      select: { createdAt: true },
-    });
-    if (referred && Date.now() - referred.createdAt.getTime() > 24 * 60 * 60 * 1000) {
+    const referred = await this.repo.findUserCreatedAt(referredId);
+    if (referred && Date.now() - referred.createdAt.getTime() > DAY_MS) {
       return { claimed: false, reason: "not_new" };
     }
 
-    // Bitta tranzaksiya: referral qatori va ikkala mukofot birga yoziladi yoki hech biri yozilmaydi.
-    const claimed = await this.prisma.$transaction(async (tx) => {
-      // Har user faqat bir marta taklif qilinadi (referredId unique).
-      if (await tx.referral.findUnique({ where: { referredId } })) return false;
-      await tx.referral.create({
-        data: { referrerId, referredId, reward: REWARD_PER_REFERRAL },
-      });
-      // Ikkitomonlama mukofot (№6): referrer to'liq mukofot, taklif qilingan
-      // esa xush-kelibsiz premium-kun(lar) oladi — TON mini-app standartidagi
-      // ikkitomonlama halqa (bir tomonlama halqa viral bo'lmaydi).
-      await this.grantPremiumDays(tx, referrerId, REWARD_PER_REFERRAL);
-      await this.grantPremiumDays(tx, referredId, REFERRED_WELCOME_DAYS);
-      return true;
+    // Bitta tranzaksiya (adapter): referral qatori va ikkala mukofot birga yoziladi yoki hech biri (R14).
+    // Ikkitomonlama mukofot (№6): referrer to'liq mukofot, taklif qilingan esa xush-kelibsiz kun(lar).
+    const claimed = await this.repo.claimReferral({
+      referrerId,
+      referredId,
+      reward: REWARD_PER_REFERRAL,
+      referrerDays: REWARD_PER_REFERRAL,
+      referredDays: REFERRED_WELCOME_DAYS,
     });
     if (!claimed) return { claimed: false, reason: "already_referred" };
 
@@ -177,42 +122,19 @@ export class UserService {
     };
   }
 
-  /** Foydalanuvchiga N premium-kun beradi (faol obunani uzaytiradi yoki yangi ochadi). */
-  private async grantPremiumDays(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    days: number,
-  ): Promise<void> {
-    if (days <= 0) return;
-    await grantPremium(tx, userId, {
-      expiry: (current, now) =>
-        new Date(extendByDays(current?.getTime() ?? null, days, now.getTime())),
-    });
-  }
-
   /**
    * Leaderboard — urinishlar bo'yicha umumiy ball. `period`: week | all.
    * Reyting sof funksiya `rankUsers` bilan saralanadi.
    */
   async leaderboard(period: "week" | "all", limit = 50) {
-    const since = period === "week" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : null;
-    const attempts = await this.prisma.attempt.findMany({
-      where: {
-        status: "completed",
-        kind: { notIn: [...PRACTICE_KINDS] }, // [TF-4] mashq reytingga kirmaydi
-        ...(since ? { finishedAt: { gte: since } } : {}),
-      },
-      select: { userId: true, score: true },
-    });
+    const since = period === "week" ? new Date(Date.now() - 7 * DAY_MS) : null;
+    const scores = await this.repo.listRankScores(since);
     const totals = new Map<string, number>();
-    for (const a of attempts) {
+    for (const a of scores) {
       totals.set(a.userId, (totals.get(a.userId) ?? 0) + a.score);
     }
     const userIds = [...totals.keys()];
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: userIds } },
-      select: { id: true, fullName: true },
-    });
+    const users = await this.repo.findUserNames(userIds);
     const nameById = new Map(users.map((u) => [u.id, u.fullName]));
     const rows = userIds.map((id) => ({
       userId: id,
@@ -225,21 +147,14 @@ export class UserService {
 
   /**
    * Joriy foydalanuvchining aniq o'rni — top-N kesishidan qat'i nazar TO'LIQ
-   * ro'yxat bo'yicha hisoblanadi (leaderboard() top-limit'га kesadi, shu bois
+   * ro'yxat bo'yicha hisoblanadi (leaderboard() top-limit'ga kesadi, shu bois
    * 50+ o'rindagi foydalanuvchi "rank" ko'rmay qolardi).
    */
   async myRank(userId: string, period: "week" | "all"): Promise<number | null> {
-    const since = period === "week" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : null;
-    const attempts = await this.prisma.attempt.findMany({
-      where: {
-        status: "completed",
-        kind: { notIn: [...PRACTICE_KINDS] }, // [TF-4] mashq reytingga kirmaydi
-        ...(since ? { finishedAt: { gte: since } } : {}),
-      },
-      select: { userId: true, score: true },
-    });
+    const since = period === "week" ? new Date(Date.now() - 7 * DAY_MS) : null;
+    const scores = await this.repo.listRankScores(since);
     const totals = new Map<string, number>();
-    for (const a of attempts) {
+    for (const a of scores) {
       totals.set(a.userId, (totals.get(a.userId) ?? 0) + a.score);
     }
     if (!totals.has(userId)) return null;
@@ -256,55 +171,20 @@ export class UserService {
    */
   private async streak(userId: string): Promise<number> {
     const [a, s, l, d] = await Promise.all([
-      this.prisma.attempt.findMany({
-        where: { userId, status: "completed", finishedAt: { not: null } },
-        select: { finishedAt: true },
-        orderBy: { finishedAt: "desc" },
-        take: 400,
-      }),
-      this.prisma.simulatorAttempt.findMany({
-        // [psycho] Arxetip profil (mode=psycho) faoliyat/streakka KIRMAYDI — u "amaliyot"
-        // emas, ballsiz insayt; faqat klassik simulyator (mode=sim) kuni sanaladi.
-        where: {
-          userId,
-          status: "completed",
-          finishedAt: { not: null },
-          simulator: { mode: "sim" },
-        },
-        select: { finishedAt: true },
-        orderBy: { finishedAt: "desc" },
-        take: 400,
-      }),
-      this.prisma.lessonAttempt.findMany({
-        where: { userId, status: "completed", finishedAt: { not: null } },
-        select: { finishedAt: true },
-        orderBy: { finishedAt: "desc" },
-        take: 400,
-      }),
-      // [P7] Faqat REAL 1v1 duel (user2Id != null) kuni streak faoliyatiga kiradi.
-      // Bot-duel (user2Id null) ATAYLAB istisno — aks holda botga cheksiz o'ynab
-      // streak farming qilinardi. Duel g'alaba emas, ISHTIROK kuni sanaladi.
-      this.prisma.duel.findMany({
-        where: {
-          status: "finished",
-          finishedAt: { not: null },
-          user2Id: { not: null },
-          OR: [{ user1Id: userId }, { user2Id: userId }],
-        },
-        select: { finishedAt: true },
-        orderBy: { finishedAt: "desc" },
-        take: 400,
-      }),
+      // [psycho] Arxetip profil (mode=psycho) faoliyat/streakka KIRMAYDI — faqat klassik
+      // simulyator (mode=sim) kuni sanaladi (adapter).
+      this.repo.listRecentAttemptFinishes(userId, 400),
+      this.repo.listRecentClassicSimFinishes(userId, 400),
+      this.repo.listRecentLessonFinishes(userId, 400),
+      // [P7] Faqat REAL 1v1 duel (user2Id != null) kuni streak faoliyatiga kiradi (adapter).
+      this.repo.listRecentDuelFinishes(userId, 400),
     ]);
     const days = new Set<string>();
     for (const row of [...a, ...s, ...l, ...d]) {
       if (row.finishedAt) days.add(row.finishedAt.toISOString().slice(0, 10));
     }
     // [№20] Muzlatilgan kunlar seriyani UZMAYDI (kalendarda ochiq "freeze" deb ko'rsatiladi)
-    const freezes = await this.prisma.streakFreezeUse.findMany({
-      where: { userId },
-      select: { day: true },
-    });
+    const freezes = await this.repo.listFreezeDays(userId);
     for (const f of freezes) days.add(f.day);
     const cursor = new Date();
     cursor.setUTCHours(0, 0, 0, 0);
@@ -329,20 +209,14 @@ export class UserService {
     const target = 1;
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
-    const completedToday = await this.prisma.attempt.count({
-      where: {
-        userId,
-        status: "completed",
-        kind: { notIn: [...PRACTICE_KINDS] }, // [TF-4] mashq kunlik vazifani yopmaydi
-        finishedAt: { gte: startOfDay },
-      },
-    });
+    // [TF-4] mashq kunlik vazifani yopmaydi (adapter).
+    const completedToday = await this.repo.countRealTestsSince(userId, startOfDay);
     return { completedToday, target, done: completedToday >= target };
   }
 
   /** Ro'yxatdan o'tgan HAQIQIY foydalanuvchilar soni (onboarding ijtimoiy dalil uchun). */
   async userCount(): Promise<number> {
-    return this.prisma.user.count();
+    return this.repo.countUsers();
   }
 
   /**
@@ -352,13 +226,7 @@ export class UserService {
    * WEAK_TOPIC_MIN_ANSWERS javob to'lmaguncha ready=false (halol holat).
    */
   async weakTopics(userId: string, lang: string) {
-    const logs = await this.prisma.answerLog.findMany({
-      where: { attempt: { userId, kind: { notIn: [...PRACTICE_KINDS] } } }, // [TF-4] readiness — imtihon signali
-      select: {
-        isCorrect: true,
-        attempt: { select: { test: { select: { moduleId: true } } } },
-      },
-    });
+    const logs = await this.repo.listRealAnswerLogs(userId);
     const agg = new Map<string, { total: number; correct: number }>();
     for (const l of logs) {
       const mid = l.attempt.test?.moduleId;
@@ -372,10 +240,7 @@ export class UserService {
     if (eligible.length === 0) {
       return { ready: false, minAnswers: WEAK_TOPIC_MIN_ANSWERS, topics: [] };
     }
-    const modules = await this.prisma.module.findMany({
-      where: { id: { in: eligible.map(([id]) => id) } },
-      include: { translations: true },
-    });
+    const modules = await this.repo.findModulesWithTranslations(eligible.map(([id]) => id));
     const nameById = new Map(
       modules.map((m) => [
         m.id,
@@ -404,32 +269,18 @@ export class UserService {
    */
   async readiness(userId: string) {
     const MIN_TESTS = 3;
-    const testsCompleted = await this.prisma.attempt.count({
-      where: { userId, status: "completed", kind: { notIn: [...PRACTICE_KINDS] } }, // [TF-4]
-    });
+    const testsCompleted = await this.repo.countRealTests(userId);
     if (testsCompleted < MIN_TESTS) {
       return { ready: false, minTests: MIN_TESTS, testsCompleted };
     }
-    const logs = await this.prisma.answerLog.findMany({
-      where: { attempt: { userId, kind: { notIn: [...PRACTICE_KINDS] } } }, // [TF-4] readiness — imtihon signali
-      select: {
-        isCorrect: true,
-        attempt: { select: { test: { select: { moduleId: true } } } },
-      },
-    });
+    const logs = await this.repo.listRealAnswerLogs(userId);
     const total = logs.length;
     const correct = logs.filter((l) => l.isCorrect).length;
     const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
     const coveredIds = new Set(
       logs.map((l) => l.attempt.test?.moduleId).filter((x): x is string => Boolean(x)),
     );
-    const modulesTotal = await this.prisma.module.count({
-      where: {
-        isDeleted: false,
-        isActive: true,
-        tests: { some: { isDeleted: false, isActive: true } },
-      },
-    });
+    const modulesTotal = await this.repo.countModulesWithTests();
     const modulesCovered = [...coveredIds].length;
     const coveragePct =
       modulesTotal > 0
@@ -450,10 +301,7 @@ export class UserService {
 
   /** Foydalanuvchi O'ZI kiritgan attestatsiya sanasi (countdown uchun) — null bo'lishi mumkin. */
   async examDate(userId: string): Promise<{ date: string | null }> {
-    const u = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { examDate: true },
-    });
+    const u = await this.repo.findUserExamDate(userId);
     return { date: u?.examDate ? u.examDate.toISOString() : null };
   }
 
@@ -464,30 +312,20 @@ export class UserService {
       parsed = new Date(date);
       if (Number.isNaN(parsed.getTime())) throw new BadRequestException("Sana formati noto'g'ri");
     }
-    const u = await this.prisma.user.update({
-      where: { id: userId },
-      data: { examDate: parsed },
-      select: { examDate: true },
-    });
+    const u = await this.repo.updateUserExamDate(userId, parsed);
     return { date: u.examDate ? u.examDate.toISOString() : null };
   }
 
   /** Profil statistikasi — yakunlangan test soni, o'rtacha, eng yaxshi foiz + real streak. */
   async stats(userId: string) {
-    const attempts = await this.prisma.attempt.findMany({
-      where: { userId, kind: { notIn: [...PRACTICE_KINDS] } }, // [TF-4] mashq statistikani shishirmaydi
-      select: { percentage: true, status: true },
-    });
+    // [TF-4] mashq statistikani shishirmaydi (adapter).
+    const attempts = await this.repo.listRealAttemptStats(userId);
     const s = profileStats(attempts);
     const [simCount, lessonCount, certCount, streak] = await Promise.all([
-      this.prisma.simulatorAttempt.count({
-        // [psycho] Faqat klassik simulyator profil statistikasiga kiradi (arxetip profil emas).
-        where: { userId, status: "completed", simulator: { mode: "sim" } },
-      }),
-      this.prisma.lessonAttempt.count({
-        where: { userId, status: "completed" },
-      }),
-      this.prisma.certificate.count({ where: { userId, isDeleted: false } }),
+      // [psycho] Faqat klassik simulyator profil statistikasiga kiradi (adapter).
+      this.repo.countClassicSims(userId),
+      this.repo.countLessons(userId),
+      this.repo.countCertificates(userId),
       this.streak(userId),
     ]);
     return {
@@ -503,18 +341,7 @@ export class UserService {
 
   /** [№21] Faol e'lonlar (sana oynasi ichida) — Home banneri uchun, lokalizatsiyalangan. */
   async announcements(lang: string) {
-    const now = new Date();
-    const rows = await this.prisma.announcement.findMany({
-      where: {
-        isDeleted: false,
-        isActive: true,
-        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
-        AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
-      },
-      include: { translations: true },
-      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-      take: 5,
-    });
+    const rows = await this.repo.listActiveAnnouncements(new Date());
     return rows.map((a) => {
       const tr2 =
         a.translations.find((x) => x.lang === lang) ??

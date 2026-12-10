@@ -3,8 +3,8 @@
  * C1 imports the current paths; the move commit repoints them to domain/ (same assertions).
  */
 import { expect, test } from "vitest";
-import { rankUsers, referralReward } from "../src/user/ranking.ts";
-import { blendedScore, tashkentWeek } from "../src/user/weekly-scoring.ts";
+import { rankUsers, referralReward } from "../src/user/domain/ranking.ts";
+import { blendedScore, tashkentWeek } from "../src/user/domain/weekly-scoring.ts";
 
 test("user: rankUsers orders by score and numbers the rows", () => {
   const rows = rankUsers([

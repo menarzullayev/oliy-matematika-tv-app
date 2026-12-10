@@ -1,8 +1,12 @@
 import { Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PRACTICE_KINDS } from "../../common/kinds";
+import { extendByDays } from "../../shared/domain/subscription";
+import { grantPremium } from "../../shared/infrastructure/premium-access";
 import type {
   AnswerLogRow,
+  ReferralClaim,
   CourseRow,
   FinishRow,
   GroupWithMembers,
@@ -18,6 +22,15 @@ import type {
 } from "../application/user.repository";
 
 const NOT_PRACTICE = { notIn: [...PRACTICE_KINDS] };
+
+/** Premium days from the current end date (no active subscription: from now). */
+async function grantDays(tx: Prisma.TransactionClient, userId: string, days: number) {
+  if (days <= 0) return;
+  await grantPremium(tx, userId, {
+    expiry: (current, now) =>
+      new Date(extendByDays(current?.getTime() ?? null, days, now.getTime())),
+  });
+}
 
 @Injectable()
 export class PrismaUserRepository implements UserRepository {
@@ -74,9 +87,6 @@ export class PrismaUserRepository implements UserRepository {
   async setUserOptOut(userId: string) {
     await this.prisma.user.update({ where: { id: userId }, data: { notifyOptOut: true } });
   }
-  async setUserPremium(userId: string) {
-    await this.prisma.user.update({ where: { id: userId }, data: { isPremium: true } });
-  }
   findBonusFreezes(userId: string) {
     return this.prisma.user.findUnique({ where: { id: userId }, select: { bonusFreezes: true } });
   }
@@ -104,24 +114,15 @@ export class PrismaUserRepository implements UserRepository {
   countReferrals(referrerId: string) {
     return this.prisma.referral.count({ where: { referrerId } });
   }
-  findReferralByReferred(referredId: string) {
-    return this.prisma.referral.findUnique({ where: { referredId } });
-  }
-  async createReferral(referrerId: string, referredId: string, reward: number) {
-    await this.prisma.referral.create({ data: { referrerId, referredId, reward } });
-  }
-  findActiveSubscription(userId: string, now: Date) {
-    return this.prisma.subscription.findFirst({
-      where: { userId, status: "active", expiresAt: { gt: now } },
-      orderBy: { expiresAt: "desc" },
-    });
-  }
-  async updateSubscriptionExpiry(id: string, expiresAt: Date) {
-    await this.prisma.subscription.update({ where: { id }, data: { expiresAt } });
-  }
-  async createSubscription(userId: string, startedAt: Date, expiresAt: Date) {
-    await this.prisma.subscription.create({
-      data: { userId, tier: "standart", startedAt, expiresAt, status: "active" },
+  claimReferral(claim: ReferralClaim): Promise<boolean> {
+    const { referrerId, referredId, reward, referrerDays, referredDays } = claim;
+    return this.prisma.$transaction(async (tx) => {
+      // Har user faqat bir marta taklif qilinadi (referredId unique).
+      if (await tx.referral.findUnique({ where: { referredId } })) return false;
+      await tx.referral.create({ data: { referrerId, referredId, reward } });
+      await grantDays(tx, referrerId, referrerDays);
+      await grantDays(tx, referredId, referredDays);
+      return true;
     });
   }
 

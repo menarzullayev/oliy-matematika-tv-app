@@ -59,7 +59,7 @@ export interface SimulatorRow {
 
 export interface AnswerLogRow {
   isCorrect: boolean;
-  attempt: { test: { moduleId: string } | null };
+  attempt: { test: { moduleId: string | null } | null };
 }
 
 export interface ScoreRow {
@@ -120,6 +120,15 @@ export interface WinnerInput {
   status: "pending";
 }
 
+export interface ReferralClaim {
+  referrerId: string;
+  referredId: string;
+  reward: number;
+  /** Premium days for the referrer and for the referred user (0 = no grant). */
+  referrerDays: number;
+  referredDays: number;
+}
+
 export interface ReengageMessage {
   telegramId: string;
   reason: string;
@@ -161,24 +170,20 @@ export interface UserRepository {
   findUserOptOut(userId: string): Promise<{ notifyOptOut: boolean } | null>;
   updateUserOptOut(userId: string, notifyOptOut: boolean): Promise<{ notifyOptOut: boolean }>;
   setUserOptOut(userId: string): Promise<void>;
-  setUserPremium(userId: string): Promise<void>;
   findBonusFreezes(userId: string): Promise<{ bonusFreezes: number } | null>;
   incrementBonusFreezes(userId: string, n: number): Promise<void>;
-  findReengageCandidates(since: Date): Promise<
-    { id: string; telegramId: string; language: string }[]
-  >;
+  findReengageCandidates(
+    since: Date,
+  ): Promise<{ id: string; telegramId: string; language: string }[]>;
   setLastReengageAt(userId: string, at: Date): Promise<void>;
 
   // ── referral and subscriptions ──
   countReferrals(referrerId: string): Promise<number>;
-  findReferralByReferred(referredId: string): Promise<{ referredId: string } | null>;
-  createReferral(referrerId: string, referredId: string, reward: number): Promise<void>;
-  findActiveSubscription(
-    userId: string,
-    now: Date,
-  ): Promise<{ id: string; expiresAt: Date } | null>;
-  updateSubscriptionExpiry(id: string, expiresAt: Date): Promise<void>;
-  createSubscription(userId: string, startedAt: Date, expiresAt: Date): Promise<void>;
+  /**
+   * Referral row and both premium grants in ONE transaction (money-races P2, P7; R14). `false`: already referred.
+   * The grants go through shared/infrastructure/premium-access.ts, the only writers of paid access.
+   */
+  claimReferral(claim: ReferralClaim): Promise<boolean>;
 
   // ── attempts, duels, streak ──
   listRankScores(since: Date | null): Promise<ScoreRow[]>;
@@ -194,7 +199,6 @@ export interface UserRepository {
   listFreezeDaysFrom(userId: string, dayFrom: string): Promise<{ day: string }[]>;
   countRealTestsSince(userId: string, since: Date): Promise<number>;
   countRealTests(userId: string): Promise<number>;
-  countRealTestsOnDay(userId: string, dayStart: Date): Promise<number>;
   listRealAttemptStats(userId: string): Promise<{ percentage: number; status: string }[]>;
   countClassicSims(userId: string): Promise<number>;
   countLessons(userId: string): Promise<number>;
@@ -224,12 +228,16 @@ export interface UserRepository {
   ): Promise<{ id: string; name: string; code: string }>;
   findGroupMember(groupId: string, userId: string): Promise<{ userId: string } | null>;
   addGroupMember(groupId: string, userId: string): Promise<void>;
-  findGroupById(groupId: string): Promise<{ id: string; name: string; code: string; ownerId: string } | null>;
+  findGroupById(
+    groupId: string,
+  ): Promise<{ id: string; name: string; code: string; ownerId: string } | null>;
   removeGroupMember(groupId: string, userId: string): Promise<void>;
   findFirstGroupMembership(
     userId: string,
   ): Promise<{ group: { id: string; name: string; code: string; ownerId: string } } | null>;
-  listGroupMembers(groupId: string): Promise<{ userId: string; user: { id: string; fullName: string } }[]>;
+  listGroupMembers(
+    groupId: string,
+  ): Promise<{ userId: string; user: { id: string; fullName: string } }[]>;
   listGroupsWithMembers(take: number): Promise<GroupWithMembers[]>;
 
   // ── path and weak topics ──
@@ -246,9 +254,10 @@ export interface UserRepository {
   listCompletedSimulatorIds(userId: string): Promise<{ simulatorId: string }[]>;
 
   // ── re-engagement ──
-  findSoonLiveTest(now: Date, until: Date): Promise<
-    { translations: { lang: string; name: string }[] } | null
-  >;
+  findSoonLiveTest(
+    now: Date,
+    until: Date,
+  ): Promise<{ translations: { lang: string; name: string }[] } | null>;
 
   // ── announcements ──
   listActiveAnnouncements(now: Date): Promise<{ id: string; translations: TranslationRow[] }[]>;
@@ -268,7 +277,11 @@ export interface UserRepository {
     passPercent: number,
   ): Promise<number>;
   listReferrerIdsInWeek(start: Date, end: Date): Promise<{ referrerId: string }[]>;
-  listPassedUserIdsInWeek(start: Date, end: Date, passPercent: number): Promise<{ userId: string }[]>;
+  listPassedUserIdsInWeek(
+    start: Date,
+    end: Date,
+    passPercent: number,
+  ): Promise<{ userId: string }[]>;
   countWinnersForWeek(weekStart: Date): Promise<number>;
   createWinner(data: WinnerInput): Promise<void>;
   listWinners(take: number): Promise<WinnerRow[]>;

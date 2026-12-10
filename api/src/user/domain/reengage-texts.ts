@@ -1,7 +1,10 @@
 /** Re-engagement messages (uz, ru, en, kk) and deep-link targets. Pure. */
 export type ReengageReason = "streak_risk" | "live_soon" | "review_due";
 
-export const REENGAGE_TEXTS: Record<string, Record<ReengageReason, (p: Record<string, string>) => string>> = {
+export const REENGAGE_TEXTS: Record<
+  string,
+  Record<ReengageReason, (p: Record<string, string>) => string>
+> = {
   uz: {
     streak_risk: (p) =>
       `🔥 ${p.streak} kunlik seriyangiz bugun uzilishi mumkin. 1 ta test — va seriya saqlanadi!`,

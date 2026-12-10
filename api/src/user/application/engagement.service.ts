@@ -137,6 +137,8 @@ export class EngagementService {
     const exists = await this.repo.findFreezeUse(userId, day);
     if (exists) throw new BadRequestException("Bu kun allaqachon muzlatilgan");
 
+    // R13: the check (freezeStatus, findFreezeUse above) and the write are separate steps, not one
+    // transaction; two parallel requests can both pass the check. The adapter's record is one transaction.
     const st = await this.freezeStatus(userId);
     let source: "weekly" | "bonus";
     if (st.weeklyLeft > 0) source = "weekly";
