@@ -22,7 +22,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
-import { tashkentDayStart, tashkentMonthStart } from "./ai-quota";
+import { tashkentDayStart, tashkentMonthStart } from "./domain/quota";
 
 type Db = Prisma.TransactionClient;
 

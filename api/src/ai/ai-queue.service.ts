@@ -13,7 +13,7 @@ import {
   type QuotaDecision,
   type QuotaIntent,
   dailyLimitFor,
-} from "./ai-quota";
+} from "./domain/quota";
 import { proPlanOf } from "./ai-pro"; // [workstream P]
 
 export type AiKind =

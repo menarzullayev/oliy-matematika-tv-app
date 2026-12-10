@@ -3,12 +3,12 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
 import { profileFields } from "../auth/domain/telegram-profile";
 import type { AiQueueService } from "./ai-queue.service";
-import type { AiGuard } from "./ai-guard";
-import { resolveReplyLang, type ReplyLang } from "./ai-lang";
+import type { AiGuard } from "./domain/guard";
+import { resolveReplyLang, type ReplyLang } from "./domain/lang";
 import { runPreflight } from "./ai-preflight";
 import type { ClassifyFn } from "./ai-router";
-import { BF_TTL_MS, bfKeyboard } from "./ai-batafsil";
-import { withWatermark } from "./ai-share"; // [workstream F2]
+import { BF_TTL_MS, bfKeyboard } from "./domain/batafsil";
+import { withWatermark } from "./infrastructure/share"; // [workstream F2]
 
 /**
  * Guest mode (Bot API 10.0): the bot is summoned in a chat it is NOT a member of (Update.guest_message). It answers once

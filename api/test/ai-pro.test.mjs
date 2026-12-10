@@ -941,7 +941,7 @@ test("handleRequest: Pro haftalik tepada aniq xabar", { skip }, async () => {
       },
     });
   // jobs created "now - 1 min" fall in the current Tashkent week unless it just rolled over: re-anchor to the current week start + 1 min
-  const { tashkentWeekStart } = await import("../dist/ai/ai-quota.js");
+  const { tashkentWeekStart } = await import("../dist/ai/domain/quota.js");
   const ws = tashkentWeekStart(new Date()).getTime();
   await prisma.aiJob.updateMany({
     where: { userId: u1.id },

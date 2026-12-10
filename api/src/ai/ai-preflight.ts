@@ -1,8 +1,8 @@
 import type { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
-import { AiGuard } from "./ai-guard";
-import { detectReplyLang, resolveReplyLang, type ReplyLang } from "./ai-lang";
-import { guardReply, nonTaskReply } from "./ai-replies";
+import { AiGuard } from "./domain/guard";
+import { detectReplyLang, resolveReplyLang, type ReplyLang } from "./domain/lang";
+import { guardReply, nonTaskReply } from "./domain/replies";
 import { isTaskIntent, routeMessage, type ClassifyFn, type Intent } from "./ai-router";
 
 /** Everything that runs BEFORE the quota check: guard, reply language, intent routing. */

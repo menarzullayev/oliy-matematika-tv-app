@@ -7,7 +7,7 @@ import {
   isIntent,
   INTENTS,
 } from "../dist/ai/ai-router.js";
-import { nonTaskReply, guardReply, langChangedReply } from "../dist/ai/ai-replies.js";
+import { nonTaskReply, guardReply, langChangedReply } from "../dist/ai/domain/replies.js";
 
 const intent = (t, img = false) => heuristicIntent(t, img).intent;
 

@@ -17,7 +17,7 @@ import {
   bfKeyboard,
   decideBatafsil,
   parseBfData,
-} from "../dist/ai/ai-batafsil.js";
+} from "../dist/ai/domain/batafsil.js";
 import { SEED_DB } from "./_harness.mjs";
 import { ensureAiSchema } from "./_ai-schema.mjs";
 

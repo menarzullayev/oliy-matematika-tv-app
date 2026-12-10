@@ -5,7 +5,7 @@ import {
   tashkentDayStart,
   tashkentMonthStart,
   tashkentMonthKey,
-} from "../dist/ai/ai-quota.js";
+} from "../dist/ai/domain/quota.js";
 
 const base = {
   enabled: true,

@@ -1,4 +1,4 @@
-import type { ReplyLang } from "./ai-lang";
+import type { ReplyLang } from "./lang";
 
 /**
  * Non-task and guard replies (no model call, no quota). Tone: short, friendly, informal "sen",

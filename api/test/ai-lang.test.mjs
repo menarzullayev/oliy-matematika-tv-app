@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { detectReplyLang, resolveReplyLang, isReplyLang } from "../dist/ai/ai-lang.js";
+import { detectReplyLang, resolveReplyLang, isReplyLang } from "../dist/ai/domain/lang.js";
 
 test("detectReplyLang: uz-Latin / uz-Cyrillic / ru", () => {
   assert.equal(detectReplyLang("Salom"), "uz_latn");

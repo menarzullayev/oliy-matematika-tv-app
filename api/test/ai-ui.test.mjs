@@ -9,7 +9,7 @@ import {
   proUpsellKeyboard,
   quotaDeniedKeyboard,
   PRO_OPEN_DATA,
-} from "../dist/ai/ai-ui.js";
+} from "../dist/ai/infrastructure/ui.js";
 import { markupHasStyle, stripButtonStyle } from "@malakapro/bot-core";
 
 test("btn: style only from the Bot API 9.4 set; garbage style/emoji dropped", () => {
