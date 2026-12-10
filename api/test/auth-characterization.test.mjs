@@ -45,11 +45,8 @@ async function post(BASE, path, body, H = {}) {
     headers: { "Content-Type": "application/json", ...H },
     body: JSON.stringify(body),
   });
-  return {
-    status: res.status,
-    data: (await res.json().catch(() => null))?.data ?? null,
-    raw: null,
-  };
+  const json = await res.json().catch(() => null);
+  return { status: res.status, data: json?.data ?? null, message: json?.message ?? null };
 }
 async function get(BASE, path, H = {}) {
   const res = await fetch(`${BASE}${path}`, { headers: H });
@@ -210,15 +207,24 @@ test("auth characterization: initData, refresh, blocked and role changes", async
   }
 });
 
-test("auth characterization: request bodies without the field answer 500 (current behaviour)", async () => {
+test("auth characterization: request bodies without the field answer 400 with the schema message", async () => {
   prerequisitesMissing();
   const api = await startApi({ portBase: 9985, tag: "auth-body" });
   try {
     // Own server, so the login throttle starts fresh.
+    // A body that does not fit its schema is a client error (400, "path: message"; no received value).
     const missingInit = await post(api.BASE, "/auth/login", {});
-    assert.equal(missingInit.status, 500);
+    assert.equal(missingInit.status, 400);
+    assert.equal(
+      missingInit.message,
+      "initData: Invalid input: expected string, received undefined",
+    );
     const missingRefresh = await post(api.BASE, "/auth/refresh", {});
-    assert.equal(missingRefresh.status, 500);
+    assert.equal(missingRefresh.status, 400);
+    assert.equal(
+      missingRefresh.message,
+      "refreshToken: Invalid input: expected string, received undefined",
+    );
     const notJson = await fetch(`${api.BASE}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
