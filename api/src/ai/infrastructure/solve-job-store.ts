@@ -24,6 +24,22 @@ export class PrismaSolveJobStore implements SolveJobStore {
     });
   }
 
+  async ownerIdOf(jobId: string): Promise<string | null> {
+    const job = await this.prisma.aiJob.findUnique({
+      where: { id: jobId },
+      select: { userId: true },
+    });
+    return job?.userId ?? null;
+  }
+
+  async jobMetaOf(jobId: string): Promise<string | null> {
+    const job = await this.prisma.aiJob.findUnique({
+      where: { id: jobId },
+      select: { meta: true },
+    });
+    return job?.meta ?? null;
+  }
+
   async recordRouterCost(input: {
     userId: string;
     costUsd: number;

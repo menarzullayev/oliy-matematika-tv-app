@@ -1138,11 +1138,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   /** Owner of a job (the share link carries his id). */
   private async jobUserId(job: { id: string; userId?: string }): Promise<string | undefined> {
     if (job.userId) return job.userId;
-    return (
-      await this.prisma.aiJob
-        .findUnique({ where: { id: job.id }, select: { userId: true } })
-        .catch(() => null)
-    )?.userId;
+    return (await this.jobStore.ownerIdOf(job.id).catch(() => null)) ?? undefined;
   }
 
   /** 👍/👎/reason button: owner-only, idempotent; edits only the keyboard (never the solution text). */
@@ -1156,13 +1152,10 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     let base = cb.replyMarkup;
     if (!base) {
       // the update carried no keyboard: rebuild the rows of a solution message from the job
-      const job = await this.prisma.aiJob.findUnique({
-        where: { id: o.jobId },
-        select: { meta: true },
-      });
+      const jobMeta = await this.jobStore.jobMetaOf(o.jobId);
       let meta: BfMeta & { style?: string } = {};
       try {
-        meta = job?.meta ? JSON.parse(job.meta) : {};
+        meta = jobMeta ? JSON.parse(jobMeta) : {};
       } catch {}
       const short = (meta.style === undefined || meta.style === "short") && meta.bfState !== "done";
       base = short ? (withPracticeButton(bfKeyboard(o.jobId), o.jobId) as Markup) : undefined;
