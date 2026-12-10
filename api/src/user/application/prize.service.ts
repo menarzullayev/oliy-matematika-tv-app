@@ -151,7 +151,7 @@ export class PrizeService {
    * R15: the count check and the creates are separate writes (old code). Two runs at once
    * can both pass the check; the unique key then rejects the second create.
    */
-  async snapshotIfDue(): Promise<{ created: boolean; week?: string }> {
+  async snapshotIfDue(): Promise<{ created: boolean; week?: string; winners?: number }> {
     const s = await this.settings();
     const week = previousTashkentWeek(Date.now());
     if (week.end.getTime() >= Date.now()) return { created: false }; // hali tugamagan
@@ -178,7 +178,7 @@ export class PrizeService {
       `🏆 <b>Haftalik g'oliblar</b> (${week.start.toISOString().slice(0, 10)}):\n${lines}\n\n` +
         `Admin panel → G'oliblar: firibgarlikni tekshirib, pul o'tkazing va "to'landi" belgilang.`,
     );
-    return { created: true, week: week.start.toISOString() };
+    return { created: true, week: week.start.toISOString(), winners: ranked.length };
   }
 
   // ─────────────── Admin ───────────────

@@ -16,6 +16,6 @@ export class PrizeSnapshotJob implements OnModuleInit {
   @Cron(CronExpression.EVERY_30_MINUTES, { name: "weekly-prize-snapshot" })
   async run(): Promise<void> {
     const res = await this.prize.snapshotIfDue();
-    if (res.created) this.logger.log(`weekly snapshot created (week ${res.week})`);
+    if (res.created) this.logger.log(`weekly snapshot: ${res.winners} g'olib (hafta ${res.week})`);
   }
 }
