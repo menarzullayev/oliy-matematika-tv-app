@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert";
-import { buildAnalytics } from "../dist/admin/analytics.js";
+import { buildAnalytics } from "../dist/admin/domain/analytics.js";
 
 function sample(overrides = {}) {
   return {
