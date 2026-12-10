@@ -1,9 +1,18 @@
 import type { PrismaService } from "../../prisma/prisma.service";
-import type { DailyRowUpdate, DailyStore, DailySystemUserCreate } from "../application/daily-store";
+import type {
+  DailyRow,
+  DailyRowUpdate,
+  DailyStore,
+  DailySystemUserCreate,
+} from "../application/daily-store";
 
 /** Prisma implementation of the daily post claim store. */
 export class PrismaDailyStore implements DailyStore {
   constructor(private readonly prisma: PrismaService) {}
+
+  async rowByDate(date: string): Promise<DailyRow | null> {
+    return this.prisma.dailyPost.findUnique({ where: { date } });
+  }
 
   async dailyByDate(date: string): Promise<{ id: string } | null> {
     return this.prisma.dailyPost.findUnique({ where: { date } });

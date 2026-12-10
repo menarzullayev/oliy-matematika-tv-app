@@ -7,9 +7,8 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DailyPost } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import type { DailyStore } from "./application/daily-store";
+import type { DailyRow, DailyStore } from "./application/daily-store";
 import { PrismaDailyStore } from "./infrastructure/daily-store";
 import { logger } from "../common/logger";
 import { AiQueueService } from "./ai-queue.service";
@@ -165,7 +164,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     if (!channel) return "off";
     const now = o.now ?? new Date();
     if (o.force) await this.resetForForce(date);
-    const row = await this.prisma.dailyPost.findUnique({ where: { date } });
+    const row = await this.store.rowByDate(date);
     const act = decideDaily({
       minutes: tashkentMinutes(now),
       nowMs: now.getTime(),
@@ -185,7 +184,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
   private async perform(
     act: DailyAct,
     date: string,
-    row: DailyPost | null,
+    row: DailyRow | null,
     channel: string,
     now: Date,
   ): Promise<DailyOutcome> {
@@ -402,7 +401,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async sendProblem(row: DailyPost, channel: string, now: Date): Promise<DailyOutcome> {
+  private async sendProblem(row: DailyRow, channel: string, now: Date): Promise<DailyOutcome> {
     // claim BEFORE sending: a crash after this line leaves `posting`, never a second post
     const c = await this.prisma.dailyPost.updateMany({
       where: { id: row.id, status: "ready" },
@@ -429,7 +428,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async sendReveal(row: DailyPost, channel: string): Promise<DailyOutcome> {
+  private async sendReveal(row: DailyRow, channel: string): Promise<DailyOutcome> {
     const c = await this.prisma.dailyPost.updateMany({
       where: { id: row.id, status: "posted" },
       data: { status: "revealing" },
@@ -459,7 +458,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
 
   /** Telegram answered "no": nothing was sent, so the step goes back to its previous state and retries after a pause. */
   private async sendRefused(
-    row: DailyPost,
+    row: DailyRow,
     back: "ready" | "posted",
     step: string,
     description?: string,
@@ -474,7 +473,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     return "send_failed";
   }
 
-  private async markUncertain(row: DailyPost, step: string, e: unknown): Promise<DailyOutcome> {
+  private async markUncertain(row: DailyRow, step: string, e: unknown): Promise<DailyOutcome> {
     await this.prisma.dailyPost.update({
       where: { id: row.id },
       data: {
@@ -489,7 +488,7 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
 
   /** A step claimed by a process that died. Sending never repeats by itself (it may already be in the channel). */
   private async recover(
-    row: DailyPost,
+    row: DailyRow,
     step: "generating" | "posting" | "revealing",
   ): Promise<DailyOutcome> {
     if (step === "generating") {
