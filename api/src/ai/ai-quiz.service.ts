@@ -318,22 +318,20 @@ export class AiQuizService {
           const subject = (guess.subject || String(res.subject ?? "matematika"))
             .toLowerCase()
             .slice(0, 60);
-          const saved = await this.prisma.practiceQuestion
-            .create({
-              data: {
-                subject,
-                topic,
-                lang: "uz",
-                stem: item.stem,
-                options: JSON.stringify(item.options),
-                correctOptionIds: JSON.stringify(item.correctIds),
-                explanation: cleanExplanation(item.explanation),
-                source: "ai",
-                verified: true,
-                dedupeKey: key,
-              },
+          const saved = await this.store
+            .createPracticeQuestion({
+              subject,
+              topic,
+              lang: "uz",
+              stem: item.stem,
+              options: JSON.stringify(item.options),
+              correctOptionIds: JSON.stringify(item.correctIds),
+              explanation: cleanExplanation(item.explanation),
+              source: "ai",
+              verified: true,
+              dedupeKey: key,
             })
-            .catch(() => this.prisma.practiceQuestion.findUnique({ where: { dedupeKey: key } }));
+            .catch(() => this.store.practiceByDedupe(key));
           if (saved) rows.push({ id: saved.id, item });
         }
       } else err = res.error ?? res.status;
@@ -349,9 +347,7 @@ export class AiQuizService {
           .catch(() => ({ ok: false }));
         if (out.ok) {
           sent++;
-          await this.prisma.practiceQuestion
-            .update({ where: { id: r.id }, data: { servedCount: { increment: 1 } } })
-            .catch(() => {});
+          await this.store.markServed(r.id).catch(() => {});
         }
       }
     }

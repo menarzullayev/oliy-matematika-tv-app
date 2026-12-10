@@ -47,7 +47,11 @@ export interface QuizStore {
   /** The keys among these that are already stored. */
   existingBankKeys(keys: string[]): Promise<Set<string>>;
   /** Stores a practice question; throws when the unique dedupe key is already taken (a lost race). */
-  createPracticeQuestion(data: PracticeQuestionCreate): Promise<void>;
+  createPracticeQuestion(data: PracticeQuestionCreate): Promise<{ id: string }>;
+  /** The stored question with this dedupe key, or null. */
+  practiceByDedupe(dedupeKey: string): Promise<{ id: string } | null>;
+  /** Counts one more time the question was sent. */
+  markServed(id: string): Promise<void>;
   /** The user's id for a Telegram id, or null. */
   userIdOf(telegramId: string): Promise<string | null>;
   /** One of the user's jobs (any status), or null. */
