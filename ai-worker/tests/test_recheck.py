@@ -1,4 +1,5 @@
 """aisolver.recheck: fake llm.run, no network, no claude binary."""
+
 import json
 import sys
 import tempfile
@@ -7,10 +8,18 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, recheck  # noqa: E402
+from aisolver import llm, recheck
 
-GOOD = {"verdict": "incorrect", "independent_answer": "x=2", "issues": "step 3 sign", "figure_ok": True,
-        "bad_figures": [], "statement_matches": True, "contradicts_earlier": False, "issue_kind": "answer"}
+GOOD = {
+    "verdict": "incorrect",
+    "independent_answer": "x=2",
+    "issues": "step 3 sign",
+    "figure_ok": True,
+    "bad_figures": [],
+    "statement_matches": True,
+    "contradicts_earlier": False,
+    "issue_kind": "answer",
+}
 
 
 class Recheck(unittest.TestCase):
@@ -19,12 +28,16 @@ class Recheck(unittest.TestCase):
             llm.last_usage = {"cost": 0.0421}
             fake.args = (model, text, schema)
             return GOOD
+
         with mock.patch.object(llm, "run", side_effect=fake):
             r = recheck.recheck_solution("x^2-4=0", "**Javob.** x=3")
         self.assertEqual(fake.args[0], "opus")
         self.assertIn("x^2-4=0", fake.args[1])
         self.assertIn("x=3", fake.args[1])
-        self.assertEqual((r["status"], r["verdict"], r["independent_answer"], r["cost_usd"]), ("ok", "incorrect", "x=2", 0.0421))
+        self.assertEqual(
+            (r["status"], r["verdict"], r["independent_answer"], r["cost_usd"]),
+            ("ok", "incorrect", "x=2", 0.0421),
+        )
 
     def test_empty_input_is_rejected_without_a_model_call(self):
         with mock.patch.object(llm, "run") as run:
@@ -43,11 +56,32 @@ class Recheck(unittest.TestCase):
             sf, mf, out = Path(d) / "s.txt", Path(d) / "m.md", Path(d) / "r.json"
             sf.write_text("task", encoding="utf-8")
             mf.write_text("sol", encoding="utf-8")
-            with mock.patch.object(recheck, "recheck_solution", return_value={"status": "ok", "verdict": "correct", "cost_usd": 0.01}), \
-                    mock.patch.object(sys, "argv", ["recheck", "--statement-file", str(sf), "--solution-file", str(mf), "--out", str(out)]), \
-                    mock.patch("builtins.print"), mock.patch.object(sys, "stdout", mock.MagicMock()):
+            with (
+                mock.patch.object(
+                    recheck,
+                    "recheck_solution",
+                    return_value={"status": "ok", "verdict": "correct", "cost_usd": 0.01},
+                ),
+                mock.patch.object(
+                    sys,
+                    "argv",
+                    [
+                        "recheck",
+                        "--statement-file",
+                        str(sf),
+                        "--solution-file",
+                        str(mf),
+                        "--out",
+                        str(out),
+                    ],
+                ),
+                mock.patch("builtins.print"),
+                mock.patch.object(sys, "stdout", mock.MagicMock()),
+            ):
                 rc = recheck.main()
-            self.assertEqual((rc, json.loads(out.read_text(encoding="utf-8"))["verdict"]), (0, "correct"))
+            self.assertEqual(
+                (rc, json.loads(out.read_text(encoding="utf-8"))["verdict"]), (0, "correct")
+            )
 
 
 if __name__ == "__main__":

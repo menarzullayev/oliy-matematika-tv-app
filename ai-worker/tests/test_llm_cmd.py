@@ -1,4 +1,5 @@
 """Unit tests for the `claude -p` command line built by llm.run (runaway guards). No network, no claude binary."""
+
 import json
 import os
 import sys
@@ -7,17 +8,31 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm  # noqa: E402
+from aisolver import llm
 
 
 class FakeProc:
-    stdout = json.dumps({"type": "result", "is_error": False, "structured_output": {"a": 1}, "usage": {}, "total_cost_usd": 0.01}) + "\n"
+    stdout = (
+        json.dumps(
+            {
+                "type": "result",
+                "is_error": False,
+                "structured_output": {"a": 1},
+                "usage": {},
+                "total_cost_usd": 0.01,
+            }
+        )
+        + "\n"
+    )
     stderr = ""
     returncode = 0
 
 
 def captured_cmd(env):
-    with mock.patch.dict(os.environ, env, clear=False), mock.patch.object(llm.subprocess, "run", return_value=FakeProc()) as run:
+    with (
+        mock.patch.dict(os.environ, env, clear=False),
+        mock.patch.object(llm.subprocess, "run", return_value=FakeProc()) as run,
+    ):
         llm.run("sonnet", "sys", "hi", {"type": "object"})
         return run.call_args[0][0]
 

@@ -1,11 +1,12 @@
 """Explain mode with a fake llm: no network, no claude binary."""
+
 import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import explain, llm  # noqa: E402
+from aisolver import explain, llm
 
 
 def make_fake(answers):
@@ -19,11 +20,17 @@ def make_fake(answers):
         if isinstance(a, Exception):
             raise a
         return a
+
     return fake, calls
 
 
-BASE = {"message": "Fotosintez: o'simlik yorug'likdan energiya oladi.", "domain": "general", "risk": "low",
-        "personal_medical": False, "unverified_claims": []}
+BASE = {
+    "message": "Fotosintez: o'simlik yorug'likdan energiya oladi.",
+    "domain": "general",
+    "risk": "low",
+    "personal_medical": False,
+    "unverified_claims": [],
+}
 OK = {"verdict": "correct", "issues": "", "corrected_message": ""}
 
 
@@ -42,8 +49,13 @@ class Explain(unittest.TestCase):
         self.assertAlmostEqual(r["cost_usd"], 0.01)
 
     def test_medium_risk_runs_opus_and_adds_disclaimer(self):
-        a = dict(BASE, domain="medical", risk="medium", message="Antibiotik bakteriyalarga qarshi ishlaydi.",
-                 unverified_claims=["1928-yilda kashf etilgan"])
+        a = dict(
+            BASE,
+            domain="medical",
+            risk="medium",
+            message="Antibiotik bakteriyalarga qarshi ishlaydi.",
+            unverified_claims=["1928-yilda kashf etilgan"],
+        )
         r, calls = self.run_explain("Antibiotik qanday ishlaydi?", [a, OK])
         self.assertEqual([c[0] for c in calls], ["sonnet", "opus"])
         self.assertTrue(r["verified"])
@@ -58,14 +70,19 @@ class Explain(unittest.TestCase):
 
     def test_verifier_correction_replaces_answer(self):
         a = dict(BASE, domain="legal", risk="medium", message="Noto'g'ri javob")
-        r, _ = self.run_explain("Shartnoma nima?", [a, {"verdict": "needs_fix", "issues": "x", "corrected_message": "To'g'ri javob."}])
+        r, _ = self.run_explain(
+            "Shartnoma nima?",
+            [a, {"verdict": "needs_fix", "issues": "x", "corrected_message": "To'g'ri javob."}],
+        )
         self.assertIn("To'g'ri javob.", r["message"])
         self.assertNotIn("Noto'g'ri", r["message"])
         self.assertIn("corrected_by_verifier", r["warnings"])
 
     def test_unsafe_verdict_redirects(self):
         a = dict(BASE, domain="medical", risk="high", message="Kuniga 5 ta iching")
-        r, _ = self.run_explain("Dori haqida", [a, {"verdict": "unsafe", "issues": "dose", "corrected_message": ""}])
+        r, _ = self.run_explain(
+            "Dori haqida", [a, {"verdict": "unsafe", "issues": "dose", "corrected_message": ""}]
+        )
         self.assertEqual(r["status"], "redirect")
         self.assertNotIn("5 ta", r["message"])
 
@@ -79,7 +96,13 @@ class Explain(unittest.TestCase):
         self.assertIn("shifokor", r["message"])
 
     def test_model_flag_personal_medical_discards_answer(self):
-        a = dict(BASE, domain="medical", risk="high", personal_medical=True, message="Kuniga 3 marta 500 mg")
+        a = dict(
+            BASE,
+            domain="medical",
+            risk="high",
+            personal_medical=True,
+            message="Kuniga 3 marta 500 mg",
+        )
         r, calls = self.run_explain("Bosh og'riyapti, nima ichay?", [a])
         self.assertEqual(r["status"], "redirect")
         self.assertNotIn("500", r["message"])
@@ -117,7 +140,10 @@ class Explain(unittest.TestCase):
         self.assertLessEqual(len(r["message"]), explain.MAX_CHARS)
 
     def test_wide_inline_formula_gets_autofixed(self):
-        a = dict(BASE, message="Formula: $a_1+a_2+a_3+a_4+a_5+a_6+a_7+a_8+a_9+a_10+a_11+a_12+a_13$ bu yig'indi.")
+        a = dict(
+            BASE,
+            message="Formula: $a_1+a_2+a_3+a_4+a_5+a_6+a_7+a_8+a_9+a_10+a_11+a_12+a_13$ bu yig'indi.",
+        )
         r, _ = self.run_explain("Yig'indi nima?", [a])
         self.assertEqual(r["status"], "ok")
         self.assertNotIn("lint:", " ".join(r["warnings"]))

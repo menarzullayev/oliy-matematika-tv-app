@@ -1,4 +1,5 @@
 """Deterministic layout autofix: it must shorten wide formulas without ever changing a value."""
+
 import json
 import re
 import sys
@@ -6,10 +7,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver.autofix import _norm, autofix, split_formula  # noqa: E402
-from aisolver.lint import lint_reply, visible_len  # noqa: E402
+from aisolver.autofix import _norm, autofix, split_formula
+from aisolver.lint import lint_reply, visible_len
 
-HARVEST = Path(__file__).resolve().parents[3] / "docs" / "qa" / "product-eval" / "lint_harvest.jsonl"
+HARVEST = (
+    Path(__file__).resolve().parents[3] / "docs" / "qa" / "product-eval" / "lint_harvest.jsonl"
+)
 WIDE = r"x_1 = 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 = 75 \approx 74.9 \Rightarrow x = 7.5 \Rightarrow y = 15"
 
 
@@ -28,7 +31,9 @@ class SplitTests(unittest.TestCase):
         self.assertIsNone(split_formula("a+b=c"))
 
     def test_matrix_is_never_cut(self):
-        self.assertIsNone(split_formula(r"\begin{vmatrix} " + "1 & 2 \\\\ 3 & 4 " * 6 + r"\end{vmatrix}"))
+        self.assertIsNone(
+            split_formula(r"\begin{vmatrix} " + "1 & 2 \\\\ 3 & 4 " * 6 + r"\end{vmatrix}")
+        )
 
     def test_no_cut_inside_braces_or_left_right(self):
         body = r"\frac{aaaaaaaaaa = bbbbbbbbbb}{cccccccccc = dddddddddd} + \left(eeeeeeeeee = ffffffffff\right) = g"
@@ -72,13 +77,19 @@ class AutofixTests(unittest.TestCase):
     def test_words_and_numbers_preserved(self):
         t = f"Natija: ${WIDE}$ shuning uchun 42 va 41.9."
         fixed, _ = autofix(t)
-        digits = lambda s: re.findall(r"\d+(?:\.\d+)?", s)
+
+        def digits(s):
+            return re.findall(r"\d+(?:\.\d+)?", s)
+
         self.assertEqual(digits(fixed), digits(t))
 
     def test_never_adds_lint_problems_on_harvested_answers(self):
         if not HARVEST.exists():
             self.skipTest("harvest file missing")
-        kinds = lambda xs: {re.sub(r"line \d+: ", "", x).split(":")[0][:45] for x in xs}
+
+        def kinds(xs):
+            return {re.sub(r"line \d+: ", "", x).split(":")[0][:45] for x in xs}
+
         checked = 0
         for line in HARVEST.read_text(encoding="utf-8").splitlines():
             r = json.loads(line)

@@ -4,6 +4,7 @@
 Inputs: difficulty cases (text, levels 1-10), the 16 eval cases, and real pictures from the tg-solver media archive.
 Output line: case, style, n_problems, problems (strings), before (the raw message, only when it has problems), chars.
 """
+
 import argparse
 import glob
 import json
@@ -16,21 +17,22 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from difficulty_cases import CASES as DIFF  # noqa: E402
+from eval_models import CASES as IMG  # noqa: E402
+
 from aisolver import llm  # noqa: E402
 from aisolver.lint import lint_reply  # noqa: E402
 from aisolver.product import SOLVE_SCHEMA, _solve_system  # noqa: E402
-from difficulty_cases import CASES as DIFF  # noqa: E402
-from eval_models import CASES as IMG  # noqa: E402
 
 CHAT = "<chat>\nNEW id=1 Student{cap} {img}\n</chat>\n\nMode: task (applies to the NEW message)."
 
 
 def inputs(limit):
     out = []
-    for lvl, cid, stmt, ans, how in DIFF:
+    for lvl, cid, stmt, _ans, _how in DIFF:
         if isinstance(lvl, int):
             out.append((cid, [], stmt))
-    for name, (imgs, text, kind, pats) in IMG.items():
+    for name, (imgs, text, _kind, _pats) in IMG.items():
         out.append((name, [str(p) for p in imgs], text))
     for p in sorted(glob.glob(os.path.expanduser("~/.tg-solver/media/*.jpg")))[:60]:
         out.append(("tg_" + Path(p).stem[:30], [p], ""))
@@ -50,7 +52,15 @@ def one(a):
         return {"case": name, "status": r.get("status"), "cost": cost}
     msg = r["message"]
     p = lint_reply(msg, "uz")
-    return {"case": name, "status": "solved", "n_problems": len(p), "problems": p[:12], "chars": len(msg), "cost": cost, "before": msg if p else None}
+    return {
+        "case": name,
+        "status": "solved",
+        "n_problems": len(p),
+        "problems": p[:12],
+        "chars": len(msg),
+        "cost": cost,
+        "before": msg if p else None,
+    }
 
 
 def main():

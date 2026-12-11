@@ -12,6 +12,7 @@ CLI: python -m aisolver.router --text "..." [--image path ...] [--no-cascade]
 Env knobs: AISOLVER_ROUTER_MODEL (haiku), AISOLVER_ROUTER_FALLBACK (sonnet), AISOLVER_ROUTER_MIN_CONF (0.7),
 AISOLVER_ROUTER_TIMEOUT (90).
 """
+
 import argparse
 import json
 import os
@@ -65,16 +66,120 @@ _LAT = re.compile(r"[A-Za-z]")
 _WORD = re.compile(r"[^\W\d_]+(?:['‘’ʻʼ`][^\W\d_]+)?", re.U)
 _UZ_CYR_LETTERS = set("ўқғҳЎҚҒҲ")
 _RU_ONLY_LETTERS = set("ыщьЫЩЬ")
-_UZ_CYR_WORDS = {"ва", "учун", "билан", "тенглама", "ечинг", "масала", "топинг", "керак", "нима", "қандай", "ёрдам"}
-_RU_WORDS = {"и", "что", "как", "найти", "найдите", "решить", "решите", "уравнение", "помогите", "задача", "пожалуйста", "это", "для"}
-_UZ_LAT_WORDS = {"va", "bu", "nima", "qanday", "yechib", "yeching", "ber", "bering", "masala", "tenglama", "hisobla", "topish",
-                 "topin", "uchun", "bilan", "men", "siz", "salom", "rahmat", "kerak", "iltimos", "yordam", "xato", "tashlang",
-                 "javob", "yechim", "misol", "tekshir", "tushuntir", "tushuntiring", "aka", "opa", "nechi", "nega", "qilib"}
-_EN_WORDS = {"the", "is", "what", "solve", "find", "please", "how", "of", "and", "to", "hello", "thanks", "thank", "you",
-             "answer", "equation", "explain", "why", "can", "help", "with", "this", "problem", "give", "me"}
-_MATH_WORDS = {"sin", "cos", "tan", "tg", "ctg", "log", "ln", "lim", "sqrt", "exp", "max", "min", "det", "mod", "arcsin", "arccos"}
+_UZ_CYR_WORDS = {
+    "ва",
+    "учун",
+    "билан",
+    "тенглама",
+    "ечинг",
+    "масала",
+    "топинг",
+    "керак",
+    "нима",
+    "қандай",
+    "ёрдам",
+}
+_RU_WORDS = {
+    "и",
+    "что",
+    "как",
+    "найти",
+    "найдите",
+    "решить",
+    "решите",
+    "уравнение",
+    "помогите",
+    "задача",
+    "пожалуйста",
+    "это",
+    "для",
+}
+_UZ_LAT_WORDS = {
+    "va",
+    "bu",
+    "nima",
+    "qanday",
+    "yechib",
+    "yeching",
+    "ber",
+    "bering",
+    "masala",
+    "tenglama",
+    "hisobla",
+    "topish",
+    "topin",
+    "uchun",
+    "bilan",
+    "men",
+    "siz",
+    "salom",
+    "rahmat",
+    "kerak",
+    "iltimos",
+    "yordam",
+    "xato",
+    "tashlang",
+    "javob",
+    "yechim",
+    "misol",
+    "tekshir",
+    "tushuntir",
+    "tushuntiring",
+    "aka",
+    "opa",
+    "nechi",
+    "nega",
+    "qilib",
+}
+_EN_WORDS = {
+    "the",
+    "is",
+    "what",
+    "solve",
+    "find",
+    "please",
+    "how",
+    "of",
+    "and",
+    "to",
+    "hello",
+    "thanks",
+    "thank",
+    "you",
+    "answer",
+    "equation",
+    "explain",
+    "why",
+    "can",
+    "help",
+    "with",
+    "this",
+    "problem",
+    "give",
+    "me",
+}
+_MATH_WORDS = {
+    "sin",
+    "cos",
+    "tan",
+    "tg",
+    "ctg",
+    "log",
+    "ln",
+    "lim",
+    "sqrt",
+    "exp",
+    "max",
+    "min",
+    "det",
+    "mod",
+    "arcsin",
+    "arccos",
+}
 _MATH_CHARS = set("=+^√∫∑∏∞≤≥≠±≈π∂∆<>×÷·²³°")
-_MATH_RE = re.compile(r"\d\s*[-+*/^=<>]\s*[\w(]|[\w)]\s*[=^<>]\s*[\w(-]|\\(?:frac|sqrt|int|sum|lim)|\b(?:sin|cos|tan|tg|ctg|log|lim|sqrt)\b")
+_MATH_RE = re.compile(
+    r"\d\s*[-+*/^=<>]\s*[\w(]|[\w)]\s*[=^<>]\s*[\w(-]|\\(?:frac|sqrt|int|sum|lim)|\b(?:sin|cos|tan|tg|ctg|log|lim|sqrt)\b"
+)
 
 
 def has_math(text: str) -> bool:
@@ -90,8 +195,12 @@ def detect_script(text: str):
     lat = len(_LAT.findall(t))
     words = [w.lower().replace("’", "'").replace("‘", "'") for w in _WORD.findall(t)]
     if cyr and cyr >= lat:
-        uz = sum(1 for ch in t if ch in _UZ_CYR_LETTERS) * 2 + sum(1 for w in words if w in _UZ_CYR_WORDS)
-        ru = sum(1 for ch in t if ch in _RU_ONLY_LETTERS) * 2 + sum(1 for w in words if w in _RU_WORDS)
+        uz = sum(1 for ch in t if ch in _UZ_CYR_LETTERS) * 2 + sum(
+            1 for w in words if w in _UZ_CYR_WORDS
+        )
+        ru = sum(1 for ch in t if ch in _RU_ONLY_LETTERS) * 2 + sum(
+            1 for w in words if w in _RU_WORDS
+        )
         return "uz-cyrl" if uz > ru else "ru"
     real = [w for w in words if w not in _MATH_WORDS and len(w) >= 3 and _LAT.match(w)]
     if not real:
@@ -110,8 +219,19 @@ def reply_language(language):
     return {"en": "uz-latn"}.get(language, language) if language in LANGUAGES else None
 
 
-_PROSE_STRIP = [re.compile(p, re.S) for p in (r"```.*?```", r"\$\$.*?\$\$", r"(?<!\$)\$(?!\$)[^$\n]+?\$(?!\$)", r"`[^`\n]*`",
-                                              r"<[^<>\n]*>", r"https?://\S+", r"tg://\S+", r"\\[A-Za-z]+")]
+_PROSE_STRIP = [
+    re.compile(p, re.S)
+    for p in (
+        r"```.*?```",
+        r"\$\$.*?\$\$",
+        r"(?<!\$)\$(?!\$)[^$\n]+?\$(?!\$)",
+        r"`[^`\n]*`",
+        r"<[^<>\n]*>",
+        r"https?://\S+",
+        r"tg://\S+",
+        r"\\[A-Za-z]+",
+    )
+]
 
 
 def _prose(text: str) -> str:
@@ -147,9 +267,9 @@ def lint_language(text: str, language) -> list:
 LANG_DIRECTIVE = {
     "uz-latn": "Reply language: Uzbek, LATIN script (o', g', sh, ch). Do not use Cyrillic letters in the prose.",
     "uz-cyrl": "Reply language: Uzbek, CYRILLIC script (ў қ ғ ҳ). Write the whole reply, including the section labels "
-               "(**Шарт.**, ## Жавоб), in Cyrillic; do not use Latin letters in the prose.",
+    "(**Шарт.**, ## Жавоб), in Cyrillic; do not use Latin letters in the prose.",
     "ru": "Reply language: Russian, Cyrillic script. Write the whole reply, including the section labels "
-          "(**Условие.**, ## Ответ), in Russian.",
+    "(**Условие.**, ## Ответ), in Russian.",
 }
 
 
@@ -161,7 +281,7 @@ def _is_cyr(lang) -> bool:
 def _cost() -> float:
     try:
         return float((llm.last_usage or {}).get("cost", 0) or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0.0
 
 
@@ -172,10 +292,15 @@ def _clean(out: dict) -> dict:
     language = out.get("language") if out.get("language") in LANGUAGES else None
     try:
         conf = max(0.0, min(1.0, float(out.get("confidence", 0))))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         conf = 0.0
-    return {"intent": intent, "subject": subject, "language": language, "confidence": conf,
-            "reason": str(out.get("reason", ""))[:160]}
+    return {
+        "intent": intent,
+        "subject": subject,
+        "language": language,
+        "confidence": conf,
+        "reason": str(out.get("reason", ""))[:160],
+    }
 
 
 def doubt(r: dict, text: str, n_images: int, min_conf: float = MIN_CONFIDENCE):
@@ -190,11 +315,21 @@ def doubt(r: dict, text: str, n_images: int, min_conf: float = MIN_CONFIDENCE):
 
 
 def _ask(model, text, images, timeout):
-    print("@@STAGE route", file=sys.stderr, flush=True)
+    sys.stderr.write("@@STAGE route" + "\n")
+    sys.stderr.flush()
     llm.last_usage = None
     note = f"\n[{len(images)} photo(s) attached]" if images else ""
     body = text or "(no text)"
-    return _clean(llm.run(model, ROUTER_PROMPT, f"<message>\n{body}\n</message>{note}", ROUTER_SCHEMA, images, timeout))
+    return _clean(
+        llm.run(
+            model,
+            ROUTER_PROMPT,
+            f"<message>\n{body}\n</message>{note}",
+            ROUTER_SCHEMA,
+            images,
+            timeout,
+        )
+    )
 
 
 def route(text="", images=(), models=None, timeouts=None, cascade=True) -> dict:
@@ -204,7 +339,9 @@ def route(text="", images=(), models=None, timeouts=None, cascade=True) -> dict:
     images = list(images)
     text = (text or "").strip()
     first_m = (models or {}).get("router") or os.environ.get("AISOLVER_ROUTER_MODEL", "haiku")
-    second_m = (models or {}).get("router_fallback") or os.environ.get("AISOLVER_ROUTER_FALLBACK", "sonnet")
+    second_m = (models or {}).get("router_fallback") or os.environ.get(
+        "AISOLVER_ROUTER_FALLBACK", "sonnet"
+    )
     timeout = (timeouts or {}).get("router") or int(os.environ.get("AISOLVER_ROUTER_TIMEOUT", "90"))
     try:
         min_conf = float(os.environ.get("AISOLVER_ROUTER_MIN_CONF", MIN_CONFIDENCE))
@@ -218,20 +355,47 @@ def route(text="", images=(), models=None, timeouts=None, cascade=True) -> dict:
         # the script is a fact of the text: a model that says Latin for Cyrillic letters (or the reverse) is overruled
         if det and (not lang or _is_cyr(lang) != _is_cyr(det)):
             lang = det
-        return {"status": "route", "intent": r["intent"], "subject": r["subject"], "language": lang or det or "uz-latn",
-                "confidence": r["confidence"], "reason": r["reason"], "model": model, "cascaded": cascaded, "cascade_reason": why,
-                "cost_usd": round(spent, 4), "seconds": round(time.time() - started, 1), **kw}
+        return {
+            "status": "route",
+            "intent": r["intent"],
+            "subject": r["subject"],
+            "language": lang or det or "uz-latn",
+            "confidence": r["confidence"],
+            "reason": r["reason"],
+            "model": model,
+            "cascaded": cascaded,
+            "cascade_reason": why,
+            "cost_usd": round(spent, 4),
+            "seconds": round(time.time() - started, 1),
+            **kw,
+        }
 
     if not text and not images:
-        return {"status": "route", "intent": "unclear", "subject": "none", "language": "uz-latn", "confidence": 1.0, "reason": "empty message",
-                "model": "none", "cascaded": False, "cascade_reason": None, "cost_usd": 0.0, "seconds": 0.0}
+        return {
+            "status": "route",
+            "intent": "unclear",
+            "subject": "none",
+            "language": "uz-latn",
+            "confidence": 1.0,
+            "reason": "empty message",
+            "model": "none",
+            "cascaded": False,
+            "cascade_reason": None,
+            "cost_usd": 0.0,
+            "seconds": 0.0,
+        }
     try:
         r1 = _ask(first_m, text, images, timeout)
         spent += _cost()
     except llm.LLMError as e:
         spent += _cost()
         if not cascade or second_m == first_m:
-            return {"status": "error", "error": str(e)[:300], "cost_usd": round(spent, 4), "seconds": round(time.time() - started, 1)}
+            return {
+                "status": "error",
+                "error": str(e)[:300],
+                "cost_usd": round(spent, 4),
+                "seconds": round(time.time() - started, 1),
+            }
         r1, why = None, f"first_model_error: {str(e)[:80]}"
     else:
         why = doubt(r1, text, len(images), min_conf)
@@ -243,13 +407,26 @@ def route(text="", images=(), models=None, timeouts=None, cascade=True) -> dict:
     except llm.LLMError as e:
         spent += _cost()
         if r1 is None:
-            return {"status": "error", "error": str(e)[:300], "cost_usd": round(spent, 4), "seconds": round(time.time() - started, 1)}
+            return {
+                "status": "error",
+                "error": str(e)[:300],
+                "cost_usd": round(spent, 4),
+                "seconds": round(time.time() - started, 1),
+            }
         return done(r1, first_m, False, why, doubtful=True, second_error=str(e)[:120])
-    return done(r2, second_m, True, why, first={"intent": r1["intent"], "confidence": r1["confidence"]} if r1 else None)
+    return done(
+        r2,
+        second_m,
+        True,
+        why,
+        first={"intent": r1["intent"], "confidence": r1["confidence"]} if r1 else None,
+    )
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Classify one message: intent + subject + language/script")
+    ap = argparse.ArgumentParser(
+        description="Classify one message: intent + subject + language/script"
+    )
     ap.add_argument("--text", default="")
     ap.add_argument("--image", action="append", default=[], help="path (repeatable)")
     ap.add_argument("--no-cascade", action="store_true", help="Haiku only, never ask Sonnet")

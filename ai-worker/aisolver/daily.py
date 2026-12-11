@@ -9,6 +9,7 @@ The model has no tools; nothing a model returns is ever trusted as an instructio
 Output (`status`: ok | empty | error): `post_text` (the problem only, goes out at 08:00) and `solution` (the verified short solution,
 kept for the 20:00 reveal). `cost_usd` covers every attempt, failed ones included, so the API books the real spend.
 """
+
 import argparse
 import json
 import os
@@ -16,7 +17,8 @@ import re
 import sys
 import time
 import unicodedata
-from datetime import date as _date, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from datetime import date as _date
 from pathlib import Path
 
 from . import llm, product
@@ -48,7 +50,7 @@ MIN_STATEMENT = 20
 MAX_STATEMENT = 500
 MAX_PREVIOUS_IN_PROMPT = 12
 GEN_TIMEOUT_DEFAULT = 150
-ATTEMPTS = 2   # first topic + ONE retry with another topic
+ATTEMPTS = 2  # first topic + ONE retry with another topic
 
 GEN_SCHEMA = {
     "type": "object",
@@ -88,7 +90,7 @@ _BAD_STATEMENT = (
 
 # ---------------------------------------------------------------- topics and dates
 def tashkent_today() -> _date:
-    return (datetime.now(timezone.utc) + timedelta(hours=5)).date()
+    return (datetime.now(UTC) + timedelta(hours=5)).date()
 
 
 def parse_date(value) -> _date:
@@ -162,8 +164,10 @@ def check_statement(statement, previous=()) -> list:
 
 def build_post(statement: str, topic_label: str) -> str:
     """The 08:00 channel post: the problem only. The caller adds the inline 'Yechimni botda ko'rish' button."""
-    return (f"🧮 **Kun masalasi** · {topic_label}\n\n{statement.strip()}\n\n"
-            "Javobingizni izohlarda yozing. Yechim bugun 20:00 da shu yerda chiqadi.")
+    return (
+        f"🧮 **Kun masalasi** · {topic_label}\n\n{statement.strip()}\n\n"
+        "Javobingizni izohlarda yozing. Yechim bugun 20:00 da shu yerda chiqadi."
+    )
 
 
 def fit_layout(text: str):
@@ -186,7 +190,10 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
     """One verified daily problem for `date`. Never raises for model problems (see `status`): ok | empty | error."""
     d = parse_date(date)
     gen_model = (models or {}).get("generate") or os.environ.get("AISOLVER_DAILY_MODEL", "sonnet")
-    gen_timeout = int((timeouts or {}).get("generate") or os.environ.get("AISOLVER_DAILY_TIMEOUT", GEN_TIMEOUT_DEFAULT))
+    gen_timeout = int(
+        (timeouts or {}).get("generate")
+        or os.environ.get("AISOLVER_DAILY_TIMEOUT", GEN_TIMEOUT_DEFAULT)
+    )
     previous = [p for p in (previous or []) if isinstance(p, str) and p.strip()]
     started = time.time()
     spent = 0.0
@@ -194,22 +201,38 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
     attempts = []
 
     def result(status, **kw):
-        return {"status": status, "date": d.isoformat(), "cost_usd": round(spent, 4),
-                "seconds": round(time.time() - started, 1), "stages": stages, "attempts": attempts, **kw}
+        return {
+            "status": status,
+            "date": d.isoformat(),
+            "cost_usd": round(spent, 4),
+            "seconds": round(time.time() - started, 1),
+            "stages": stages,
+            "attempts": attempts,
+            **kw,
+        }
 
     forced = next((i for i, (k, _l) in enumerate(TOPICS) if k == topic), None) if topic else None
     errors = 0
     for attempt in range(ATTEMPTS):
-        key, label = TOPICS[(forced + attempt) % len(TOPICS)] if forced is not None else topic_for(d, attempt)
+        key, label = (
+            TOPICS[(forced + attempt) % len(TOPICS)]
+            if forced is not None
+            else topic_for(d, attempt)
+        )
         info = {"topic": key}
         attempts.append(info)
-        earlier = "\n".join(f"- {p[:200]}" for p in previous[-MAX_PREVIOUS_IN_PROMPT:]) or "(none yet)"
-        brief = (f"<topic>{key}: {TOPIC_HINTS[key]}</topic>\n<earlier>\n{earlier}\n</earlier>\n"
-                 f"Write today's problem on the topic above (date {d.isoformat()}).")
+        earlier = (
+            "\n".join(f"- {p[:200]}" for p in previous[-MAX_PREVIOUS_IN_PROMPT:]) or "(none yet)"
+        )
+        brief = (
+            f"<topic>{key}: {TOPIC_HINTS[key]}</topic>\n<earlier>\n{earlier}\n</earlier>\n"
+            f"Write today's problem on the topic above (date {d.isoformat()})."
+        )
         # ---- 1. generate
         llm.last_usage = None
         t0 = time.time()
-        print("@@STAGE daily_generate", file=sys.stderr, flush=True)
+        sys.stderr.write("@@STAGE daily_generate" + "\n")
+        sys.stderr.flush()
         try:
             out = llm.run(gen_model, GEN_SYSTEM, brief, GEN_SCHEMA, (), gen_timeout)
         except llm.LLMError as e:
@@ -220,7 +243,14 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
         finally:
             c = product._cost()
             spent += c
-            stages.append({"stage": "daily_generate", "model": gen_model, "seconds": round(time.time() - t0, 1), "cost": round(c, 4)})
+            stages.append(
+                {
+                    "stage": "daily_generate",
+                    "model": gen_model,
+                    "seconds": round(time.time() - t0, 1),
+                    "cost": round(c, 4),
+                }
+            )
         statement = str(out.get("statement") or "").strip()
         # ---- 2. deterministic checks (duplicate, leak, markup) and phone layout of the post
         problems = check_statement(statement, previous)
@@ -234,9 +264,17 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
             info["reasons"] = problems
             continue
         # ---- 3. solve (Sonnet) + independent verification (Opus), no escalation: a failure retries with another topic
-        res = product.solve_task([], statement, models=models and {k: v for k, v in models.items() if k in ("solve", "verify")} or None,
-                                 timeouts=timeouts and {k: v for k, v in timeouts.items() if k in ("solve", "verify")} or None,
-                                 escalate_to="", style="short", language="uz-latn")
+        res = product.solve_task(
+            [],
+            statement,
+            models=(models and {k: v for k, v in models.items() if k in ("solve", "verify")})
+            or None,
+            timeouts=(timeouts and {k: v for k, v in timeouts.items() if k in ("solve", "verify")})
+            or None,
+            escalate_to="",
+            style="short",
+            language="uz-latn",
+        )
         spent += float(res.get("cost_usd") or 0)
         stages.extend(res.get("stages") or [])
         if res.get("status") != "solved":
@@ -255,24 +293,44 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
             info["reasons"] = ["solution_layout:" + p[:80] for p in layout[:3]]
             continue
         info["outcome"] = "ok"
-        return result("ok", subject=(str(out.get("subject") or "matematika").strip().lower()[:60] or "matematika"),
-                      topic=str(out.get("topic") or "").strip().lower()[:60] or label.lower(), topic_key=key, topic_label=label,
-                      statement=statement, post_text=post, solution=reveal, final_answer=str(res.get("final_answer") or "")[:200],
-                      verified=True)
+        return result(
+            "ok",
+            subject=(str(out.get("subject") or "matematika").strip().lower()[:60] or "matematika"),
+            topic=str(out.get("topic") or "").strip().lower()[:60] or label.lower(),
+            topic_key=key,
+            topic_label=label,
+            statement=statement,
+            post_text=post,
+            solution=reveal,
+            final_answer=str(res.get("final_answer") or "")[:200],
+            verified=True,
+        )
     if errors == ATTEMPTS:
-        return result("error", error="; ".join(a.get("error", a["outcome"]) for a in attempts)[:300])
+        return result(
+            "error", error="; ".join(a.get("error", a["outcome"]) for a in attempts)[:300]
+        )
     return result("empty", reason="; ".join(f"{a['topic']}:{a['outcome']}" for a in attempts))
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Kun masalasi: one verified daily problem + its short solution")
+    ap = argparse.ArgumentParser(
+        description="Kun masalasi: one verified daily problem + its short solution"
+    )
     ap.add_argument("--date", help="YYYY-MM-DD (default: today in Tashkent)")
-    ap.add_argument("--previous-file", help="JSON array with the statements of earlier posts (duplicate check)")
-    ap.add_argument("--topic", default="", choices=[""] + [k for k, _l in TOPICS], help="force the first topic")
+    ap.add_argument(
+        "--previous-file", help="JSON array with the statements of earlier posts (duplicate check)"
+    )
+    ap.add_argument(
+        "--topic", default="", choices=[""] + [k for k, _l in TOPICS], help="force the first topic"
+    )
     ap.add_argument("--out", help="write the JSON result here")
     a = ap.parse_args()
-    previous = json.loads(Path(a.previous_file).read_text(encoding="utf-8")) if a.previous_file else []
-    res = generate_daily(a.date or tashkent_today(), previous if isinstance(previous, list) else [], a.topic)
+    previous = (
+        json.loads(Path(a.previous_file).read_text(encoding="utf-8")) if a.previous_file else []
+    )
+    res = generate_daily(
+        a.date or tashkent_today(), previous if isinstance(previous, list) else [], a.topic
+    )
     out = json.dumps(res, ensure_ascii=False, indent=2)
     if a.out:
         Path(a.out).write_text(out, encoding="utf-8")

@@ -3,7 +3,9 @@
 The model only ever returns structured JSON; it cannot read files or reach Telegram, so
 text planted in a group message cannot make it act.
 """
+
 import base64
+import contextlib
 import json
 import os
 import shutil
@@ -11,7 +13,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-MEDIA_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+MEDIA_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
 
 
 def media_type(data: bytes, suffix: str) -> str:
@@ -72,28 +79,51 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
     for path in images:
         path = Path(path)
         data = path.read_bytes()
-        content.append({"type": "image", "source": {
-            "type": "base64", "media_type": media_type(data, path.suffix),
-            "data": base64.b64encode(data).decode()}})
+        content.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": media_type(data, path.suffix),
+                    "data": base64.b64encode(data).decode(),
+                },
+            }
+        )
     content.append({"type": "text", "text": text})
     cmd = [
-        os.environ.get("AISOLVER_CLAUDE_BIN") or shutil.which("claude") or "claude", "-p", "--model", model,
-        "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-        "--disable-slash-commands", "--no-session-persistence",
+        os.environ.get("AISOLVER_CLAUDE_BIN") or shutil.which("claude") or "claude",
+        "-p",
+        "--model",
+        model,
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--mcp-config",
+        '{"mcpServers":{}}',
+        "--disable-slash-commands",
+        "--no-session-persistence",
         # no settings, CLAUDE.md or memory: they cost about 5000 tokens per call, and the owner's
         # private notes must not share a context with text from a public group
-        "--setting-sources", "",
-        "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+        "--setting-sources",
+        "",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
         # the prompt goes in a file: as an argument, solve.md + format.md + figure.md grew past the
         # 32767-character Windows command line and every solve failed with WinError 206 (2026-11-09)
-        "--system-prompt-file", "", "--json-schema", json.dumps(schema),
+        "--system-prompt-file",
+        "",
+        "--json-schema",
+        json.dumps(schema),
     ]
     # Runaway guard (measured 2026-11-14: an old CLI's default effort spent 211-271 s and $0.24-0.32 on ONE Sonnet call that
     # medium effort finishes in 27 s / $0.035). Default medium; AISOLVER_EFFORT overrides ("default" = CLI default).
     effort = os.environ.get("AISOLVER_EFFORT", "medium")
     if effort and effort != "default":
         cmd += ["--effort", effort]
-    budget = os.environ.get("AISOLVER_MAX_BUDGET_USD", "0.8")   # hard cap per single call
+    budget = os.environ.get("AISOLVER_MAX_BUDGET_USD", "0.8")  # hard cap per single call
     if budget:
         cmd += ["--max-budget-usd", budget]
     env = provider_env()
@@ -102,17 +132,23 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(system)
         cmd[cmd.index("--system-prompt-file") + 1] = prompt_file
-        p = subprocess.run(
-            cmd, input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
-            capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        # S603: argv is fixed here (the claude CLI and its flags); the prompt goes through stdin, not argv.
+        p = subprocess.run(  # noqa: S603
+            cmd,
+            input=json.dumps({"type": "user", "message": {"role": "user", "content": content}})
+            + "\n",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=timeout,
+            env=env,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     except subprocess.TimeoutExpired:
         raise LLMError(f"{model}: timeout after {timeout}s") from None
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.remove(prompt_file)
-        except OSError:
-            pass
     result = None
     for line in p.stdout.splitlines():
         try:
@@ -124,9 +160,13 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
     if result is None:
         raise LLMError(mask(f"{model}: no result (rc={p.returncode}) {p.stderr[:300]}", env))
     usage = result.get("usage") or {}
-    last_usage = {"input": usage.get("input_tokens", 0), "cache_create": usage.get("cache_creation_input_tokens", 0),
-                  "cache_read": usage.get("cache_read_input_tokens", 0), "output": usage.get("output_tokens", 0),
-                  "cost": result.get("total_cost_usd") or 0}
+    last_usage = {
+        "input": usage.get("input_tokens", 0),
+        "cache_create": usage.get("cache_creation_input_tokens", 0),
+        "cache_read": usage.get("cache_read_input_tokens", 0),
+        "output": usage.get("output_tokens", 0),
+        "cost": result.get("total_cost_usd") or 0,
+    }
     if result.get("is_error") or not isinstance(result.get("structured_output"), dict):
         raise LLMError(mask(f"{model}: {str(result.get('result'))[:300]}", env))
     return result["structured_output"]
