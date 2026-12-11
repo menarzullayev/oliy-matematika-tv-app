@@ -118,6 +118,8 @@ import { callWithStyleFallback, quotaDeniedKeyboard } from "./infrastructure/ui"
 import { PrismaSetupStore } from "./infrastructure/setup-store";
 import type { BatafsilStore } from "./application/batafsil-store";
 import { PrismaBatafsilStore } from "./infrastructure/batafsil-store";
+import type { SolveUserStore } from "./application/solve-user-store";
+import { PrismaSolveUserStore } from "./infrastructure/solve-user-store";
 // [/workstream U]
 
 /** Python quvuri (`ai-worker/aisolver/product.py`) natijasi. */
@@ -287,6 +289,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   private readonly choices: SolveChoiceStore;
 
   private readonly bf: BatafsilStore;
+  private readonly userStore: SolveUserStore;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -294,6 +297,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   ) {
     this.choices = new PrismaSolveChoiceStore(prisma);
     this.bf = new PrismaBatafsilStore(prisma);
+    this.userStore = new PrismaSolveUserStore(prisma);
     // [merge] referral bonus attempts feed the quota (free plan, after the daily limit is used up)
     this.queue.bonus = {
       available: (tx, u, n) => bonusAvailable(tx as never, u, n),
@@ -352,10 +356,10 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
     req: SolveRequest,
     out?: { keyboard?: InlineMarkup; onSent?: (messageId: number) => void },
   ): Promise<string> {
-    const user = await this.prisma.user.upsert({
-      where: { telegramId: String(req.from.id) },
-      create: { telegramId: String(req.from.id), ...profileFields(req.from), language: "uz" },
-      update: {},
+    const user = await this.userStore.upsertUser({
+      telegramId: String(req.from.id),
+      ...profileFields(req.from),
+      language: "uz",
     });
     if (user.isBlocked) return REPLY.disabled;
     // [workstream A] guard -> reply language -> intent router; non-task messages never reach the quota
@@ -416,9 +420,7 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
         return tooBig ? REPLY.tooBig : REPLY.failed;
       }
     }
-    const ahead = await this.prisma.aiJob.count({
-      where: { status: { in: ["queued", "running"] }, id: { not: q.jobId } },
-    });
+    const ahead = await this.userStore.activeAheadCount(q.jobId);
     return REPLY.accepted(q.remainingFree, ahead, this.maxConcurrent);
   }
 
@@ -1012,11 +1014,8 @@ export class AiSolveService implements OnModuleInit, OnModuleDestroy {
   }): Promise<{ toast?: string; edit?: string }> {
     const code = cb.data.slice("lang:".length);
     if (!isReplyLang(code)) return { toast: "Noma'lum til" };
-    const r = await this.prisma.user.updateMany({
-      where: { telegramId: String(cb.from.id) },
-      data: { replyLang: code },
-    });
-    if (r.count !== 1) return { toast: "Avval /start bosing" };
+    const r = await this.userStore.setReplyLang(String(cb.from.id), code);
+    if (r !== 1) return { toast: "Avval /start bosing" };
     const text = langChangedReply(code);
     return { toast: text, edit: text };
   }
