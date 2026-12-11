@@ -24,6 +24,7 @@ The minimum commit for the API is the head of the last merged code PR among #73,
 - `BOT_OPS_PORT`: optional. The bot's ops server on `127.0.0.1:BOT_OPS_PORT`; must differ from `OPS_PORT`. A busy port is logged (`ops_port_unavailable`) and the bot keeps running.
 - `BOT_HC_PING_KEY`: optional. Healthchecks.io key for the bot heartbeat, slug `oliy-bot`. Its own variable, not `HC_PING_KEY`. Unset = nothing is sent.
 - `SENTRY_DSN`: optional. Unset = Sentry off. Set = uncaught exceptions, unhandled rejections, explicit captures and server errors (5xx) are sent, with data collection off. Client errors (4xx) are never sent.
+- Bot: the bot process reads the same `SENTRY_DSN` from the same env file. It sends uncaught exceptions, unhandled rejections and handler failures (one event per failing update: error type and frames, update id, user id, chat id and update kind as tags; no message text, no token). Unset = off. To send bot events to a separate project, the owner would need a separate variable; this change uses one.
 - `SENTRY_SAMPLE_RATE`: optional, default 1.
 
 Logging: a valid incoming `X-Request-Id` is kept, anything else gets a new id; it is returned in the response header and logged with error lines. Bot error lines carry update id, user id, chat id and the update kind, never message text.
