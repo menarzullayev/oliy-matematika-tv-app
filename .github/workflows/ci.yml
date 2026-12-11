@@ -12,8 +12,8 @@ jobs:
   ci:
     uses: menarzullayev/.github/.github/workflows/ci-node.yml@v1
     with:
-      # Existing repository: the strict checks are switched on by the PRs that make the code pass them (0008.7).
-      fluent-check: false
-      required-files: false
-      # 0008.16: legacy code without tests in the touched lines.
-      diff-cover-min: 0
+      # 0008.7: the strict checks are on. fluent-check has no .ftl files here (0 locales), so it passes trivially.
+      fluent-check: true
+      required-files: true
+      # 0008.16: changed lines need 80% coverage.
+      diff-cover-min: 80
