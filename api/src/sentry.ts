@@ -56,6 +56,11 @@ export function scrubEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
   return event;
 }
 
+/** Reports one server error. A no-op when Sentry did not start (no client). */
+export function captureError(exception: unknown): void {
+  Sentry.captureException(exception);
+}
+
 /**
  * Starts Sentry when SENTRY_DSN is set. Returns whether it started; never throws on a missing DSN.
  * `transport` is for tests only (a fake transport keeps the envelope in memory).

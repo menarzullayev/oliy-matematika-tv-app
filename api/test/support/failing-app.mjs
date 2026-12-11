@@ -48,10 +48,10 @@ class FixtureModule {}
 Module({ controllers: [FixtureController] })(FixtureModule);
 
 /** Starts the app on a free port; returns its base URL and a close function. */
-export async function startFailingApp() {
+export async function startFailingApp({ report } = {}) {
   const app = await NestFactory.create(FixtureModule, { logger: false });
   app.use(requestId);
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(report));
   await app.listen(0, "127.0.0.1");
   return { base: await app.getUrl(), close: () => app.close() };
 }
