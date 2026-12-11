@@ -57,23 +57,32 @@ export async function apiFetch(label, url, init = {}, ms = 15_000) {
   }
 }
 
-/** Serverni kutish — /health 200 qaytargunicha. Returns false early when the child has already exited. */
-async function waitReady(port, child, timeoutMs = 20_000) {
+/**
+ * Serverni kutish. /health is probed only after OUR child logged `api_started` for this port: the child
+ * logs it after its own listen() succeeded, so a foreign server already on the port cannot answer for it.
+ * Returns false early when the child has already exited (e.g. EADDRINUSE).
+ */
+async function waitReady(port, child, ownStarted, timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (child.exitCode !== null || child.signalCode !== null) return false;
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/health`, {
-        signal: AbortSignal.timeout(3_000),
-      });
-      if (r.ok) return true;
-    } catch {
-      /* hali ko'tarilmadi (yoki javob bermadi) */
+    if (ownStarted()) {
+      try {
+        const r = await fetch(`http://127.0.0.1:${port}/health`, {
+          signal: AbortSignal.timeout(3_000),
+        });
+        if (r.ok) return true;
+      } catch {
+        /* hali javob bermadi */
+      }
     }
     await sleep(300);
   }
   return false;
 }
+
+/** Bind retries after the first attempt: the port freed by freePort() can be taken before the child binds it. */
+const BIND_RETRIES = 3;
 
 /** Seed DB va dist mavjudmi (yo'q bo'lsa test skip qilinadi). */
 export function prerequisitesMissing() {
@@ -104,12 +113,26 @@ async function freePort(preferred) {
  * `stop()` — serverni o'ldiradi va temp DB fayllarini tozalaydi (finally'da chaqiring).
  */
 export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
-  // Free port from the OS: fixed `portBase + pid % 900` collided between parallel test files (flaky).
-  const port = await freePort(portBase + (process.pid % 900));
   const dbFile = `${tag}-${process.pid}.db`;
   const tmpDb = join(apiDir, "prisma", dbFile);
   copyFileSync(SEED_DB, tmpDb);
 
+  // First try: the fixed `portBase + pid % 900` (predictable). Retries: a port from the OS, only when the
+  // child could not bind (EADDRINUSE); a failed readiness on a bound child is reported, not retried.
+  let attempt = await launch(await freePort(portBase + (process.pid % 900)), tmpDb, dbFile);
+  for (let i = 0; i < BIND_RETRIES && !attempt.api && attempt.bindConflict; i++) {
+    attempt = await launch(await freePort(0), tmpDb, dbFile);
+  }
+  if (!attempt.api) {
+    for (const f of [tmpDb, `${tmpDb}-journal`, `${tmpDb}-wal`, `${tmpDb}-shm`]) {
+      if (existsSync(f)) rmSync(f, { force: true });
+    }
+    throw new Error(attempt.error);
+  }
+  return attempt.api;
+}
+
+async function launch(port, tmpDb, dbFile) {
   const proc = spawn(process.execPath, [join(apiDir, "dist", "main.js")], {
     cwd: apiDir,
     env: {
@@ -136,45 +159,58 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
   proc.stdout.on("data", (d) => (serverLog += d));
   proc.stderr.on("data", (d) => (serverLog += d));
 
-  const stop = async () => {
+  const killChild = async () => {
     // (3) the child is killed AND awaited (up to 5 s) before the next file may reuse its port or DB
     if (proc.exitCode === null && proc.signalCode === null) {
       const exited = new Promise((r) => proc.once("exit", r));
       proc.kill("SIGKILL");
       await Promise.race([exited, sleep(5_000)]);
     }
-    for (const f of [tmpDb, `${tmpDb}-journal`, `${tmpDb}-wal`, `${tmpDb}-shm`]) {
-      try {
-        if (existsSync(f)) rmSync(f);
-      } catch {
-        /* tozalash best-effort */
-      }
-    }
   };
 
-  const ready = await waitReady(port, proc);
+  // Only a child whose own log says it bound `port` counts as the server under test.
+  const ownStarted = () =>
+    serverLog.split("\n").some((line) => {
+      try {
+        const j = JSON.parse(line);
+        return j.msg === "api_started" && j.port === port;
+      } catch {
+        return false;
+      }
+    });
+
+  const ready = await waitReady(port, proc, ownStarted);
   if (!ready) {
     const code = proc.exitCode ?? `signal ${proc.signalCode}`;
     const tail = serverLog.trimEnd().split("\n").slice(-20).join("\n");
-    await stop();
-    throw new Error(
-      `server ${port} not ready within 20 s (child exit: ${code}); last output:\n${tail}`,
-    );
+    await killChild();
+    return {
+      error: `server ${port} not ready within 20 s (child exit: ${code}); last output:\n${tail}`,
+      bindConflict: /EADDRINUSE/.test(serverLog),
+    };
   }
 
   const { PrismaClient } = require("@prisma/client");
   const { prismaOptions } = require("../prisma/client-options.cjs");
   const prisma = new PrismaClient(prismaOptions(`file:${tmpDb}`));
 
-  return {
+  const api = {
     BASE: `http://127.0.0.1:${port}/api/v1`,
     prisma,
     serverLog: () => serverLog,
     stop: async () => {
       await prisma.$disconnect().catch(() => {});
-      await stop();
+      await killChild();
+      for (const f of [tmpDb, `${tmpDb}-journal`, `${tmpDb}-wal`, `${tmpDb}-shm`]) {
+        try {
+          if (existsSync(f)) rmSync(f);
+        } catch {
+          /* tozalash best-effort */
+        }
+      }
     },
   };
+  return { api };
 }
 
 /** Login → { access, refresh, H } (Authorization header tayyor). */
