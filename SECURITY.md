@@ -1,7 +1,7 @@
 # Security policy
 
 ## Supported versions
-Only the `main` branch is supported.
+Only the `main-oliymat` branch is supported.
 
 ## Reporting a vulnerability
 Do not open a public issue for a security problem. Report it privately through GitHub's security advisories for
