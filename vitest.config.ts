@@ -10,6 +10,7 @@ export default defineConfig({
     hookTimeout: 60_000,
     include: [
       "api/test/**/*.test.mjs",
+      "bot/test/**/*.test.mjs",
       "packages/*/test/**/*.test.mjs",
       "webapp/test/**/*.test.ts",
     ],

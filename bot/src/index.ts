@@ -4,6 +4,8 @@ config({ path: resolve(__dirname, "../../.env") });
 
 import { closeSync, openSync, utimesSync } from "fs";
 import { Bot } from "grammy";
+import { logBotError } from "./error-log";
+import { startOperations } from "./operations";
 import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 import {
   TELEGRAM_ALLOWED_UPDATES,
@@ -49,7 +51,7 @@ const bot = new Bot(token);
 registerHandlers(bot, { webAppUrl, adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS) });
 
 bot.catch((err) => {
-  console.error("[malakapro-bot] error", err.error);
+  logBotError(err);
 });
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -96,6 +98,8 @@ async function main(): Promise<void> {
   // default + uz/ru/en menus: /start /solve /til /help
   await publishBotCommands(bot.api);
 
+  // 0008.11c, 0008.22: getMe probe, BOT_OPS_PORT ops server and the oliy-bot heartbeat (HC_PING_KEY).
+  startOperations({ env: process.env, getMe: () => bot.api.getMe() });
   beat();
   setInterval(beat, 30_000).unref(); // tirik ekanini doimiy bildiradi (retry paytida ham)
 
