@@ -316,27 +316,25 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     const cost = Math.max(0, Number(res.cost_usd ?? 0)) || 0;
     const bad = AiDailyService.acceptable(res, previous);
     if (bad) {
-      await this.prisma.dailyPost.update({
-        where: { id: claimedRowId },
-        data: { status: "failed", error: bad.slice(0, 300), costUsd: { increment: cost } },
+      await this.store.updateRow(claimedRowId, {
+        status: "failed",
+        error: bad.slice(0, 300),
+        costUsd: { increment: cost },
       });
       await this.queue.fail(jobId, bad, cost);
       await this.queue.alertAdmins(DAILY_TEXT.alertFailed(date, bad.slice(0, 160))).catch(() => {});
       logger.warn("daily_generate_failed", { date, reason: bad.slice(0, 120), cost_usd: cost });
       return "generate_failed";
     }
-    await this.prisma.dailyPost.update({
-      where: { id: claimedRowId },
-      data: {
-        status: "ready",
-        error: null,
-        costUsd: { increment: cost },
-        subject: String(res.subject ?? "matematika").slice(0, 60),
-        topic: String(res.topic ?? "").slice(0, 60),
-        statement: String(res.statement).trim(),
-        postText: String(res.post_text).trim(),
-        solution: String(res.solution).trim(),
-      },
+    await this.store.updateRow(claimedRowId, {
+      status: "ready",
+      error: null,
+      costUsd: { increment: cost },
+      subject: String(res.subject ?? "matematika").slice(0, 60),
+      topic: String(res.topic ?? "").slice(0, 60),
+      statement: String(res.statement).trim(),
+      postText: String(res.post_text).trim(),
+      solution: String(res.solution).trim(),
     });
     await this.queue.complete(jobId, cost, { date, topic: res.topic });
     logger.info("daily_generated", { date, cost_usd: cost });
@@ -403,23 +401,17 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
 
   private async sendProblem(row: DailyRow, channel: string, now: Date): Promise<DailyOutcome> {
     // claim BEFORE sending: a crash after this line leaves `posting`, never a second post
-    const c = await this.prisma.dailyPost.updateMany({
-      where: { id: row.id, status: "ready" },
-      data: { status: "posting" },
-    });
-    if (!c.count) return "none";
+    const c = await this.store.updateIfStatus(row.id, "ready", { status: "posting" });
+    if (!c) return "none";
     try {
       const markup = dailyKeyboard(this.deps.botUsername(), row.date);
       const r = await this.sendRich(channel, row.postText, markup ? { reply_markup: markup } : {});
       if (!r.ok) return this.sendRefused(row, "ready", "problem", r.description);
-      await this.prisma.dailyPost.update({
-        where: { id: row.id },
-        data: {
-          status: "posted",
-          channelMessageId: r.messageId ?? null,
-          postedAt: now,
-          error: null,
-        },
+      await this.store.updateRow(row.id, {
+        status: "posted",
+        channelMessageId: r.messageId ?? null,
+        postedAt: now,
+        error: null,
       });
       logger.info("daily_posted", { date: row.date, messageId: r.messageId ?? null });
       return "posted";
@@ -429,11 +421,8 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async sendReveal(row: DailyRow, channel: string): Promise<DailyOutcome> {
-    const c = await this.prisma.dailyPost.updateMany({
-      where: { id: row.id, status: "posted" },
-      data: { status: "revealing" },
-    });
-    if (!c.count) return "none";
+    const c = await this.store.updateIfStatus(row.id, "posted", { status: "revealing" });
+    if (!c) return "none";
     try {
       const reply = row.channelMessageId
         ? {
@@ -445,9 +434,10 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
         : {};
       const r = await this.sendRich(channel, row.solution, reply);
       if (!r.ok) return this.sendRefused(row, "posted", "yechim", r.description);
-      await this.prisma.dailyPost.update({
-        where: { id: row.id },
-        data: { status: "revealed", revealMessageId: r.messageId ?? null, error: null },
+      await this.store.updateRow(row.id, {
+        status: "revealed",
+        revealMessageId: r.messageId ?? null,
+        error: null,
       });
       logger.info("daily_revealed", { date: row.date, messageId: r.messageId ?? null });
       return "revealed";
@@ -464,22 +454,16 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     description?: string,
   ): Promise<DailyOutcome> {
     const why = String(description ?? "refused").slice(0, 120);
-    await this.prisma.dailyPost.update({
-      where: { id: row.id },
-      data: { status: back, error: `send_failed:${why}` },
-    });
+    await this.store.updateRow(row.id, { status: back, error: `send_failed:${why}` });
     if (!row.error)
       await this.queue.alertAdmins(DAILY_TEXT.alertSend(row.date, step, why)).catch(() => {}); // alert once per streak
     return "send_failed";
   }
 
   private async markUncertain(row: DailyRow, step: string, e: unknown): Promise<DailyOutcome> {
-    await this.prisma.dailyPost.update({
-      where: { id: row.id },
-      data: {
-        status: "uncertain",
-        error: `${step}_uncertain:${String((e as Error)?.message ?? e).slice(0, 100)}`,
-      },
+    await this.store.updateRow(row.id, {
+      status: "uncertain",
+      error: `${step}_uncertain:${String((e as Error)?.message ?? e).slice(0, 100)}`,
     });
     await this.queue.alertAdmins(DAILY_TEXT.alertUncertain(row.date, step)).catch(() => {});
     logger.warn("daily_send_uncertain", { date: row.date, step });
@@ -492,49 +476,38 @@ export class AiDailyService implements OnModuleInit, OnModuleDestroy {
     step: "generating" | "posting" | "revealing",
   ): Promise<DailyOutcome> {
     if (step === "generating") {
-      const r = await this.prisma.dailyPost.updateMany({
-        where: { id: row.id, status: "generating" },
-        data: { status: "failed", error: "stuck_recovered" },
+      const r = await this.store.updateIfStatus(row.id, "generating", {
+        status: "failed",
+        error: "stuck_recovered",
       });
-      if (r.count)
+      if (r)
         await this.queue
           .alertAdmins(DAILY_TEXT.alertFailed(row.date, "jarayon uzilib qoldi"))
           .catch(() => {});
       return "recovered";
     }
     const label = step === "posting" ? "problem" : "yechim";
-    const r = await this.prisma.dailyPost.updateMany({
-      where: { id: row.id, status: step },
-      data: { status: "uncertain", error: `${label}_uncertain:stuck_recovered` },
+    const r = await this.store.updateIfStatus(row.id, step, {
+      status: "uncertain",
+      error: `${label}_uncertain:stuck_recovered`,
     });
-    if (r.count)
-      await this.queue.alertAdmins(DAILY_TEXT.alertUncertain(row.date, label)).catch(() => {});
+    if (r) await this.queue.alertAdmins(DAILY_TEXT.alertUncertain(row.date, label)).catch(() => {});
     return "recovered";
   }
 
   /** `--force` (owner): clear a stuck/uncertain/skipped state of THIS date so the step can run again. Posted/revealed rows are never reset. */
   private async resetForForce(date: string): Promise<void> {
-    const row = await this.prisma.dailyPost.findUnique({ where: { date } });
+    const row = await this.store.rowByDate(date);
     if (!row) return;
     if (row.status === "generating" && Date.now() - row.updatedAt.getTime() > 60_000) {
-      await this.prisma.dailyPost.update({
-        where: { id: row.id },
-        data: { status: "failed", error: "forced" },
-      }); // decideDaily(force) then retries
+      await this.store.updateRow(row.id, { status: "failed", error: "forced" }); // decideDaily(force) then retries
     } else if (
       row.status === "skipped" ||
       (row.status === "uncertain" && row.channelMessageId === null)
     ) {
-      if (row.solution)
-        await this.prisma.dailyPost.update({
-          where: { id: row.id },
-          data: { status: "ready", error: null },
-        });
+      if (row.solution) await this.store.updateRow(row.id, { status: "ready", error: null });
     } else if (row.status === "uncertain") {
-      await this.prisma.dailyPost.update({
-        where: { id: row.id },
-        data: { status: "posted", error: null },
-      });
+      await this.store.updateRow(row.id, { status: "posted", error: null });
     }
   }
 }

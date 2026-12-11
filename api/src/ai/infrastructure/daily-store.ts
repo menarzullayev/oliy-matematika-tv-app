@@ -55,6 +55,11 @@ export class PrismaDailyStore implements DailyStore {
     });
   }
 
+  async updateIfStatus(id: string, fromStatus: string, data: DailyRowUpdate): Promise<number> {
+    const r = await this.prisma.dailyPost.updateMany({ where: { id, status: fromStatus }, data });
+    return r.count;
+  }
+
   async updateIfReady(id: string, data: DailyRowUpdate): Promise<number> {
     const r = await this.prisma.dailyPost.updateMany({ where: { id, status: "ready" }, data });
     return r.count;

@@ -23,6 +23,15 @@ export interface DailyRowUpdate {
   status?: string;
   attempts?: { increment: number } | { decrement: number };
   error?: string | null;
+  costUsd?: { increment: number };
+  subject?: string;
+  topic?: string;
+  statement?: string;
+  postText?: string;
+  solution?: string;
+  channelMessageId?: number | null;
+  revealMessageId?: number | null;
+  postedAt?: Date | null;
 }
 
 /** Persistence of the daily post claim and release. Prisma adapter: infrastructure/daily-store.ts. */
@@ -43,6 +52,8 @@ export interface DailyStore {
   previousStatements(date: string, take: number): Promise<{ statement: string }[]>;
   /** Updates the row only while it is still ready; returns how many rows changed. */
   updateIfReady(id: string, data: DailyRowUpdate): Promise<number>;
+  /** Updates the row only while its status is `fromStatus`; returns how many rows changed. */
+  updateIfStatus(id: string, fromStatus: string, data: DailyRowUpdate): Promise<number>;
 }
 
 export interface DailySystemUserCreate {
