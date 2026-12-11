@@ -18,9 +18,12 @@ import { PrismaService } from "./prisma/prisma.service";
 import { startOpsServer } from "./shared/infrastructure/ops/ops-server";
 import { startHealthchecks } from "./shared/infrastructure/healthchecks/healthchecks";
 import { isApiReady } from "./shared/infrastructure/readiness";
+import { initSentry } from "./sentry";
 
 async function bootstrap() {
   // DEF-013: production'da xavfli/yetishmayotgan sozlama bilan ishga tushmaymiz (qiymatlar chiqarilmaydi).
+  // 0008.11e: Sentry only when SENTRY_DSN is set; before the app starts so startup errors are captured too.
+  initSentry();
   const envCheck = checkProductionEnv(process.env);
   for (const w of envCheck.warnings) logger.warn("env_warning", { message: w });
   if (envCheck.errors.length > 0) {
