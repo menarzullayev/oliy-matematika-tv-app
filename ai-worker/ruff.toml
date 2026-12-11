@@ -1,0 +1,36 @@
+# Python lint for ai-worker: the strict set the Python repositories use (decision 0007.5).
+line-length = 100
+target-version = "py314"
+
+[lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
+# Line length is left to the formatter (ruff format), as in the other repositories.
+ignore = ["E501"]
+# Uzbek apostrophes and dashes are real letters/punctuation, not confusables. Cyrillic text in the prompts and
+# the Uzbek/Russian answer checks is data (listed in the reason below); a real look-alike elsewhere still fires.
+allowed-confusables = [
+  "‘", "’", "ʻ", "ʼ", "´", "–",
+  # Cyrillic letters in the Russian/Uzbek text of the prompts and tests, and math symbols (minus, times, prime) in
+  # the solver's answers. Reviewed in the PR that adds this list; another look-alike still fires.
+  "а", "б", "г", "е", "к", "о", "р", "с", "у", "Е", "К", "М", "Н", "Р", "Т",
+  "−", "×", "′",
+]
+
+[lint.per-file-ignores]
+# unittest style: self.assert* is the convention of this suite, not a defect (decision 0007.5).
+"tests/**" = ["PT009", "PT027"]
+# The CLI entry points write their JSON result to stdout: the Node side reads it. Only the result print is here;
+# progress lines go to stderr as raw writes (@@STAGE protocol), not print.
+"aisolver/create.py" = ["T201"]
+"aisolver/daily.py" = ["T201"]
+"aisolver/explain.py" = ["T201"]
+"aisolver/product.py" = ["T201"]
+"aisolver/quiz.py" = ["T201"]
+"aisolver/recheck.py" = ["T201"]
+"aisolver/router.py" = ["T201"]
+# Developer report scripts (evaluation runs, price check): the printed report is their output, read by people.
+"tests/difficulty_cases.py" = ["T201"]
+"tests/eval_*.py" = ["T201"]
+"tests/group_eval.py" = ["T201"]
+"tests/harvest_lint.py" = ["T201"]
+"tests/price_check.py" = ["T201"]

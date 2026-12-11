@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, product  # noqa: E402
+from aisolver import llm, product
 
 
 class Warm(unittest.TestCase):

@@ -7,6 +7,7 @@ Each result line: case, config, status, verified, final_answer, correct (regex c
 `correct` is a mechanical check against known answers (see CASES); anything "None" needs a human look.
 """
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -65,8 +66,9 @@ TAG = ""
 
 def resized(path):
     """Downscale so the longest side is RESIZE px (JPEG q80) into a temp file; returns (path, bytes_before, bytes_after)."""
-    from PIL import Image
     import tempfile
+
+    from PIL import Image
     im = Image.open(path).convert("RGB")
     w, h = im.size
     k = RESIZE / max(w, h)
@@ -111,11 +113,9 @@ def main():
     done = set()
     if out.exists():  # resume
         for line in out.read_text(encoding="utf-8").splitlines():
-            try:
+            with contextlib.suppress(Exception):
                 j = json.loads(line)
                 done.add((j["case"], j["config"]))
-            except Exception:
-                pass
     jobs = [j for j in jobs if (j[0], j[2]) not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already done)", flush=True)
     with ThreadPoolExecutor(a.workers) as ex, out.open("a", encoding="utf-8") as f:

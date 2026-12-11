@@ -16,8 +16,9 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from aisolver import router  # noqa: E402
 from difficulty_cases import CASES as DIFF  # noqa: E402
+
+from aisolver import router  # noqa: E402
 
 # (text, intent, language, subject)
 MSGS = [
@@ -89,21 +90,23 @@ def main():
     def acc(pred):
         return f"{sum(1 for r in ok if pred(r))}/{n}"
 
-    final_ok = lambda r: r["got"]["intent"] == r["intent"]
-    first_intent = lambda r: (r["got"].get("first") or {}).get("intent") or r["got"]["intent"]
+    def final_ok(r):
+        return r["got"]["intent"] == r["intent"]
+    def first_intent(r):
+        return (r["got"].get("first") or {}).get("intent") or r["got"]["intent"]
     print("rows", len(res), "errors", len(res) - n)
     print("intent accuracy (final, Haiku-first + Sonnet on doubt):", acc(final_ok))
     print("intent accuracy (Haiku first answer only):", acc(lambda r: first_intent(r) == r["intent"]))
-    NOTASK = ("chat", "off_topic", "unclear")
+    no_task = ("chat", "off_topic", "unclear")
     solve_rows = [r for r in ok if r["intent"] == "solve"]
-    print("solve messages ending as no-task: final", sum(1 for r in solve_rows if r["got"]["intent"] in NOTASK), "/", len(solve_rows),
-          "| Haiku first", sum(1 for r in solve_rows if first_intent(r) in NOTASK), "/", len(solve_rows))
+    print("solve messages ending as no-task: final", sum(1 for r in solve_rows if r["got"]["intent"] in no_task), "/", len(solve_rows),
+          "| Haiku first", sum(1 for r in solve_rows if first_intent(r) in no_task), "/", len(solve_rows))
     lab = [r for r in ok if r["language"]]
     print("language accuracy:", sum(1 for r in lab if r["got"]["language"] == r["language"]), "/", len(lab))
     sub = [r for r in ok if r["subject"]]
     print("subject accuracy:", sum(1 for r in sub if r["got"]["subject"] == r["subject"]), "/", len(sub))
     print("cascade rate:", sum(1 for r in ok if r["got"]["cascaded"]), "/", n)
-    print("total cost $%.4f, per message $%.5f" % (sum(r["got"]["cost_usd"] or 0 for r in res), sum(r["got"]["cost_usd"] or 0 for r in res) / max(1, len(res))))
+    print("total cost ${:.4f}, per message ${:.5f}".format(sum(r["got"]["cost_usd"] or 0 for r in res), sum(r["got"]["cost_usd"] or 0 for r in res) / max(1, len(res))))
     from collections import Counter
     print("confusions:", dict(Counter((r["intent"], r["got"]["intent"]) for r in ok if not final_ok(r))))
 

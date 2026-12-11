@@ -12,7 +12,7 @@ import json
 import os
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -66,14 +66,15 @@ def text_of(m):
 
 def build(a):
     exp = Path(a.export)
-    j = json.load(open(exp / "result.json", encoding="utf-8"))
+    with open(exp / "result.json", encoding="utf-8") as fh:
+        j = json.load(fh)
     msgs = [m for m in j["messages"] if m.get("type") == "message"]
     ids = {}
     out = []
     batch = None
     for m in msgs:
         u = ids.setdefault(m.get("from_id"), f"U{len(ids) + 1}")
-        ts = m["date_unixtime"] if "date_unixtime" in m else 0
+        ts = m.get("date_unixtime", 0)
         ts = int(ts)
         photo = m.get("photo")
         item = {"id": m["id"], "ts": ts, "user": u, "text": clean(text_of(m)), "photo": str(exp / photo) if photo else None, "reply_to": m.get("reply_to_message_id"),
@@ -115,11 +116,11 @@ def label_one(args):
 
 
 def label(a):
-    units = [json.loads(l) for l in (ROOT / f"{a.name}_units.jsonl").read_text(encoding="utf-8").splitlines()]
+    units = [json.loads(ln) for ln in (ROOT / f"{a.name}_units.jsonl").read_text(encoding="utf-8").splitlines()]
     out = ROOT / f"{a.name}_labels_{a.model}.jsonl"
     done = set()
     if out.exists():
-        done = {json.loads(l)["unit"] for l in out.read_text(encoding="utf-8").splitlines() if l}
+        done = {json.loads(ln)["unit"] for ln in out.read_text(encoding="utf-8").splitlines() if ln}
     todo = [(u, a.model) for u in units if u["unit"] not in done and (u["text"] or u["photos"])]  # empty (stickers/voice) skipped
     print(f"{a.model}: {len(todo)} to label", flush=True)
     tot = 0.0
@@ -166,9 +167,15 @@ def report(a):
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    b = sp.add_parser("build"); b.add_argument("--export", required=True); b.add_argument("--name", required=True)
-    l = sp.add_parser("label"); l.add_argument("--name", required=True); l.add_argument("--model", required=True); l.add_argument("--workers", type=int, default=5)
-    r = sp.add_parser("report"); r.add_argument("--name", required=True)
+    b = sp.add_parser("build")
+    b.add_argument("--export", required=True)
+    b.add_argument("--name", required=True)
+    lb = sp.add_parser("label")
+    lb.add_argument("--name", required=True)
+    lb.add_argument("--model", required=True)
+    lb.add_argument("--workers", type=int, default=5)
+    r = sp.add_parser("report")
+    r.add_argument("--name", required=True)
     a = ap.parse_args()
     {"build": build, "label": label, "report": report}[a.cmd](a)
 

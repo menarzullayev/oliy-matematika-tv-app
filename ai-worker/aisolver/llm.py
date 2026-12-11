@@ -4,6 +4,7 @@ The model only ever returns structured JSON; it cannot read files or reach Teleg
 text planted in a group message cannot make it act.
 """
 import base64
+import contextlib
 import json
 import os
 import shutil
@@ -102,17 +103,16 @@ def run(model: str, system: str, text: str, schema: dict, images=(), timeout=600
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(system)
         cmd[cmd.index("--system-prompt-file") + 1] = prompt_file
-        p = subprocess.run(
+        # S603: argv is fixed here (the claude CLI and its flags); the prompt goes through stdin, not argv.
+        p = subprocess.run(  # noqa: S603
             cmd, input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
             capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         raise LLMError(f"{model}: timeout after {timeout}s") from None
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.remove(prompt_file)
-        except OSError:
-            pass
     result = None
     for line in p.stdout.splitlines():
         try:

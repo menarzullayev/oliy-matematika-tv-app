@@ -7,8 +7,8 @@ re-checked here by search. Levels are the author's judgement (not statistically 
 Run `python tests/difficulty_cases.py` to recompute and print every answer key.
 """
 from fractions import Fraction
-from itertools import product
-from math import floor, isqrt, comb, log2
+from math import isqrt
+
 import sympy as sp
 
 
@@ -25,8 +25,8 @@ def _l4c():
 
 
 def _l5c():
-    A = sp.Matrix([[2, 1, 0, 3], [1, 0, 2, 1], [0, 3, 1, 2], [4, 1, 1, 0]])
-    return int(A.det())
+    m = sp.Matrix([[2, 1, 0, 3], [1, 0, 2, 1], [0, 3, 1, 2], [4, 1, 1, 0]])
+    return int(m.det())
 
 
 def _l6a():
@@ -45,8 +45,8 @@ def _l7a():
 
 
 def _l7b():
-    A = sp.Matrix([[2, 1, 0], [1, 3, 1], [0, 1, 4]])
-    return int((A * A).trace())
+    m = sp.Matrix([[2, 1, 0], [1, 3, 1], [0, 1, 4]])
+    return int((m * m).trace())
 
 
 def _l8a():
@@ -113,7 +113,6 @@ def _l10a():
 
 
 def _l10b():
-    from math import factorial
     out = []
     for n in range(1, 9):
         prod = 1

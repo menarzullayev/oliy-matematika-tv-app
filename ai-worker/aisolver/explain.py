@@ -126,7 +126,7 @@ TEXTS = {
 _UZ_CYR = re.compile(r"[ўқғҳЎҚҒҲ]")
 _CYR = re.compile(r"[а-яёА-ЯЁЀ-ӿ]")
 _EN_WORDS = {"the", "what", "is", "how", "why", "are", "does", "do", "can", "explain", "of", "and", "to", "in", "difference", "between"}
-_UZ_WORDS = {"nima", "qanday", "nega", "nima", "bu", "va", "bilan", "uchun", "haqida", "farqi", "kerak", "bo'ladi", "deb", "qiladi", "nimaga"}
+_UZ_WORDS = {"nima", "qanday", "nega", "bu", "va", "bilan", "uchun", "haqida", "farqi", "kerak", "bo'ladi", "deb", "qiladi", "nimaga"}
 
 
 def detect_script(text: str) -> str:
@@ -242,7 +242,8 @@ def explain(text: str, models=None, timeouts=None) -> dict:
         nonlocal spent
         llm.last_usage = None
         t0 = time.time()
-        print(f"@@STAGE {stage}", file=sys.stderr, flush=True)
+        sys.stderr.write(f"@@STAGE {stage}" + "\n")
+        sys.stderr.flush()
         try:
             return llm.run(model, system, user, schema, (), timeout)
         finally:

@@ -176,7 +176,7 @@ def check_docx(path, restricted: bool, script: str, pages: int) -> list:
     return problems
 
 
-def create_document(request: str, kind: str = None, pages=5, models=None, out_dir=None, timeout=None) -> dict:
+def create_document(request: str, kind: str | None = None, pages=5, models=None, out_dir=None, timeout=None) -> dict:
     """Make a document file from a request. Returns {status, kind, files:[path], create_cost, cost_usd, ...}.
     status: ok | need_input | error. A restricted kind always yields a study draft (`restricted` true)."""
     started = time.time()
@@ -213,7 +213,8 @@ def create_document(request: str, kind: str = None, pages=5, models=None, out_di
     system += f"\nLanguage/script of the document: {script}."
 
     llm.last_usage = None
-    print("@@STAGE create", file=sys.stderr, flush=True)
+    sys.stderr.write("@@STAGE create" + "\n")
+    sys.stderr.flush()
     try:
         out = llm.run(model, system, f"<request>\n{request}\n</request>", schema, (), timeout)
     except llm.LLMError as e:

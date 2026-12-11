@@ -16,7 +16,8 @@ import re
 import sys
 import time
 import unicodedata
-from datetime import date as _date, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from datetime import date as _date
 from pathlib import Path
 
 from . import llm, product
@@ -88,7 +89,7 @@ _BAD_STATEMENT = (
 
 # ---------------------------------------------------------------- topics and dates
 def tashkent_today() -> _date:
-    return (datetime.now(timezone.utc) + timedelta(hours=5)).date()
+    return (datetime.now(UTC) + timedelta(hours=5)).date()
 
 
 def parse_date(value) -> _date:
@@ -209,7 +210,8 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
         # ---- 1. generate
         llm.last_usage = None
         t0 = time.time()
-        print("@@STAGE daily_generate", file=sys.stderr, flush=True)
+        sys.stderr.write("@@STAGE daily_generate" + "\n")
+        sys.stderr.flush()
         try:
             out = llm.run(gen_model, GEN_SYSTEM, brief, GEN_SCHEMA, (), gen_timeout)
         except llm.LLMError as e:
@@ -234,8 +236,8 @@ def generate_daily(date, previous=(), topic: str = "", models=None, timeouts=Non
             info["reasons"] = problems
             continue
         # ---- 3. solve (Sonnet) + independent verification (Opus), no escalation: a failure retries with another topic
-        res = product.solve_task([], statement, models=models and {k: v for k, v in models.items() if k in ("solve", "verify")} or None,
-                                 timeouts=timeouts and {k: v for k, v in timeouts.items() if k in ("solve", "verify")} or None,
+        res = product.solve_task([], statement, models=(models and {k: v for k, v in models.items() if k in ("solve", "verify")}) or None,
+                                 timeouts=(timeouts and {k: v for k, v in timeouts.items() if k in ("solve", "verify")}) or None,
                                  escalate_to="", style="short", language="uz-latn")
         spent += float(res.get("cost_usd") or 0)
         stages.extend(res.get("stages") or [])

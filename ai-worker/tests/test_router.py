@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, router  # noqa: E402
+from aisolver import llm, router
 
 
 def fake_llm(by_model, calls):
@@ -74,7 +74,7 @@ class Route(unittest.TestCase):
         self.assertEqual(r["status"], "error")
 
     def test_sonnet_failure_keeps_haiku_answer(self):
-        r, calls = self.run_route({"haiku": ans("chat", 0.3), "sonnet": llm.LLMError("b")}, "salom")
+        r, _calls = self.run_route({"haiku": ans("chat", 0.3), "sonnet": llm.LLMError("b")}, "salom")
         self.assertEqual((r["status"], r["intent"], r["model"], r["doubtful"]), ("route", "chat", "haiku", True))
 
     def test_no_cascade_flag(self):

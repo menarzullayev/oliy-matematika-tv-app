@@ -23,7 +23,7 @@ MOLAR_TOLERANCE = 0.6
 BOOK_MASS = {k: round(v) for k, v in MASS.items()} | {"Cl": 35.5}   # school books: Cu 64, S 32, Cl 35.5
 
 
-class Unparsed(ValueError):
+class UnparsedError(ValueError):
     pass
 
 
@@ -45,7 +45,7 @@ def _charge(text):
     """'2-' , '+' , '3+' -> a number."""
     m = re.fullmatch(r"(\d*)([+-])|([+-])(\d+)", text)
     if not m:
-        raise Unparsed(text)
+        raise UnparsedError(text)
     num, sign = (m.group(1), m.group(2)) if m.group(2) else (m.group(4), m.group(3))
     return int(num or 1) * (1 if sign == "+" else -1)
 
@@ -61,7 +61,7 @@ def _species(text):
         if m:
             coef, text = Fraction(m.group(0).replace(",", ".")), text[m.end():]
     if not text:
-        raise Unparsed("empty")
+        raise UnparsedError("empty")
     if re.fullmatch(r"e(?:\^\{?-\}?)?", text):
         return Counter(), -coef
     atoms, charge = Counter(), Fraction(0)
@@ -87,7 +87,7 @@ def _formula(text):
             i += 1
         elif ch in ")]":
             if len(stack) == 1:
-                raise Unparsed(text)
+                raise UnparsedError(text)
             group = stack.pop()
             i += 1
             n, i = _count(text, i)
@@ -96,18 +96,18 @@ def _formula(text):
         elif ch == "^":
             m = re.compile(r"\^\{([^{}]*)\}|\^([+-])").match(text, i)
             if not m or i + len(m.group(0)) != len(text):
-                raise Unparsed(text)
+                raise UnparsedError(text)
             charge = _charge(m.group(1) or m.group(2))
             i = len(text)
         else:
             m = re.compile(r"[A-Z][a-z]?").match(text, i)
             if not m or m.group(0) not in MASS:
-                raise Unparsed(text)
+                raise UnparsedError(text)
             i = m.end()
             n, i = _count(text, i)
             stack[-1][m.group(0)] += n
     if len(stack) != 1 or not stack[0]:
-        raise Unparsed(text)
+        raise UnparsedError(text)
     return stack[0], charge
 
 
@@ -126,7 +126,7 @@ def _side(text):
         if c == "^":
             m = re.compile(r"\^\{[^{}]*\}|\^[+-]").match(text, i)
             if not m:
-                raise Unparsed(text)
+                raise UnparsedError(text)
             cur += m.group(0)
             i = m.end()
             continue
@@ -142,7 +142,7 @@ def _side(text):
         i += 1
     parts.append(cur)
     if not all(parts):
-        raise Unparsed(text)
+        raise UnparsedError(text)
     return parts
 
 
@@ -163,7 +163,7 @@ def balance_problem(tex):
                 atoms.update(a)
                 charge += ch
             sides.append((atoms, charge))
-    except (Unparsed, ValueError, ZeroDivisionError):
+    except (UnparsedError, ValueError, ZeroDivisionError):
         return None
     # "S^{-2} -> S^{+6}" (sign before the digit) is an oxidation-state change, not a reaction
     # (Kimyo_Sertifikat_Chat 785030); an ion charge "Fe^{3+}" (digit first) is still checked
@@ -274,7 +274,7 @@ def check(message):
         try:
             real = molar_mass(formula)
             book = molar_mass(formula, BOOK_MASS)
-        except (Unparsed, ValueError):
+        except (UnparsedError, ValueError):
             continue
         if min(abs(real - got), abs(book - got)) > MOLAR_TOLERANCE:   # either the exact or the school value
             problems.append(f"M({_clean(formula)})={got:g}, aslida {real:.1f}")

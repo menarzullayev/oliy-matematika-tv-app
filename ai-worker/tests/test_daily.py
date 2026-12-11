@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import daily, llm  # noqa: E402
+from aisolver import daily, llm
 
 STATEMENT = "Agar $x^2-5x+6=0$ tenglamaning ildizlari $x_1$ va $x_2$ bo'lsa, $x_1+x_2$ ning qiymatini toping."
 SOLUTION = ("# Kvadrat tenglama ildizlari yig'indisi\n\n**Shart.** $x^2-5x+6=0$ ning ildizlari yig'indisini toping.\n\n"

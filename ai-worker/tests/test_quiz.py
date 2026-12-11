@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, quiz  # noqa: E402
+from aisolver import llm, quiz
 
 SOURCE = "x^2 - 5x + 6 = 0 tenglamani yeching."
 
@@ -108,7 +108,7 @@ class Generate(unittest.TestCase):
             # the verifier is blind: the key is not in what it is sent
             self.assertNotIn("correct_indices", text)
             self.assertNotIn("Viyet", text)
-            opts = [l.split(") ", 1) for l in text.splitlines() if l.startswith("  ")]
+            opts = [ln.split(") ", 1) for ln in text.splitlines() if ln.startswith("  ")]
             idx = [int(i) for i, o in opts if o == "7"]
             return {"results": [verdict(0, idx)]}
         r, calls = run([gen(item()), verify])
@@ -132,7 +132,7 @@ class Generate(unittest.TestCase):
     def test_ambiguous_or_bad_distractors_rejected(self):
         for kw in ({"ok": False}, {"dist": False}):
             def v(text, kw=kw):
-                idx = [int(l.split(")")[0]) for l in text.splitlines() if l.startswith("  ") and l.split(") ", 1)[1] == "7"]
+                idx = [int(ln.split(")")[0]) for ln in text.splitlines() if ln.startswith("  ") and ln.split(") ", 1)[1] == "7"]
                 return {"results": [verdict(0, idx, **kw)]}
             r, _ = run([gen(item()), v])
             self.assertEqual(r["status"], "empty", kw)
@@ -168,7 +168,7 @@ class Generate(unittest.TestCase):
             for i in range(2):
                 if f"Question {i}:" in text:
                     block = text.split(f"Question {i}:")[1].split("Question")[0]
-                    opts = [l.split(") ", 1) for l in block.splitlines() if l.startswith("  ")]
+                    opts = [ln.split(") ", 1) for ln in block.splitlines() if ln.startswith("  ")]
                     right = "7" if "yig'indisi" in block else "20"
                     res.append(verdict(i, [int(k) for k, o in opts if o == right]))
             return {"results": res}
@@ -177,7 +177,7 @@ class Generate(unittest.TestCase):
         self.assertEqual(len(r["items"]), 2)
 
     def test_duplicate_items_dropped(self):
-        r, calls = run([gen(item(), item()), lambda t: {"results": [verdict(0, [i for i in range(4) if f"  {i}) 7" in t])]}])
+        r, _calls = run([gen(item(), item()), lambda t: {"results": [verdict(0, [i for i in range(4) if f"  {i}) 7" in t])]}])
         self.assertEqual(len(r["items"]), 1)
 
     def test_n_is_capped_and_prompt_untrusted(self):

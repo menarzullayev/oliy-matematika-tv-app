@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import create, explain, product, router  # noqa: E402
+from aisolver import create, explain, product, router
 
 
 def run_cli(argv):
@@ -47,9 +47,12 @@ class ProductCli(unittest.TestCase):
         self.assertEqual((rc, res["create_cost"]), (0, 0.1))
 
     def test_create_rejects_unknown_kind(self):
-        with self.assertRaises(SystemExit):
-            with mock.patch.object(sys, "argv", ["product", "--create", "--text", "x", "--kind", "roman"]), mock.patch("sys.stderr"):
-                product.main()
+        with (
+            self.assertRaises(SystemExit),
+            mock.patch.object(sys, "argv", ["product", "--create", "--text", "x", "--kind", "roman"]),
+            mock.patch("sys.stderr"),
+        ):
+            product.main()
 
 
 if __name__ == "__main__":

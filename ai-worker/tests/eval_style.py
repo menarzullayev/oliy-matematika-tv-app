@@ -6,9 +6,9 @@ Judge (Sonnet) lists every number/constant/identity in the solution that is NOT 
 named standard formula; also `clear` 1-5 = could a first-year student follow it without help.
 """
 import argparse
+import contextlib
 import json
 import os
-import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,10 +17,12 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from difficulty_cases import CASES as DIFF  # noqa: E402
+from eval_models import CASES as IMG_CASES  # noqa: E402
+from eval_models import check  # noqa: E402
+
 from aisolver import llm  # noqa: E402
 from aisolver.product import solve_task  # noqa: E402
-from eval_models import CASES as IMG_CASES, check  # noqa: E402
-from difficulty_cases import CASES as DIFF  # noqa: E402
 
 SCHEMA = {"type": "object", "required": ["unexplained", "clear"], "properties": {
     "unexplained": {"type": "array", "items": {"type": "string"}}, "clear": {"type": "integer"}}}
@@ -44,7 +46,7 @@ def tasks():
     out = []
     for name, (imgs, text, kind, pats) in IMG_CASES.items():
         out.append((name, [str(p) for p in imgs], text, ("img", kind, pats)))
-    for lvl, cid, stmt, ans, how in DIFF:
+    for lvl, cid, stmt, ans, _how in DIFF:
         if isinstance(lvl, int) and 3 <= lvl <= 8:
             out.append((cid, [], stmt, ("diff", ans, None)))
     return out
@@ -54,7 +56,7 @@ def run_one(a):
     (name, imgs, text, meta), style = a
     r = solve_task(imgs, text, models={"solve": "sonnet", "verify": "opus"}, escalate_to="", style=style)
     msg = r.get("message") or ""
-    un, clear, jc = judge(text or name, msg) if r["status"] == "solved" else (None, None, 0.0)
+    un, clear, _jc = judge(text or name, msg) if r["status"] == "solved" else (None, None, 0.0)
     if meta[0] == "img":
         ok = check(meta[1], r["status"], (r.get("final_answer") or "") + "\n" + msg, meta[2])
     else:
@@ -74,11 +76,9 @@ def main():
     done = set()
     if out.exists():
         for line in out.read_text(encoding="utf-8").splitlines():
-            try:
+            with contextlib.suppress(Exception):
                 j = json.loads(line)
                 done.add((j["case"], j["style"]))
-            except Exception:
-                pass
     jobs = [(t, s) for t in tasks() for s in ("short", "detailed") if (t[0], s) not in done]
     print(len(jobs), "runs", flush=True)
     with ThreadPoolExecutor(a.workers) as ex, out.open("a", encoding="utf-8") as f:

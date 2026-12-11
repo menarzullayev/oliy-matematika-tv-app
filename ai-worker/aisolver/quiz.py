@@ -150,7 +150,7 @@ def check_item(item, source: str = "") -> list:
     elif _BAD_CHARS.search(stem):
         problems.append("stem_markup")
     if not isinstance(options, list) or not all(isinstance(o, str) for o in options):
-        return problems + ["options_invalid"]
+        return [*problems, "options_invalid"]
     if not MIN_OPTIONS <= len(options) <= MAX_OPTIONS:
         problems.append("option_count")
     if any(not o.strip() for o in options):
@@ -188,7 +188,8 @@ def _shuffled(item: dict) -> dict:
     """Models like to put the key first: shuffle deterministically (seeded by the stem) and remap the key."""
     opts = [o.strip() for o in item["options"]]
     order = list(range(len(opts)))
-    random.Random(hashlib.sha256(item["stem"].encode()).hexdigest()).shuffle(order)
+    # Seeded shuffle for a stable option order, not a security token: S311 does not apply.
+    random.Random(hashlib.sha256(item["stem"].encode()).hexdigest()).shuffle(order)  # noqa: S311
     correct = sorted(order.index(i) for i in item["correct_indices"])
     return {"stem": item["stem"].strip(), "options": [opts[i] for i in order], "correct_indices": correct,
             "explanation": clean_explanation(item.get("explanation"))}
@@ -240,7 +241,8 @@ def generate_practice(statement: str, solution: str = "", n: int = 3, subject: s
         nonlocal spent
         llm.last_usage = None
         t0 = time.time()
-        print(f"@@STAGE {stage}", file=sys.stderr, flush=True)
+        sys.stderr.write(f"@@STAGE {stage}" + "\n")
+        sys.stderr.flush()
         try:
             return llm.run(model, system, user, schema, (), timeout)
         finally:

@@ -13,15 +13,14 @@ import json
 import os
 import sys
 import time
-from pathlib import Path
-
 import unicodedata
 from collections import Counter
+from pathlib import Path
 
 from . import arith, bio, chem, llm
-from .router import LANG_DIRECTIVE, detect_script, has_math, lint_language, reply_language
 from .autofix import autofix
 from .lint import lint_reply
+from .router import LANG_DIRECTIVE, detect_script, has_math, lint_language, reply_language
 from .schemas import REPAIR_SCHEMA, SOLVE_SCHEMA, VERIFY_SCHEMA
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -175,7 +174,8 @@ def _solve_once(images, text="", models=None, timeouts=None, style="short", lang
         nonlocal spent
         llm.last_usage = None
         t0 = time.time()
-        print(f"@@STAGE {stage}", file=sys.stderr, flush=True)  # the bot worker shows the stage to the user
+        sys.stderr.write(f"@@STAGE {stage}" + "\n")
+        sys.stderr.flush()  # the bot worker shows the stage to the user
         try:
             return llm.run(model, system, user, schema, imgs, timeout)
         finally:
@@ -190,7 +190,7 @@ def _solve_once(images, text="", models=None, timeouts=None, style="short", lang
     caption = (text or "").strip()
     n = len(list(images))
     chat = ("<chat>\nNEW id=1 Student" + (f": {caption}" if caption else ":") +
-            (f" [image 1]" if n else "") + "\n</chat>")
+            (" [image 1]" if n else "") + "\n</chat>")
     # The reply script follows the student's script (stored by the caller, else read from the caption). The directive goes in
     # the user turn, not the system prompt, so the cached system prefix stays identical for every language.
     language = language or detect_script(caption)
@@ -397,7 +397,8 @@ def scan_task(images, models=None, timeouts=None, cascade=True) -> dict:
     images = list(images)
     started = time.time()
     spent = 0.0
-    print("@@STAGE scan", file=sys.stderr, flush=True)
+    sys.stderr.write("@@STAGE scan" + "\n")
+    sys.stderr.flush()
 
     def look(model):
         nonlocal spent

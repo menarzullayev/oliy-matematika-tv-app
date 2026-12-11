@@ -190,7 +190,8 @@ def doubt(r: dict, text: str, n_images: int, min_conf: float = MIN_CONFIDENCE):
 
 
 def _ask(model, text, images, timeout):
-    print("@@STAGE route", file=sys.stderr, flush=True)
+    sys.stderr.write("@@STAGE route" + "\n")
+    sys.stderr.flush()
     llm.last_usage = None
     note = f"\n[{len(images)} photo(s) attached]" if images else ""
     body = text or "(no text)"

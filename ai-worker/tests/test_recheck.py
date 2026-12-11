@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, recheck  # noqa: E402
+from aisolver import llm, recheck
 
 GOOD = {"verdict": "incorrect", "independent_answer": "x=2", "issues": "step 3 sign", "figure_ok": True,
         "bad_figures": [], "statement_matches": True, "contradicts_earlier": False, "issue_kind": "answer"}

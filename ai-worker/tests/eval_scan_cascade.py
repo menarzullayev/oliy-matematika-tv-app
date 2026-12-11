@@ -196,7 +196,6 @@ def report(a):
     def sub(select):
         return [n for n in names if select(cases[n])]
 
-    modes = {}
 
     def single(tag):
         return lambda n: row(n, probs_of(raw[(n, tag)]["out"]), False, raw[(n, tag)]["cost"], raw[(n, tag)]["seconds"])
@@ -236,7 +235,7 @@ def report(a):
         for n, lv in live.items():
             if n not in names or lv["status"] != "scan":
                 continue
-            p, c, _w, _cost, _s, mdl = decide(raw[(n, "haiku")], raw[(n, "sonnet")])
+            p, c, _w, _cost, _s, _mdl = decide(raw[(n, "haiku")], raw[(n, "sonnet")])
             tot += 1
             ok += int(len(p) == len(lv["problems"]))
         lrows = []
@@ -292,7 +291,7 @@ def report(a):
     meta = {"haiku_vs_sonnet_count_vs_gold": dict(dis), "cases": len(names), "by_src": dict(Counter(cases[n]["src"] for n in names)), "cascade_trigger_reasons_haiku_run1": dict(why),
             "raw_cost_usd_by_tag": raw_cost, "raw_errors_by_tag": raw_err, "haiku_wrong_cases": len(wrong),
             "haiku_wrong_and_cascaded": sum(1 for w in wrong if w["haiku_wrong_cascaded"]), "live_check": check}
-    Path(a.out).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in out_rows + [{"meta": meta}]) + "\n", encoding="utf-8")
+    Path(a.out).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [*out_rows, {"meta": meta}]) + "\n", encoding="utf-8")
     print(json.dumps(meta, ensure_ascii=False, indent=1))
     for r in out_rows:
         if r["group"] == "all":

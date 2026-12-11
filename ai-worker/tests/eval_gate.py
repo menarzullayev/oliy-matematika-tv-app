@@ -41,8 +41,9 @@ def samples(n=30):
     out = {"task": [], "chatter": []}
     for jp in glob.glob(os.path.expanduser("~/.tg-solver/jobs/*.json")):
         try:
-            j = json.load(open(jp, encoding="utf-8"))
-        except Exception:
+            with open(jp, encoding="utf-8") as fh:
+                j = json.load(fh)
+        except Exception:  # noqa: S112 -- a job file that does not parse is skipped on purpose
             continue
         t = " ".join(texts.get((j.get("chat"), i), "") for i in j.get("ids", [])).strip()
         if len(t) < 12 or len(t) > 600:
@@ -52,7 +53,8 @@ def samples(n=30):
         elif j.get("outcome") == "ignored":
             out["chatter"].append(t)
     random.seed(7)
-    random.shuffle(out["task"]); random.shuffle(out["chatter"])
+    random.shuffle(out["task"])
+    random.shuffle(out["chatter"])
     return [(t, True, "arxiv") for t in out["task"][:n]] + [(t, False, "arxiv") for t in out["chatter"][:n]]
 
 

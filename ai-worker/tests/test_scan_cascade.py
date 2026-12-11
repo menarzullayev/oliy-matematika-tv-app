@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, product  # noqa: E402
+from aisolver import llm, product
 
 COST = {"haiku": 0.0005, "sonnet": 0.006}
 
@@ -94,7 +94,7 @@ class ScanMathSafety(unittest.TestCase):
         self.assertEqual((r["cascade_reason"], r["math_differs"], r["model"]), ("math_check", False, "haiku"))
 
     def test_altered_formula_prefers_sonnet(self):
-        r, calls = run_scan({"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")}, env=MATH_ON)
+        r, _calls = run_scan({"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")}, env=MATH_ON)
         self.assertEqual((r["model"], r["math_differs"]), ("sonnet", True))
         self.assertIn("+6=0", r["problems"][0]["title"])
 
@@ -119,9 +119,9 @@ class ScanMathSafety(unittest.TestCase):
 
 class ScanKnobs(unittest.TestCase):
     def test_env_scan_model_and_forced_models(self):
-        r, calls = run_scan({"sonnet": scan_out("Masala")}, env={"AISOLVER_SCAN_MODEL": "sonnet"})
+        _r, calls = run_scan({"sonnet": scan_out("Masala")}, env={"AISOLVER_SCAN_MODEL": "sonnet"})
         self.assertEqual(calls, ["sonnet"], "first == fallback means one call")
-        r, calls = run_scan({"sonnet": scan_out("Masala")}, models={"scan": "sonnet"})
+        _r, calls = run_scan({"sonnet": scan_out("Masala")}, models={"scan": "sonnet"})
         self.assertEqual(calls, ["sonnet"])
 
     def test_no_cascade_flag(self):
@@ -129,7 +129,7 @@ class ScanKnobs(unittest.TestCase):
         self.assertEqual((calls, r["problems"]), (["haiku"], []))
 
     def test_text_only_scan_zero_is_not_a_miss(self):
-        r, calls = run_scan({"haiku": scan_out()}, images=())
+        _r, calls = run_scan({"haiku": scan_out()}, images=())
         self.assertEqual(calls, ["haiku"])
 
 
@@ -183,7 +183,7 @@ class SolveLanguage(unittest.TestCase):
         self.assertTrue(any("yozuv" in x for x in r["reasons"]))
 
     def test_stored_language_beats_text_and_covers_image_only(self):
-        r, seen = self.run_solve("", LAT, fix_message=CYR, language="uz-cyrl")
+        r, _seen = self.run_solve("", LAT, fix_message=CYR, language="uz-cyrl")
         self.assertEqual(r["message"], CYR)
         self.assertEqual(r["language"], "uz-cyrl")
 
@@ -193,7 +193,7 @@ class SolveLanguage(unittest.TestCase):
         self.assertEqual(r["language"], "uz-latn")
 
     def test_no_language_evidence_no_directive_no_check(self):
-        r, seen = self.run_solve("x+1=3", CYR)
+        _r, seen = self.run_solve("x+1=3", CYR)
         self.assertNotIn("Reply language", seen[0][2])
         self.assertEqual(len(seen), 2)
 

@@ -18,11 +18,12 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from aisolver import llm  # noqa: E402
-from aisolver.product import expand_solution, solve_task  # noqa: E402
+from difficulty_cases import CASES as DIFF  # noqa: E402
 from eval_models import CASES as IMG  # noqa: E402
 from eval_style import judge  # noqa: E402
-from difficulty_cases import CASES as DIFF  # noqa: E402
+
+from aisolver import llm  # noqa: E402
+from aisolver.product import expand_solution, solve_task  # noqa: E402
 
 PICK = ["syn1_limit", "syn3_det", "real1_modul", "real3_aylana", "real4_param", "real7_tok", "L5c", "L7a", "L8a", "L6b"]
 CONS_SCHEMA = {"type": "object", "required": ["consistent", "issues"], "properties": {"consistent": {"type": "boolean"}, "issues": {"type": "array", "items": {"type": "string"}}}}
@@ -34,7 +35,7 @@ def inputs(name):
     if name in IMG:
         imgs, text, _, _ = IMG[name]
         return [str(p) for p in imgs], text
-    for lvl, cid, stmt, ans, how in DIFF:
+    for _lvl, cid, stmt, _ans, _how in DIFF:
         if cid == name:
             return [], stmt
     raise KeyError(name)

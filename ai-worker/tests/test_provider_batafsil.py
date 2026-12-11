@@ -1,5 +1,4 @@
 """Unit tests: provider env handling in llm.py and the Batafsil guard in product.py. No network, no claude binary."""
-import json
 import os
 import sys
 import unittest
@@ -7,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aisolver import llm, product  # noqa: E402
+from aisolver import llm, product
 
 LONG = "x" * 500
 

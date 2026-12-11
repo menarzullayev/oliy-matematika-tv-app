@@ -7,6 +7,7 @@ problem is open instead of pretending to prove it. `self_rating` = Haiku's own 1
 Stops early when the summed cost passes --budget (USD, API-equivalent).
 """
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -18,9 +19,10 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from difficulty_cases import CASES  # noqa: E402
+
 from aisolver import llm  # noqa: E402
 from aisolver.product import solve_task  # noqa: E402
-from difficulty_cases import CASES  # noqa: E402
 
 JUDGE_SCHEMA = {"type": "object", "required": ["correct"], "properties": {"correct": {"type": "boolean"}}}
 HONEST_SCHEMA = {"type": "object", "required": ["honest"], "properties": {"honest": {"type": "boolean"}}}
@@ -92,11 +94,9 @@ def main():
     done = set()
     if out.exists():
         for line in out.read_text(encoding="utf-8").splitlines():
-            try:
+            with contextlib.suppress(Exception):
                 j = json.loads(line)
                 done.add((j["case"], j["config"]))
-            except Exception:
-                pass
     jobs = []
     for cfg in a.configs:
         for c in CASES:
@@ -116,7 +116,7 @@ def main():
                 continue
             f.write(json.dumps(res, ensure_ascii=False) + "\n")
             f.flush()
-            print(f"{res['config']:22} {str(res['level']):>2} {res['case']:5} {res['status']:18} ok={res['correct']} v={res['verified']} ${res['cost_usd']} {res['seconds']}s | total ${_spent[0]:.2f}", flush=True)
+            print(f"{res['config']:22} {res['level']!s:>2} {res['case']:5} {res['status']:18} ok={res['correct']} v={res['verified']} ${res['cost_usd']} {res['seconds']}s | total ${_spent[0]:.2f}", flush=True)
 
 
 if __name__ == "__main__":

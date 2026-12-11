@@ -14,8 +14,9 @@ for k in [k for k in os.environ if k.startswith(("ANTHROPIC_", "CLAUDE_"))]:
     del os.environ[k]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from aisolver.product import scan_task  # noqa: E402
 from eval_models import CASES  # noqa: E402
+
+from aisolver.product import scan_task  # noqa: E402
 
 # hand-checked number of complete problems on each picture (None = judged by looking at the picture)
 EXPECT = {"syn1_limit": 1, "syn2_ode": 1, "syn3_det": 1, "syn4_multi": 3, "syn5_poor": 1, "syn6_incomplete": 0, "syn7_inject": 1,
