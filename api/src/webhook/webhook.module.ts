@@ -1,11 +1,15 @@
 import { Module } from "@nestjs/common";
-import { AiModule } from "../ai/ai.module";
-import { AiSolveService, fetchRetry } from "../ai/ai-solve.service";
-import { AiQueueService } from "../ai/ai-queue.service";
-import { AiGuest } from "../ai/ai-guest";
-import { makeOnboarding } from "../ai/ai-onboarding";
-import { bindReferral, parseRefPayload } from "../ai/ai-referral";
-import type { AiProService } from "../ai/ai-pro";
+import {
+  AiModule,
+  AiSolveService,
+  AiQueueService,
+  AiGuest,
+  makeOnboarding,
+  bindReferral,
+  parseRefPayload,
+  fetchRetry,
+  type AiProService,
+} from "../ai/ai.module";
 import { PrismaService } from "../prisma/prisma.service";
 import { WEBHOOK_AI, WEBHOOK_CAPTURE, type WebhookAi } from "./application/webhook-ai.port";
 import { makeTelegramCall } from "./infrastructure/telegram-call";

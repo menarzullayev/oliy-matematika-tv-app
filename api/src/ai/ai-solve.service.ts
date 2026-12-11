@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import type { SolveRequest } from "@malakapro/bot-core";
 import { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
-import { profileFields } from "../auth/domain/telegram-profile";
+import { profileFields } from "../shared/domain/telegram-profile";
 import { AiQueueService } from "./ai-queue.service";
 import { clearKeyboard, stopNotice } from "./application/stop-notice";
 import {
