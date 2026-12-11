@@ -59,9 +59,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       exception instanceof HttpException || status < 500 ? message : INTERNAL_MESSAGE;
     const path = req?.originalUrl ?? req?.url ?? "";
     const method = req?.method ?? "";
+    // Ids only (no names or phone numbers): they tie an error line to its request and to its user.
+    const ids = {
+      request_id: (req as { id?: string } | undefined)?.id,
+      user_id: (req as { user?: { sub?: unknown } } | undefined)?.user?.sub,
+    };
 
     if (status >= 500) {
       logger.error("unhandled_exception", {
+        ...ids,
         status,
         method,
         path,
@@ -73,7 +79,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `🚨 <b>Oliy Matematika TV API 500</b>\n${method} ${path}\n<code>${escapeHtml(message)}</code>`,
       );
     } else {
-      logger.warn("http_exception", { status, method, path, message });
+      logger.warn("http_exception", { ...ids, status, method, path, message });
     }
 
     res.status(status).json({ status_code: status, data: null, message: clientMessage });
