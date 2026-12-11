@@ -84,7 +84,73 @@ export function prerequisitesMissing() {
   return null;
 }
 
-import { createServer } from "node:net";
+import { createServer, connect } from "node:net";
+import { execFileSync } from "node:child_process";
+
+/** Who listens on the port: pid and the raw line from netstat (Windows) or ss (Linux). */
+export function portOwners(port) {
+  const re = new RegExp(`:${port}\\s`);
+  try {
+    if (process.platform === "win32") {
+      const out = execFileSync("netstat", ["-ano", "-p", "tcp"], {
+        encoding: "utf8",
+        timeout: 5_000,
+      });
+      return out
+        .split("\n")
+        .filter((l) => /LISTENING/.test(l) && re.test(l))
+        .map((l) => ({
+          line: l.trim().replace(/\s+/g, " "),
+          pid: Number(l.trim().split(/\s+/).pop()),
+        }));
+    }
+    const out = execFileSync("ss", ["-ltnp"], { encoding: "utf8", timeout: 5_000 });
+    return out
+      .split("\n")
+      .filter((l) => re.test(l))
+      .map((l) => ({
+        line: l.trim().replace(/\s+/g, " "),
+        pid: Number(l.match(/pid=(\d+)/)?.[1]) || null,
+      }));
+  } catch (e) {
+    return [{ line: `owner lookup failed: ${e.code ?? e.message}`, pid: null }];
+  }
+}
+
+/** A raw TCP connect to 127.0.0.1:port, 2 s deadline. */
+export function tcpConnects(port) {
+  return new Promise((resolve) => {
+    const sock = connect({ port, host: "127.0.0.1" });
+    const done = (ok) => {
+      sock.destroy();
+      resolve(ok);
+    };
+    sock.setTimeout(2_000, () => done(false));
+    sock.once("connect", () => done(true));
+    sock.once("error", () => done(false));
+  });
+}
+
+/** One line for a readiness failure: TCP result, every listener on the port, and whether the child is one. */
+export async function readinessDiagnostics(port, childPid) {
+  const owners = portOwners(port);
+  const connected = await tcpConnects(port);
+  const childListens = owners.some((o) => o.pid === childPid);
+  const listed = owners.length
+    ? owners.map((o) => `pid ${o.pid ?? "?"} [${o.line}]`).join(" | ")
+    : "none found";
+  return `diagnostics: tcp connect to 127.0.0.1:${port} ${connected ? "ok" : "failed"}; listeners: ${listed}; child pid ${childPid} ${childListens ? "IS a listener" : "is NOT a listener"}`;
+}
+
+/** True while a process with this pid exists (EPERM also means it exists). */
+export function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+}
 
 async function freePort(preferred) {
   const tryListen = (p) =>
@@ -143,6 +209,13 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
       proc.kill("SIGKILL");
       await Promise.race([exited, sleep(5_000)]);
     }
+    // Diagnostics only: a child still listed after its kill, or a listener left on the port, is named in the log.
+    const leftover = portOwners(port).filter((o) => o.pid !== null);
+    if (isAlive(proc.pid) || leftover.length) {
+      console.error(
+        `[harness] after stop: child pid ${proc.pid} alive=${isAlive(proc.pid)}; port ${port} listeners: ${leftover.map((o) => o.pid).join(",") || "none"}`,
+      );
+    }
     for (const f of [tmpDb, `${tmpDb}-journal`, `${tmpDb}-wal`, `${tmpDb}-shm`]) {
       try {
         if (existsSync(f)) rmSync(f);
@@ -156,9 +229,11 @@ export async function startApi({ portBase = 8000, tag = "e2e" } = {}) {
   if (!ready) {
     const code = proc.exitCode ?? `signal ${proc.signalCode}`;
     const tail = serverLog.trimEnd().split("\n").slice(-20).join("\n");
+    // Diagnostics before the stop: afterwards the child and its listener are gone.
+    const diag = await readinessDiagnostics(port, proc.pid);
     await stop();
     throw new Error(
-      `server ${port} not ready within 20 s (child exit: ${code}); last output:\n${tail}`,
+      `server ${port} not ready within 20 s (child exit: ${code}); ${diag}; last output:\n${tail}`,
     );
   }
 
