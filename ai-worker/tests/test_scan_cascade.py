@@ -1,4 +1,5 @@
 """scan_task: Haiku first, Sonnet on doubt / scan-0 / altered math; solve language enforcement. Fake llm, no network."""
+
 import contextlib
 import io
 import os
@@ -14,8 +15,13 @@ COST = {"haiku": 0.0005, "sonnet": 0.006}
 
 
 def scan_out(*titles, conf=0.95, unsure=False):
-    return {"problems": [{"n": str(i + 1), "title": t} for i, t in enumerate(titles)], "subject": "math", "language": "uz-latn",
-            "confidence": conf, "unsure": unsure}
+    return {
+        "problems": [{"n": str(i + 1), "title": t} for i, t in enumerate(titles)],
+        "subject": "math",
+        "language": "uz-latn",
+        "confidence": conf,
+        "unsure": unsure,
+    }
 
 
 def run_scan(by_model, images=("a.jpg",), env=None, **kw):
@@ -30,8 +36,11 @@ def run_scan(by_model, images=("a.jpg",), env=None, **kw):
         return a
 
     clean = {k: "" for k in os.environ if k.startswith("AISOLVER_")}
-    with mock.patch.object(llm, "run", side_effect=fake), mock.patch.dict(os.environ, {**clean, **(env or {})}), \
-            contextlib.redirect_stderr(io.StringIO()):
+    with (
+        mock.patch.object(llm, "run", side_effect=fake),
+        mock.patch.dict(os.environ, {**clean, **(env or {})}),
+        contextlib.redirect_stderr(io.StringIO()),
+    ):
         return product.scan_task(list(images), **kw), calls
 
 
@@ -46,7 +55,9 @@ class ScanCascade(unittest.TestCase):
     def test_scan_zero_on_image_goes_to_sonnet(self):
         r, calls = run_scan({"haiku": scan_out(), "sonnet": scan_out("Tenglama ildizlari")})
         self.assertEqual(calls, ["haiku", "sonnet"])
-        self.assertEqual((r["model"], r["cascaded"], r["cascade_reason"]), ("sonnet", True, "scan_0"))
+        self.assertEqual(
+            (r["model"], r["cascaded"], r["cascade_reason"]), ("sonnet", True, "scan_0")
+        )
         self.assertEqual(len(r["problems"]), 1)
         self.assertAlmostEqual(r["cost_usd"], 0.0065, places=4)
 
@@ -55,14 +66,26 @@ class ScanCascade(unittest.TestCase):
         self.assertEqual((calls, r["status"], r["problems"]), (["haiku", "sonnet"], "scan", []))
 
     def test_unsure_flag_alone_does_not_cascade_by_default_but_can(self):
-        r, calls = run_scan({"haiku": scan_out("Sodda masala", unsure=True), "sonnet": scan_out("Sodda masala", "Boshqa masala")})
+        r, calls = run_scan(
+            {
+                "haiku": scan_out("Sodda masala", unsure=True),
+                "sonnet": scan_out("Sodda masala", "Boshqa masala"),
+            }
+        )
         self.assertEqual((calls, len(r["problems"])), (["haiku"], 1))
-        r, calls = run_scan({"haiku": scan_out("Sodda masala", unsure=True), "sonnet": scan_out("Sodda masala", "Boshqa masala")},
-                            env={"AISOLVER_SCAN_UNSURE_CASCADE": "1"})
+        r, calls = run_scan(
+            {
+                "haiku": scan_out("Sodda masala", unsure=True),
+                "sonnet": scan_out("Sodda masala", "Boshqa masala"),
+            },
+            env={"AISOLVER_SCAN_UNSURE_CASCADE": "1"},
+        )
         self.assertEqual((calls, len(r["problems"])), (["haiku", "sonnet"], 2))
 
     def test_low_confidence_cascades(self):
-        r, calls = run_scan({"haiku": scan_out("Sodda masala", conf=0.4), "sonnet": scan_out("Sodda masala")})
+        r, calls = run_scan(
+            {"haiku": scan_out("Sodda masala", conf=0.4), "sonnet": scan_out("Sodda masala")}
+        )
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertTrue(r["cascade_reason"].startswith("unsure"))
 
@@ -85,25 +108,43 @@ MATH_ON = {"AISOLVER_SCAN_MATH_CHECK": "1"}
 
 class ScanMathSafety(unittest.TestCase):
     def test_math_check_is_off_by_default(self):
-        r, calls = run_scan({"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x²−5x+9=0 ildizlari")})
+        r, calls = run_scan(
+            {"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x²−5x+9=0 ildizlari")}
+        )
         self.assertEqual((calls, r["cascaded"], r["model"]), (["haiku"], False, "haiku"))
 
     def test_formula_titles_get_a_sonnet_cross_check_and_equal_readings_keep_haiku(self):
-        r, calls = run_scan({"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x^2-5x+6=0 ildizlari")}, env=MATH_ON)
+        r, calls = run_scan(
+            {"haiku": scan_out("x²−5x+6=0 ildizlari"), "sonnet": scan_out("x^2-5x+6=0 ildizlari")},
+            env=MATH_ON,
+        )
         self.assertEqual(calls, ["haiku", "sonnet"])
-        self.assertEqual((r["cascade_reason"], r["math_differs"], r["model"]), ("math_check", False, "haiku"))
+        self.assertEqual(
+            (r["cascade_reason"], r["math_differs"], r["model"]), ("math_check", False, "haiku")
+        )
 
     def test_altered_formula_prefers_sonnet(self):
-        r, _calls = run_scan({"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")}, env=MATH_ON)
+        r, _calls = run_scan(
+            {"haiku": scan_out("x²−5x+8=0 ildizlari"), "sonnet": scan_out("x²−5x+6=0 ildizlari")},
+            env=MATH_ON,
+        )
         self.assertEqual((r["model"], r["math_differs"]), ("sonnet", True))
         self.assertIn("+6=0", r["problems"][0]["title"])
 
     def test_altered_sign_prefers_sonnet(self):
-        r, _ = run_scan({"haiku": scan_out("sin x = 1/2 ni yeching"), "sonnet": scan_out("sin x = -1/2 ni yeching")}, env=MATH_ON)
+        r, _ = run_scan(
+            {
+                "haiku": scan_out("sin x = 1/2 ni yeching"),
+                "sonnet": scan_out("sin x = -1/2 ni yeching"),
+            },
+            env=MATH_ON,
+        )
         self.assertEqual((r["model"], r["math_differs"]), ("sonnet", True))
 
     def test_different_count_prefers_sonnet(self):
-        r, _ = run_scan({"haiku": scan_out("2+3=?"), "sonnet": scan_out("2+3=?", "4*5=?")}, env=MATH_ON)
+        r, _ = run_scan(
+            {"haiku": scan_out("2+3=?"), "sonnet": scan_out("2+3=?", "4*5=?")}, env=MATH_ON
+        )
         self.assertEqual((r["model"], len(r["problems"])), ("sonnet", 2))
 
     def test_math_check_can_be_switched_off(self):
@@ -134,16 +175,38 @@ class ScanKnobs(unittest.TestCase):
 
 
 def solved(message, **kw):
-    return {"status": "solved", "problem_statement": "x", "final_answer": "2", "message": message, "confidence": 0.9, "figures": [],
-            "reading_changed": False, "disputed": False, "drawing_only": False, **kw}
+    return {
+        "status": "solved",
+        "problem_statement": "x",
+        "final_answer": "2",
+        "message": message,
+        "confidence": 0.9,
+        "figures": [],
+        "reading_changed": False,
+        "disputed": False,
+        "drawing_only": False,
+        **kw,
+    }
 
 
-OK_VERDICT = {"verdict": "correct", "independent_answer": "2", "issues": "", "figure_ok": True, "bad_figures": [], "statement_matches": True,
-              "contradicts_earlier": False, "issue_kind": "none"}
-LAT = ("**Shart.** $x+1=3$\n\nTenglamani yechamiz, chunki noma'lum faqat bitta qo'shiluvchida turibdi. Ikkala tomondan birni ayiramiz "
-       "va javobni olamiz.\n\n## Javob\n$x=2$")
-CYR = ("**Шарт.** $x+1=3$\n\nТенгламани ечамиз, чунки номаълум фақат битта қўшилувчида турибди. Икқала томондан бирни айирамиз "
-       "ва жавобни оламиз.\n\n## Жавоб\n$x=2$")
+OK_VERDICT = {
+    "verdict": "correct",
+    "independent_answer": "2",
+    "issues": "",
+    "figure_ok": True,
+    "bad_figures": [],
+    "statement_matches": True,
+    "contradicts_earlier": False,
+    "issue_kind": "none",
+}
+LAT = (
+    "**Shart.** $x+1=3$\n\nTenglamani yechamiz, chunki noma'lum faqat bitta qo'shiluvchida turibdi. Ikkala tomondan birni ayiramiz "
+    "va javobni olamiz.\n\n## Javob\n$x=2$"
+)
+CYR = (
+    "**Шарт.** $x+1=3$\n\nТенгламани ечамиз, чунки номаълум фақат битта қўшилувчида турибди. Икқала томондан бирни айирамиз "
+    "ва жавобни оламиз.\n\n## Жавоб\n$x=2$"
+)
 
 
 class SolveLanguage(unittest.TestCase):
@@ -159,16 +222,29 @@ class SolveLanguage(unittest.TestCase):
                 return {"message": fix_message if fix_message is not None else first_message}
             return OK_VERDICT
 
-        with mock.patch.object(llm, "run", side_effect=fake), contextlib.redirect_stderr(io.StringIO()):
-            r = product._solve_once([], text, models={"solve": "sonnet", "verify": "opus"}, language=language)
+        with (
+            mock.patch.object(llm, "run", side_effect=fake),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            r = product._solve_once(
+                [], text, models={"solve": "sonnet", "verify": "opus"}, language=language
+            )
         return r, seen
 
     def test_cyrillic_input_gets_directive_and_stable_system_prompt(self):
         r, seen = self.run_solve("x+1=3 тенгламани ечинг", CYR)
         self.assertIn("CYRILLIC", seen[0][2])
-        self.assertEqual(seen[0][3], product._solve_system("short"), "language goes in the user turn, the cached prefix is unchanged")
+        self.assertEqual(
+            seen[0][3],
+            product._solve_system("short"),
+            "language goes in the user turn, the cached prefix is unchanged",
+        )
         self.assertEqual((r["language"], r["verified"]), ("uz-cyrl", True))
-        self.assertEqual([s[1] is product.REPAIR_SCHEMA for s in seen].count(True), 0, "no repair call when the script is right")
+        self.assertEqual(
+            [s[1] is product.REPAIR_SCHEMA for s in seen].count(True),
+            0,
+            "no repair call when the script is right",
+        )
 
     def test_cyrillic_input_answered_in_latin_is_rewritten(self):
         r, seen = self.run_solve("x+1=3 тенгламани ечинг", LAT, fix_message=CYR)
@@ -206,8 +282,13 @@ class SolveLanguage(unittest.TestCase):
                 raise llm.LLMError("boom")
             return OK_VERDICT
 
-        with mock.patch.object(llm, "run", side_effect=fake), contextlib.redirect_stderr(io.StringIO()):
-            r = product._solve_once([], "x+1=3 тенгламани ечинг", models={"solve": "sonnet", "verify": "opus"})
+        with (
+            mock.patch.object(llm, "run", side_effect=fake),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            r = product._solve_once(
+                [], "x+1=3 тенгламани ечинг", models={"solve": "sonnet", "verify": "opus"}
+            )
         self.assertEqual(r["status"], "solved")
         self.assertFalse(r["verified"])
 

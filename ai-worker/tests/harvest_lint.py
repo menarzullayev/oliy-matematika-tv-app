@@ -4,6 +4,7 @@
 Inputs: difficulty cases (text, levels 1-10), the 16 eval cases, and real pictures from the tg-solver media archive.
 Output line: case, style, n_problems, problems (strings), before (the raw message, only when it has problems), chars.
 """
+
 import argparse
 import glob
 import json
@@ -51,7 +52,15 @@ def one(a):
         return {"case": name, "status": r.get("status"), "cost": cost}
     msg = r["message"]
     p = lint_reply(msg, "uz")
-    return {"case": name, "status": "solved", "n_problems": len(p), "problems": p[:12], "chars": len(msg), "cost": cost, "before": msg if p else None}
+    return {
+        "case": name,
+        "status": "solved",
+        "n_problems": len(p),
+        "problems": p[:12],
+        "chars": len(msg),
+        "cost": cost,
+        "before": msg if p else None,
+    }
 
 
 def main():

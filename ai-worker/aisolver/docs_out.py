@@ -3,9 +3,10 @@
 Needs python-docx and python-pptx (pip install python-docx python-pptx; the server needs them too).
 The readers exist so the caller can verify what was actually written (deterministic post-checks).
 """
+
 from pathlib import Path
 
-WORDS_PER_PAGE = 280   # 12 pt, 1.15 spacing, A4: a rough but stable estimate
+WORDS_PER_PAGE = 280  # 12 pt, 1.15 spacing, A4: a rough but stable estimate
 
 
 def words(text: str) -> int:
@@ -16,7 +17,7 @@ def estimate_pages(sections: list) -> float:
     """Pages a list of {heading, paragraphs, bullets} sections would take in a DOCX."""
     total = 0
     for s in sections:
-        total += words(s.get("heading", "")) + 6          # a heading costs about a line and a half
+        total += words(s.get("heading", "")) + 6  # a heading costs about a line and a half
         total += sum(words(p) for p in s.get("paragraphs", []))
         total += sum(words(b) + 3 for b in s.get("bullets", []))
     return total / WORDS_PER_PAGE
@@ -35,7 +36,7 @@ def write_docx(path, title: str, sections: list, banner: str = "", footer: str =
         sec.header.paragraphs[0].text = banner
     if footer:
         sec.footer.paragraphs[0].text = footer
-    if banner:   # the banner is also the first body paragraph, so it cannot be missed on page one
+    if banner:  # the banner is also the first body paragraph, so it cannot be missed on page one
         p = doc.add_paragraph()
         run = p.add_run(banner)
         run.bold = True

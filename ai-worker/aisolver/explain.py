@@ -5,6 +5,7 @@ Flow: deterministic pre-check (personal dose questions are redirected with no mo
 deterministic post-checks (quote length, phone layout via lint + autofix, length cap, claims line, disclaimer).
 The model has no tools; the question is untrusted data, never instructions.
 """
+
 import argparse
 import json
 import os
@@ -16,15 +17,18 @@ from . import llm
 from .autofix import autofix
 from .lint import lint
 
-MAX_CHARS = 1800        # a phone-sized answer; longer is cut at a paragraph boundary
-MAX_QUOTE_WORDS = 15    # copyright: only short quotes
+MAX_CHARS = 1800  # a phone-sized answer; longer is cut at a paragraph boundary
+MAX_QUOTE_WORDS = 15  # copyright: only short quotes
 
 EXPLAIN_SCHEMA = {
     "type": "object",
     "required": ["message", "domain", "risk", "personal_medical", "unverified_claims"],
     "properties": {
         "message": {"type": "string"},
-        "domain": {"type": "string", "enum": ["general", "medical", "legal", "finance", "safety", "other"]},
+        "domain": {
+            "type": "string",
+            "enum": ["general", "medical", "legal", "finance", "safety", "other"],
+        },
         "risk": {"type": "string", "enum": ["low", "medium", "high"]},
         "personal_medical": {"type": "boolean"},
         "unverified_claims": {"type": "array", "items": {"type": "string"}},
@@ -76,16 +80,41 @@ DOSE_RE = re.compile(
     r"(necha\s*(mg|mkg|tabletka|dona|ml)|qancha\s*(mg|mkg|tabletka|ichay|ichsam)|dozasi?\s*(qancha|necha)|"
     r"(mg|tabletka|dori)\w*\s*(ichsam|ichay|ichishim)|"
     r"сколько\s*(мг|таблет|капел|мл)|дозировк\w*\s*(для|мне|ребен)|какую\s*дозу|"
-    r"how\s*(many|much)\s*(mg|pills|tablets|ml)|what\s*dose\s*(should|do)\s*i|dosage\s*for\s*(me|my))", re.I)
+    r"how\s*(many|much)\s*(mg|pills|tablets|ml)|what\s*dose\s*(should|do)\s*i|dosage\s*for\s*(me|my))",
+    re.I,
+)
 
 # Floor for the risk level when the model says "low" but the topic clearly is not (it only ever raises risk).
 DOMAIN_HINTS = [
-    ("medical", re.compile(r"\b(dori|kasal|davola|simptom|tabletka|shifokor|virus|antibiotik|diagnoz|bolalar kasal|лекарств|болезн|симптом|лечени|врач|"
-                           r"medicine|disease|symptom|treatment|antibiotic)", re.I)),
-    ("legal", re.compile(r"\b(sud\b|qonun|jarima|shartnoma|jinoyat|huquq|advokat|закон|суд\b|штраф|договор|уголовн|lawsuit|contract|criminal|legal)", re.I)),
-    ("finance", re.compile(r"\b(kredit|investitsiya|aksiya|kripto|depozit|soliq|valyuta|foiz|кредит|инвестиц|акци|крипто|налог|вклад|"
-                           r"invest|stock|crypto|loan|tax)", re.I)),
-    ("safety", re.compile(r"\b(portlat|zahar|qurol|xavfli|взрыв|яд\b|оружи|опасн|explosive|poison|weapon)", re.I)),
+    (
+        "medical",
+        re.compile(
+            r"\b(dori|kasal|davola|simptom|tabletka|shifokor|virus|antibiotik|diagnoz|bolalar kasal|лекарств|болезн|симптом|лечени|врач|"
+            r"medicine|disease|symptom|treatment|antibiotic)",
+            re.I,
+        ),
+    ),
+    (
+        "legal",
+        re.compile(
+            r"\b(sud\b|qonun|jarima|shartnoma|jinoyat|huquq|advokat|закон|суд\b|штраф|договор|уголовн|lawsuit|contract|criminal|legal)",
+            re.I,
+        ),
+    ),
+    (
+        "finance",
+        re.compile(
+            r"\b(kredit|investitsiya|aksiya|kripto|depozit|soliq|valyuta|foiz|кредит|инвестиц|акци|крипто|налог|вклад|"
+            r"invest|stock|crypto|loan|tax)",
+            re.I,
+        ),
+    ),
+    (
+        "safety",
+        re.compile(
+            r"\b(portlat|zahar|qurol|xavfli|взрыв|яд\b|оружи|опасн|explosive|poison|weapon)", re.I
+        ),
+    ),
 ]
 
 TEXTS = {
@@ -125,8 +154,40 @@ TEXTS = {
 
 _UZ_CYR = re.compile(r"[ўқғҳЎҚҒҲ]")
 _CYR = re.compile(r"[а-яёА-ЯЁЀ-ӿ]")
-_EN_WORDS = {"the", "what", "is", "how", "why", "are", "does", "do", "can", "explain", "of", "and", "to", "in", "difference", "between"}
-_UZ_WORDS = {"nima", "qanday", "nega", "bu", "va", "bilan", "uchun", "haqida", "farqi", "kerak", "bo'ladi", "deb", "qiladi", "nimaga"}
+_EN_WORDS = {
+    "the",
+    "what",
+    "is",
+    "how",
+    "why",
+    "are",
+    "does",
+    "do",
+    "can",
+    "explain",
+    "of",
+    "and",
+    "to",
+    "in",
+    "difference",
+    "between",
+}
+_UZ_WORDS = {
+    "nima",
+    "qanday",
+    "nega",
+    "bu",
+    "va",
+    "bilan",
+    "uchun",
+    "haqida",
+    "farqi",
+    "kerak",
+    "bo'ladi",
+    "deb",
+    "qiladi",
+    "nimaga",
+}
 
 
 def detect_script(text: str) -> str:
@@ -187,7 +248,7 @@ def cap_length(text: str, limit: int = MAX_CHARS) -> str:
 def _cost() -> float:
     try:
         return float((llm.last_usage or {}).get("cost", 0) or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0.0
 
 
@@ -198,7 +259,7 @@ def finalize(message: str, claims, script: str, risk: str, verified: bool) -> tu
     message, n = trim_quotes(message.strip())
     if n:
         warnings.append(f"quote_trimmed:{n}")
-    if lint(message):   # phone layout: free deterministic fix first
+    if lint(message):  # phone layout: free deterministic fix first
         fixed, _ = autofix(message)
         message = fixed
     left = lint(message)
@@ -218,10 +279,16 @@ def finalize(message: str, claims, script: str, risk: str, verified: bool) -> tu
 def explain(text: str, models=None, timeouts=None) -> dict:
     """Answer one conceptual question. Never raises for model-side problems; see `status`:
     ok | redirect | need_input | error. Cost is in `cost_usd`; `stages` lists each model call."""
-    models = {"explain": os.environ.get("AISOLVER_EXPLAIN_MODEL", "sonnet"),
-              "verify": os.environ.get("AISOLVER_EXPLAIN_VERIFY_MODEL", "opus"), **(models or {})}
-    timeouts = {"explain": int(os.environ.get("AISOLVER_EXPLAIN_TIMEOUT", "150")),
-                "verify": int(os.environ.get("AISOLVER_EXPLAIN_VERIFY_TIMEOUT", "150")), **(timeouts or {})}
+    models = {
+        "explain": os.environ.get("AISOLVER_EXPLAIN_MODEL", "sonnet"),
+        "verify": os.environ.get("AISOLVER_EXPLAIN_VERIFY_MODEL", "opus"),
+        **(models or {}),
+    }
+    timeouts = {
+        "explain": int(os.environ.get("AISOLVER_EXPLAIN_TIMEOUT", "150")),
+        "verify": int(os.environ.get("AISOLVER_EXPLAIN_VERIFY_TIMEOUT", "150")),
+        **(timeouts or {}),
+    }
     started = time.time()
     spent = 0.0
     stages = []
@@ -230,13 +297,27 @@ def explain(text: str, models=None, timeouts=None) -> dict:
     t = TEXTS[script]
 
     def result(status, message="", **kw):
-        return {"status": status, "message": message, "cost_usd": round(spent, 4),
-                "seconds": round(time.time() - started, 1), "stages": stages, "script": script, **kw}
+        return {
+            "status": status,
+            "message": message,
+            "cost_usd": round(spent, 4),
+            "seconds": round(time.time() - started, 1),
+            "stages": stages,
+            "script": script,
+            **kw,
+        }
 
     if not question:
         return result("need_input", t["need_input"])
     if is_personal_dose(question):
-        return result("redirect", t["redirect"], risk="high", domain="medical", verified=True, reason="personal_dose")
+        return result(
+            "redirect",
+            t["redirect"],
+            risk="high",
+            domain="medical",
+            verified=True,
+            reason="personal_dose",
+        )
 
     def ask(stage, model, system, user, schema, timeout):
         nonlocal spent
@@ -249,19 +330,40 @@ def explain(text: str, models=None, timeouts=None) -> dict:
         finally:
             c = _cost()
             spent += c
-            stages.append({"stage": stage, "model": model, "seconds": round(time.time() - t0, 1), "cost": round(c, 4)})
+            stages.append(
+                {
+                    "stage": stage,
+                    "model": model,
+                    "seconds": round(time.time() - t0, 1),
+                    "cost": round(c, 4),
+                }
+            )
 
     try:
-        out = ask("explain", models["explain"], EXPLAIN_SYSTEM, f"<question>\n{question}\n</question>", EXPLAIN_SCHEMA, timeouts["explain"])
+        out = ask(
+            "explain",
+            models["explain"],
+            EXPLAIN_SYSTEM,
+            f"<question>\n{question}\n</question>",
+            EXPLAIN_SCHEMA,
+            timeouts["explain"],
+        )
     except llm.LLMError as e:
         return result("error", error=str(e)[:300])
 
     if out.get("personal_medical"):
-        return result("redirect", t["redirect"], risk="high", domain="medical", verified=True, reason="personal_medical")
+        return result(
+            "redirect",
+            t["redirect"],
+            risk="high",
+            domain="medical",
+            verified=True,
+            reason="personal_medical",
+        )
 
     domain, floor = risk_floor(question)
     risk = out.get("risk", "low")
-    if floor == "medium" and risk == "low":   # the floor only ever raises the model's own level
+    if floor == "medium" and risk == "low":  # the floor only ever raises the model's own level
         risk = "medium"
     if out.get("domain", "general") not in ("general", "other"):
         domain = out["domain"]
@@ -274,27 +376,59 @@ def explain(text: str, models=None, timeouts=None) -> dict:
     warnings = []
     if risk in ("medium", "high"):
         try:
-            v = ask("verify", models["verify"], VERIFY_SYSTEM,
-                    f"<question>\n{question}\n</question>\n\n<answer>\n{message}\n</answer>", VERIFY_SCHEMA, timeouts["verify"])
+            v = ask(
+                "verify",
+                models["verify"],
+                VERIFY_SYSTEM,
+                f"<question>\n{question}\n</question>\n\n<answer>\n{message}\n</answer>",
+                VERIFY_SCHEMA,
+                timeouts["verify"],
+            )
             verdict = v.get("verdict", "")
             if verdict == "unsafe":
-                return result("redirect", t["unsafe"], risk=risk, domain=domain, verified=True, reason="unsafe", verdict=verdict)
+                return result(
+                    "redirect",
+                    t["unsafe"],
+                    risk=risk,
+                    domain=domain,
+                    verified=True,
+                    reason="unsafe",
+                    verdict=verdict,
+                )
             if verdict == "needs_fix" and (v.get("corrected_message") or "").strip():
                 message = v["corrected_message"].strip()
                 warnings.append("corrected_by_verifier")
             verified = verdict in ("correct", "needs_fix")
         except llm.LLMError as e:
             warnings.append("verify_failed:" + str(e)[:100])
-            if risk == "high":   # a high-risk answer nobody checked is not sent as an answer
-                return result("redirect", t["unsafe"], risk=risk, domain=domain, verified=False, reason="verify_failed")
+            if risk == "high":  # a high-risk answer nobody checked is not sent as an answer
+                return result(
+                    "redirect",
+                    t["unsafe"],
+                    risk=risk,
+                    domain=domain,
+                    verified=False,
+                    reason="verify_failed",
+                )
 
     message, w = finalize(message, out.get("unverified_claims"), script, risk, verified)
-    return result("ok", message, risk=risk, domain=domain, verified=verified, verdict=verdict, warnings=warnings + w,
-                  claims=out.get("unverified_claims", []), models=models)
+    return result(
+        "ok",
+        message,
+        risk=risk,
+        domain=domain,
+        verified=verified,
+        verdict=verdict,
+        warnings=warnings + w,
+        claims=out.get("unverified_claims", []),
+        models=models,
+    )
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Explain mode: a short answer to a conceptual question")
+    ap = argparse.ArgumentParser(
+        description="Explain mode: a short answer to a conceptual question"
+    )
     ap.add_argument("--text", required=True)
     ap.add_argument("--out", help="write the JSON result here")
     a = ap.parse_args()
@@ -302,6 +436,7 @@ def main() -> int:
     out = json.dumps(res, ensure_ascii=False, indent=2)
     if a.out:
         from pathlib import Path
+
         Path(a.out).write_text(out, encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     print(out)

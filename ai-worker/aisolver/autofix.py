@@ -5,6 +5,7 @@ single-line `$$` blocks; every block after the first starts with the operator (`
 SAFETY PROPERTY (enforced, tested): the pieces concatenated give back the original formula text exactly (whitespace-insensitive).
 If a block cannot be cut safely it is left unchanged and the caller falls back to the model-based repair.
 """
+
 import re
 
 from .lint import BLOCK, INLINE, MATRIX, MAX_FORMULA_CHARS, visible_len
@@ -62,7 +63,12 @@ def _cuts(body: str, level: int):
                     cuts.append(i)
                     break
         elif level == 2:
-            if body[i] in "+-" and body[:i].strip() and body[:i].rstrip()[-1] not in "=(+-*/^_,{" and not body[:i].rstrip().endswith("\\"):
+            if (
+                body[i] in "+-"
+                and body[:i].strip()
+                and body[:i].rstrip()[-1] not in "=(+-*/^_,{"
+                and not body[:i].rstrip().endswith("\\")
+            ):
                 cuts.append(i)
         else:  # level 3: after a top-level comma (lists): the next piece starts after the comma and the following spacing
             if body[i] == ",":
@@ -108,7 +114,12 @@ def _norm(t: str) -> str:
 def split_formula(body: str):
     """Return a list of pieces (each <= MAX_FORMULA_CHARS) whose concatenation equals `body`, or None if impossible."""
     body = body.strip()
-    if visible_len(body) <= MAX_FORMULA_CHARS or MATRIX.search(body) or "\\begin" in body or "\\\\" in body:
+    if (
+        visible_len(body) <= MAX_FORMULA_CHARS
+        or MATRIX.search(body)
+        or "\\begin" in body
+        or "\\\\" in body
+    ):
         return None
     pieces = [body]
     for level in (1, 2, 3):
@@ -135,7 +146,9 @@ def split_formula(body: str):
     # the safety property: nothing lost, nothing added (whitespace and pure spacing commands ignored)
     if _norm("".join(out)) != _norm(body):
         return None
-    if any((len(x) - len(x.rstrip("\\"))) % 2 for x in out):  # a dangling backslash would escape the closing $$
+    if any(
+        (len(x) - len(x.rstrip("\\"))) % 2 for x in out
+    ):  # a dangling backslash would escape the closing $$
         return None
     return out
 
@@ -161,7 +174,7 @@ def lift_inline(text: str) -> tuple:
             if MATRIX.search(body) or visible_len(body) <= MAX_FORMULA_CHARS:
                 continue
             pieces = split_formula(body) or [body]
-            before = line[pos:m.start()].strip()
+            before = line[pos : m.start()].strip()
             if before:
                 parts.append(before)
             parts.append("\n\n".join(f"$${x}$$" for x in pieces))
@@ -180,9 +193,11 @@ def lift_inline(text: str) -> tuple:
 
 def join_multiline_blocks(text: str) -> str:
     """`$$` alone on a line ... `$$` alone on a line  ->  one-line `$$...$$` (the rule: a block opens and closes on one line)."""
+
     def fix(m):
         inner = " ".join(x.strip() for x in m.group(1).strip().splitlines() if x.strip())
         return f"$${inner}$$"
+
     return re.sub(r"^[ \t]*\$\$[ \t]*\n(.+?)\n[ \t]*\$\$[ \t]*$", fix, text, flags=re.S | re.M)
 
 

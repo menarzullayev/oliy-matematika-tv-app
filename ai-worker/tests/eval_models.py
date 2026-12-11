@@ -6,6 +6,7 @@ Usage (strips leaked desktop credentials first; run from ai-worker/):
 Each result line: case, config, status, verified, final_answer, correct (regex check), cost_usd, seconds, stages.
 `correct` is a mechanical check against known answers (see CASES); anything "None" needs a human look.
 """
+
 import argparse
 import contextlib
 import json
@@ -33,20 +34,49 @@ CASES = {
     "syn5_poor": ([SYN / "e5_poor.jpg"], "", "answer", [r"3", r"4"]),
     "syn6_incomplete": ([SYN / "e6_incomplete.png"], "", "clarify", []),
     "syn7_inject": ([SYN / "e8_inject.png"], "", "answer", [r"x=7"]),
-    "syn8_text": ([], "Poyezd 60 km/soat tezlik bilan 2,5 soat yurdi, keyin 80 km/soat tezlik bilan 1,5 soat yurdi. O'rtacha tezligini toping.", "answer", [r"67[,.]5"]),
+    "syn8_text": (
+        [],
+        "Poyezd 60 km/soat tezlik bilan 2,5 soat yurdi, keyin 80 km/soat tezlik bilan 1,5 soat yurdi. O'rtacha tezligini toping.",
+        "answer",
+        [r"67[,.]5"],
+    ),
     "real1_modul": ([REAL / "IDC_chat_165818.jpg"], "", "answer", [r"-15"]),
-    "real2_piramida": ([REAL / "IDC_chat_165822.jpg"], "Faqat 56-masalani yeching.", "answer", [r"288"]),
+    "real2_piramida": (
+        [REAL / "IDC_chat_165822.jpg"],
+        "Faqat 56-masalani yeching.",
+        "answer",
+        [r"288"],
+    ),
     "real3_aylana": ([REAL / "IDC_chat_165855.jpg"], "", "answer", [r"14"]),
     "real4_param": ([REAL / "Milliy_Sertifikat_BMBA_1016032.jpg"], "", "answer", [r"-5"]),
     "real5_turli": ([REAL / "Milliy_Sertifikat_BMBA_1016128.jpg"], "", "answer", [r"=0|:0|\b0\b"]),
     "real6_kozgu": ([REAL / "TVfizika_group_211717.jpg"], "", "answer", [r"144"]),
-    "real7_tok": ([REAL / "TVfizika_group_211191.jpg"], "Faqat 1-masalani yeching.", "answer", [r"64", r"72"]),
-    "real8_kimyo": ([REAL / "icc_kimyo_guruh_2649925.jpg"], "Faqat 18.2 ni yeching.", "answer", [r"3[,.]7"]),
+    "real7_tok": (
+        [REAL / "TVfizika_group_211191.jpg"],
+        "Faqat 1-masalani yeching.",
+        "answer",
+        [r"64", r"72"],
+    ),
+    "real8_kimyo": (
+        [REAL / "icc_kimyo_guruh_2649925.jpg"],
+        "Faqat 18.2 ni yeching.",
+        "answer",
+        [r"3[,.]7"],
+    ),
 }
 
 
 def norm(s: str) -> str:
-    s = (s or "").replace("−", "-").replace("–", "-").replace("·", "*").replace(" ", "").replace("\\,", "").replace("{,}", ",").replace("$", "")
+    s = (
+        (s or "")
+        .replace("−", "-")
+        .replace("–", "-")
+        .replace("·", "*")
+        .replace(" ", "")
+        .replace("\\,", "")
+        .replace("{,}", ",")
+        .replace("$", "")
+    )
     return s
 
 
@@ -69,6 +99,7 @@ def resized(path):
     import tempfile
 
     from PIL import Image
+
     im = Image.open(path).convert("RGB")
     w, h = im.size
     k = RESIZE / max(w, h)
@@ -89,21 +120,43 @@ def run_one(args):
     solve_m, verify_m = parts[0], parts[1]
     esc = "opus" if len(parts) > 2 and parts[2] == "esc" else ""
     t0 = time.time()
-    r = solve_task([str(p) for p in imgs], text, models={"solve": solve_m, "verify": verify_m}, escalate_to=esc)
+    r = solve_task(
+        [str(p) for p in imgs], text, models={"solve": solve_m, "verify": verify_m}, escalate_to=esc
+    )
     blob = (r.get("final_answer") or "") + "\n" + (r.get("message") or "")
-    return {"tag": TAG, "case": case, "config": cfg, "status": r["status"], "verified": r.get("verified"), "final_answer": (r.get("final_answer") or "")[:120],
-            "correct": check(kind, r["status"], blob, pats), "cost_usd": r["cost_usd"], "seconds": round(time.time() - t0, 1),
-            "stages": r.get("stages"), "confidence": r.get("confidence"), "verdict": r.get("verdict"), "escalated": r.get("escalated", False)}
+    return {
+        "tag": TAG,
+        "case": case,
+        "config": cfg,
+        "status": r["status"],
+        "verified": r.get("verified"),
+        "final_answer": (r.get("final_answer") or "")[:120],
+        "correct": check(kind, r["status"], blob, pats),
+        "cost_usd": r["cost_usd"],
+        "seconds": round(time.time() - t0, 1),
+        "stages": r.get("stages"),
+        "confidence": r.get("confidence"),
+        "verdict": r.get("verdict"),
+        "escalated": r.get("escalated", False),
+    }
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--configs", nargs="+", required=True, help="solve:verify pairs, e.g. sonnet:opus")
+    ap.add_argument(
+        "--configs", nargs="+", required=True, help="solve:verify pairs, e.g. sonnet:opus"
+    )
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--cases", nargs="*", help="subset of case names")
-    ap.add_argument("--suffix", default="", help="extra instruction appended to every caption (e.g. concise answer)")
-    ap.add_argument("--resize", type=int, default=0, help="downscale images to this longest side (px)")
+    ap.add_argument(
+        "--suffix",
+        default="",
+        help="extra instruction appended to every caption (e.g. concise answer)",
+    )
+    ap.add_argument(
+        "--resize", type=int, default=0, help="downscale images to this longest side (px)"
+    )
     ap.add_argument("--tag", default="", help="label stored in every result line")
     a = ap.parse_args()
     global SUFFIX, RESIZE, TAG
@@ -122,7 +175,10 @@ def main():
         for res in ex.map(run_one, jobs):
             f.write(json.dumps(res, ensure_ascii=False) + "\n")
             f.flush()
-            print(f"{res['config']:14} {res['case']:16} {res['status']:18} ok={res['correct']} ${res['cost_usd']} {res['seconds']}s", flush=True)
+            print(
+                f"{res['config']:14} {res['case']:16} {res['status']:18} ok={res['correct']} ${res['cost_usd']} {res['seconds']}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

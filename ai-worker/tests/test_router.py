@@ -1,4 +1,5 @@
 """Router: intent cascade (Haiku -> Sonnet on doubt) and the deterministic language/script helpers. Fake llm, no network."""
+
 import contextlib
 import io
 import sys
@@ -12,6 +13,7 @@ from aisolver import llm, router
 
 def fake_llm(by_model, calls):
     """by_model: model -> dict answer (or an Exception instance to raise)."""
+
     def fake(model, system, text, schema, images=(), timeout=0):
         calls.append(model)
         llm.last_usage = {"cost": {"haiku": 0.0005, "sonnet": 0.006}.get(model, 0.05)}
@@ -19,17 +21,27 @@ def fake_llm(by_model, calls):
         if isinstance(a, Exception):
             raise a
         return a
+
     return fake
 
 
 def ans(intent="solve", conf=0.95, lang="uz-latn", subject="math"):
-    return {"intent": intent, "subject": subject, "language": lang, "confidence": conf, "reason": "t"}
+    return {
+        "intent": intent,
+        "subject": subject,
+        "language": lang,
+        "confidence": conf,
+        "reason": "t",
+    }
 
 
 class Route(unittest.TestCase):
     def run_route(self, by_model, text="", images=(), **kw):
         calls = []
-        with mock.patch.object(llm, "run", side_effect=fake_llm(by_model, calls)), contextlib.redirect_stderr(io.StringIO()):
+        with (
+            mock.patch.object(llm, "run", side_effect=fake_llm(by_model, calls)),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
             r = router.route(text, images, **kw)
         return r, calls
 
@@ -40,7 +52,9 @@ class Route(unittest.TestCase):
         self.assertAlmostEqual(r["cost_usd"], 0.0005, places=4)
 
     def test_low_confidence_cascades_to_sonnet(self):
-        r, calls = self.run_route({"haiku": ans("chat", 0.4), "sonnet": ans("explain", 0.9)}, "nega bunday bo'ladi")
+        r, calls = self.run_route(
+            {"haiku": ans("chat", 0.4), "sonnet": ans("explain", 0.9)}, "nega bunday bo'ladi"
+        )
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertEqual((r["intent"], r["model"], r["cascaded"]), ("explain", "sonnet", True))
         self.assertIn("low_confidence", r["cascade_reason"])
@@ -48,13 +62,17 @@ class Route(unittest.TestCase):
 
     def test_photo_with_no_task_verdict_cascades(self):
         for bad in ("chat", "off_topic", "unclear"):
-            r, calls = self.run_route({"haiku": ans(bad, 0.95), "sonnet": ans("solve", 0.9)}, "bu", images=["a.jpg"])
+            r, calls = self.run_route(
+                {"haiku": ans(bad, 0.95), "sonnet": ans("solve", 0.9)}, "bu", images=["a.jpg"]
+            )
             self.assertEqual(calls, ["haiku", "sonnet"], bad)
             self.assertEqual(r["intent"], "solve")
             self.assertEqual(r["cascade_reason"], "photo_but_no_task")
 
     def test_math_text_called_chat_cascades(self):
-        r, calls = self.run_route({"haiku": ans("chat", 0.95), "sonnet": ans("solve", 0.9)}, "3x+5=20")
+        r, calls = self.run_route(
+            {"haiku": ans("chat", 0.95), "sonnet": ans("solve", 0.9)}, "3x+5=20"
+        )
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertEqual(r["cascade_reason"], "math_but_no_task")
 
@@ -64,7 +82,9 @@ class Route(unittest.TestCase):
         self.assertEqual(r["intent"], "chat")
 
     def test_haiku_error_falls_back_to_sonnet(self):
-        r, calls = self.run_route({"haiku": llm.LLMError("timeout"), "sonnet": ans("create", 0.9)}, "menga 5 ta misol tuz")
+        r, calls = self.run_route(
+            {"haiku": llm.LLMError("timeout"), "sonnet": ans("create", 0.9)}, "menga 5 ta misol tuz"
+        )
         self.assertEqual(calls, ["haiku", "sonnet"])
         self.assertEqual((r["intent"], r["cascaded"]), ("create", True))
         self.assertIn("first_model_error", r["cascade_reason"])
@@ -74,8 +94,12 @@ class Route(unittest.TestCase):
         self.assertEqual(r["status"], "error")
 
     def test_sonnet_failure_keeps_haiku_answer(self):
-        r, _calls = self.run_route({"haiku": ans("chat", 0.3), "sonnet": llm.LLMError("b")}, "salom")
-        self.assertEqual((r["status"], r["intent"], r["model"], r["doubtful"]), ("route", "chat", "haiku", True))
+        r, _calls = self.run_route(
+            {"haiku": ans("chat", 0.3), "sonnet": llm.LLMError("b")}, "salom"
+        )
+        self.assertEqual(
+            (r["status"], r["intent"], r["model"], r["doubtful"]), ("route", "chat", "haiku", True)
+        )
 
     def test_no_cascade_flag(self):
         r, calls = self.run_route({"haiku": ans("chat", 0.2)}, "salom", cascade=False)
@@ -87,22 +111,41 @@ class Route(unittest.TestCase):
         self.assertEqual((calls, r["intent"], r["cost_usd"]), ([], "unclear", 0.0))
 
     def test_garbage_model_output_is_coerced(self):
-        r, _ = self.run_route({"haiku": {"intent": "hack", "subject": "x", "language": "klingon", "confidence": "high"},
-                               "sonnet": ans("unclear", 0.8)}, "???")
+        r, _ = self.run_route(
+            {
+                "haiku": {
+                    "intent": "hack",
+                    "subject": "x",
+                    "language": "klingon",
+                    "confidence": "high",
+                },
+                "sonnet": ans("unclear", 0.8),
+            },
+            "???",
+        )
         self.assertIn(r["intent"], router.INTENTS)
         self.assertIn(r["language"], router.LANGUAGES)
 
     def test_script_overrules_model_language(self):
         # Cyrillic text that the model calls Latin: the letters decide
-        r, _ = self.run_route({"haiku": ans("solve", 0.95, lang="uz-latn")}, "Тенгламани ечинг: x+2=5 ва жавобини ёзинг")
+        r, _ = self.run_route(
+            {"haiku": ans("solve", 0.95, lang="uz-latn")},
+            "Тенгламани ечинг: x+2=5 ва жавобини ёзинг",
+        )
         self.assertIn(r["language"], ("uz-cyrl", "ru"))
-        r, _ = self.run_route({"haiku": ans("solve", 0.95, lang="ru")}, "Tenglamani yeching bering iltimos")
+        r, _ = self.run_route(
+            {"haiku": ans("solve", 0.95, lang="ru")}, "Tenglamani yeching bering iltimos"
+        )
         self.assertEqual(r["language"], "uz-latn")
 
     def test_models_come_from_env(self):
         calls = []
-        with mock.patch.object(llm, "run", side_effect=fake_llm({"sonnet": ans("solve", 0.9)}, calls)), \
-                mock.patch.dict("os.environ", {"AISOLVER_ROUTER_MODEL": "sonnet"}, clear=False):
+        with (
+            mock.patch.object(
+                llm, "run", side_effect=fake_llm({"sonnet": ans("solve", 0.9)}, calls)
+            ),
+            mock.patch.dict("os.environ", {"AISOLVER_ROUTER_MODEL": "sonnet"}, clear=False),
+        ):
             router.route("2+2")
         self.assertEqual(calls, ["sonnet"])
 
@@ -139,7 +182,9 @@ class LintLanguage(unittest.TestCase):
         self.assertEqual(router.lint_language(self.LAT, "uz-latn"), [])
         self.assertEqual(router.lint_language(self.CYR, "uz-cyrl"), [])
         self.assertEqual(router.lint_language(self.RU, "ru"), [])
-        self.assertEqual(router.lint_language(self.LAT, "en"), [], "English askers are answered in Uzbek Latin")
+        self.assertEqual(
+            router.lint_language(self.LAT, "en"), [], "English askers are answered in Uzbek Latin"
+        )
 
     def test_cyrillic_input_answered_in_latin_is_flagged(self):
         for lang in ("uz-cyrl", "ru"):
@@ -150,15 +195,27 @@ class LintLanguage(unittest.TestCase):
         self.assertTrue(router.lint_language(self.RU, "uz-latn"))
 
     def test_uzbek_letters_in_russian_reply_flagged(self):
-        self.assertTrue(router.lint_language("Ечимни қўямиз ва ҳисоблаймиз ўнг томонни чунки ҳамма қиймат мусбат", "ru"))
+        self.assertTrue(
+            router.lint_language(
+                "Ечимни қўямиз ва ҳисоблаймиз ўнг томонни чунки ҳамма қиймат мусбат", "ru"
+            )
+        )
 
     def test_russian_reply_for_uzbek_cyrillic_flagged(self):
-        self.assertTrue(router.lint_language("Мы решаем это уравнение, потому что корни выражены через дискриминант, ответ найден", "uz-cyrl"))
+        self.assertTrue(
+            router.lint_language(
+                "Мы решаем это уравнение, потому что корни выражены через дискриминант, ответ найден",
+                "uz-cyrl",
+            )
+        )
 
     def test_formulas_code_and_short_prose_are_ignored(self):
         self.assertEqual(router.lint_language("$$\\int_0^1 x\\,dx=\\frac12$$", "ru"), [])
         self.assertEqual(router.lint_language("2 va 3", "uz-cyrl"), [], "too short to judge")
-        self.assertEqual(router.lint_language("Ответ: $\\sin x\\cdot\\cos x$ и `print(x)` <b>да</b>", "uz-latn"), [])
+        self.assertEqual(
+            router.lint_language("Ответ: $\\sin x\\cdot\\cos x$ и `print(x)` <b>да</b>", "uz-latn"),
+            [],
+        )
 
     def test_unknown_language_is_not_judged(self):
         self.assertEqual(router.lint_language(self.CYR, None), [])
