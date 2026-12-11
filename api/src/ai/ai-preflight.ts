@@ -1,4 +1,5 @@
 import type { PrismaService } from "../prisma/prisma.service";
+import type { SetupStore } from "./application/setup-store";
 import { logger } from "../common/logger";
 import { AiGuard } from "./domain/guard";
 import { detectReplyLang, resolveReplyLang, type ReplyLang } from "./domain/lang";
@@ -8,6 +9,8 @@ import { isTaskIntent, routeMessage, type ClassifyFn, type Intent } from "./appl
 /** Everything that runs BEFORE the quota check: guard, reply language, intent routing. */
 export interface PreflightDeps {
   prisma: PrismaService;
+  /** Reply language and active-job reads and writes (the caller builds it from its database client). */
+  setup: SetupStore;
   guard: AiGuard;
   classifier: ClassifyFn | null;
   /** Model calls (router) are allowed only while the AI service is enabled (fail-closed). */
@@ -43,7 +46,7 @@ export async function runPreflight(
   req: PreflightRequest,
 ): Promise<PreflightResult> {
   const now = deps.now ?? Date.now();
-  const { prisma } = deps;
+  const { prisma, setup } = deps;
 
   // 1) reply language: detected once from the first message that carries evidence, then stored
   let lang = resolveReplyLang(user.replyLang, user.tgLanguage);
@@ -51,16 +54,12 @@ export async function runPreflight(
     const detected = detectReplyLang(req.caption);
     if (detected) {
       lang = detected;
-      await prisma.user
-        .update({ where: { id: user.id }, data: { replyLang: detected } })
-        .catch(() => {});
+      await setup.setReplyLang(user.id, detected).catch(() => {});
     }
   }
 
   // 2) abuse guard: no model call, no quota, no job when blocked
-  const activeJobs = await prisma.aiJob.count({
-    where: { userId: user.id, status: { in: ["queued", "running"] } },
-  });
+  const activeJobs = await setup.activeJobCount(user.id);
   const verdict = deps.guard.check(user.id, {
     now,
     activeJobs,

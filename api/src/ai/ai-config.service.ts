@@ -12,6 +12,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PrismaService } from "../prisma/prisma.service";
+import type { SetupStore } from "./application/setup-store";
+import { PrismaSetupStore } from "./infrastructure/setup-store";
 import { logger } from "../common/logger";
 import { JwtGuard } from "../auth/presentation/jwt.guard";
 import { RolesGuard } from "../auth/presentation/roles.guard";
@@ -36,14 +38,14 @@ export function providerKeysPresent(): Record<AiProvider, boolean> {
 /** AI provider switch: read and change `ai_config.provider` (the worker reads it on every call: no deploy needed). */
 @Injectable()
 export class AiConfigService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly store: SetupStore;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.store = new PrismaSetupStore(prisma);
+  }
 
   async get() {
-    const cfg = await this.prisma.aiConfig.upsert({
-      where: { id: "singleton" },
-      create: {},
-      update: {},
-    });
+    const cfg = await this.store.upsertConfig({}, {});
     return {
       provider: normalizeProvider(cfg.provider),
       providers: PROVIDERS,
@@ -56,11 +58,7 @@ export class AiConfigService {
     if (!isProvider(value))
       throw new BadRequestException(`provider must be one of: ${PROVIDERS.join(", ")}`);
     if (!providerKeysPresent()[value]) throw new ConflictException(`provider_key_missing:${value}`);
-    await this.prisma.aiConfig.upsert({
-      where: { id: "singleton" },
-      create: { provider: value },
-      update: { provider: value },
-    });
+    await this.store.upsertConfig({ provider: value }, { provider: value });
     logger.info("ai_provider_changed", { provider: value, by: actor ?? "unknown" });
     return this.get();
   }
