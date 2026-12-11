@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../../prisma/prisma.service";
-import type { ReferralStore } from "../application/referral";
+import { SRC_REFERRER, type ReferralStore } from "../application/referral";
 
 /** Prisma implementation of the referral store. `root` opens transactions; `db` is the root or the transaction client. */
 export class PrismaReferralStore implements ReferralStore {
@@ -84,7 +84,7 @@ export class PrismaReferralStore implements ReferralStore {
   async earnedSince(referrerId: string, since: Date): Promise<number> {
     const r = await this.db.aiBonusAttempt.aggregate({
       _sum: { amount: true },
-      where: { userId: referrerId, source: "referral_referrer", createdAt: { gte: since } },
+      where: { userId: referrerId, source: SRC_REFERRER, createdAt: { gte: since } },
     });
     return r._sum.amount ?? 0;
   }
