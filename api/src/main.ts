@@ -14,6 +14,10 @@ import { AllExceptionsFilter } from "./common/exception.filter";
 import { logger } from "./common/logger";
 import { checkProductionEnv } from "./common/env-guard";
 import { requestId } from "./common/request-id";
+import { PrismaService } from "./prisma/prisma.service";
+import { startOpsServer } from "./shared/infrastructure/ops/ops-server";
+import { startHealthchecks } from "./shared/infrastructure/healthchecks/healthchecks";
+import { isApiReady } from "./shared/infrastructure/readiness";
 
 async function bootstrap() {
   // DEF-013: production'da xavfli/yetishmayotgan sozlama bilan ishga tushmaymiz (qiymatlar chiqarilmaydi).
@@ -47,7 +51,21 @@ async function bootstrap() {
   // Global xato filtri [ADR-0024]: log + 500'da Telegram alert.
   app.useGlobalFilters(new AllExceptionsFilter());
   const port = Number(process.env.PORT ?? 8010);
+  let listening = false;
   await app.listen(port, "0.0.0.0");
+  listening = true;
+  // 0008.22: /ready and /metrics on 127.0.0.1 and their own port (OPS_PORT, optional); the Healthchecks
+  // heartbeat (HC_PING_KEY, optional) uses the same readiness.
+  const ready = () => isApiReady(app.get(PrismaService), () => listening);
+  const opsPort = process.env.OPS_PORT;
+  if (opsPort) {
+    await startOpsServer({
+      port: Number(opsPort),
+      ready,
+      version: process.env.npm_package_version ?? "dev",
+    });
+  }
+  startHealthchecks({ key: process.env.HC_PING_KEY, slug: "oliy-api", ready });
   // [№14] Re-engagement soatlik tsikli (REENGAGE_ENABLED=1 bo'lganda)
   app.get(ReengageLoop).start();
   logger.info("api_started", { port });
