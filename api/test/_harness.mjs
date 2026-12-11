@@ -95,7 +95,22 @@ export function prerequisitesMissing() {
 
 import { createServer } from "node:net";
 
-async function freePort(preferred) {
+/**
+ * Ports that Node's fetch refuses with "bad port" (the Fetch standard's blocked-port list, as Node 24 enforces
+ * it). 10080 is one of them: a harness on that port could never pass /health. Checked by harness-bad-port.test.mjs.
+ */
+export const FETCH_BAD_PORTS = new Set([
+  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
+  103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465,
+  512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993,
+  995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668,
+  6669, 6679, 6697, 10080,
+]);
+
+/**
+ * A free port on 127.0.0.1 that fetch accepts: the preferred one when free and not blocked, else an OS-assigned one.
+ */
+export async function freePort(preferred) {
   const tryListen = (p) =>
     new Promise((res) => {
       const srv = createServer();
@@ -105,7 +120,11 @@ async function freePort(preferred) {
         srv.close(() => res(actual));
       });
     });
-  return (await tryListen(preferred)) ?? (await tryListen(0)) ?? preferred;
+  for (const p of [preferred, 0, 0, 0]) {
+    const got = await tryListen(p);
+    if (got !== null && !FETCH_BAD_PORTS.has(got)) return got;
+  }
+  throw new Error(`no free fetchable port on 127.0.0.1 (preferred ${preferred})`);
 }
 
 /**
