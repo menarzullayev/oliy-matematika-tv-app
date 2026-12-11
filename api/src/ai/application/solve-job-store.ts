@@ -5,6 +5,10 @@ export interface SolveJobStore {
   runningCount(): Promise<number>;
   /** The newest job's creation and finish times, or null when there is none. */
   lastJobActivity(): Promise<{ createdAt: Date; finishedAt: Date | null } | null>;
+  /** The owner's user id of a job, or null. */
+  ownerIdOf(jobId: string): Promise<string | null>;
+  /** The meta JSON of a job, or null. */
+  jobMetaOf(jobId: string): Promise<string | null>;
   /** Records the router cost of a task message as a failed router row (monthly budget only). */
   recordRouterCost(input: {
     userId: string;
