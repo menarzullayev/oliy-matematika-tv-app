@@ -59,11 +59,19 @@ async function bootstrap() {
   const ready = () => isApiReady(app.get(PrismaService), () => listening);
   const opsPort = process.env.OPS_PORT;
   if (opsPort) {
-    await startOpsServer({
-      port: Number(opsPort),
-      ready,
-      version: process.env.npm_package_version ?? "dev",
-    });
+    // A busy port must not stop the API: it runs on without probes (rule 15).
+    try {
+      await startOpsServer({
+        port: Number(opsPort),
+        ready,
+        version: process.env.npm_package_version ?? "dev",
+      });
+    } catch (e) {
+      logger.error("ops_port_unavailable", {
+        port: Number(opsPort),
+        code: (e as { code?: string }).code ?? "unknown",
+      });
+    }
   }
   startHealthchecks({ key: process.env.HC_PING_KEY, slug: "oliy-api", ready });
   // [№14] Re-engagement soatlik tsikli (REENGAGE_ENABLED=1 bo'lganda)
