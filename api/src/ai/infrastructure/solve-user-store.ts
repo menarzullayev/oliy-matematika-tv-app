@@ -21,6 +21,24 @@ export class PrismaSolveUserStore implements SolveUserStore {
     return r.count;
   }
 
+  async queuedCandidates(
+    take: number,
+  ): Promise<{ id: string; userId: string; meta: string | null; createdAt: Date }[]> {
+    return this.prisma.aiJob.findMany({
+      where: { status: "queued" },
+      orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+      take,
+    });
+  }
+
+  async claimQueued(jobId: string): Promise<number> {
+    const r = await this.prisma.aiJob.updateMany({
+      where: { id: jobId, status: "queued" },
+      data: { status: "running" },
+    });
+    return r.count;
+  }
+
   async activeAheadCount(excludeJobId: string): Promise<number> {
     return this.prisma.aiJob.count({
       where: { status: { in: ["queued", "running"] }, id: { not: excludeJobId } },
