@@ -18,9 +18,12 @@ import { PrismaService } from "./prisma/prisma.service";
 import { startOpsServer } from "./shared/infrastructure/ops/ops-server";
 import { startHealthchecks } from "./shared/infrastructure/healthchecks/healthchecks";
 import { isApiReady } from "./shared/infrastructure/readiness";
+import { captureError, initSentry } from "./sentry";
 
 async function bootstrap() {
   // DEF-013: production'da xavfli/yetishmayotgan sozlama bilan ishga tushmaymiz (qiymatlar chiqarilmaydi).
+  // 0008.11e: Sentry only when SENTRY_DSN is set; before the app starts so startup errors are captured too.
+  const sentryOn = initSentry();
   const envCheck = checkProductionEnv(process.env);
   for (const w of envCheck.warnings) logger.warn("env_warning", { message: w });
   if (envCheck.errors.length > 0) {
@@ -49,7 +52,8 @@ async function bootstrap() {
   app.setGlobalPrefix("api/v1", { exclude: ["health"] });
   app.useGlobalInterceptors(new ResponseInterceptor());
   // Global xato filtri [ADR-0024]: log + 500'da Telegram alert.
-  app.useGlobalFilters(new AllExceptionsFilter());
+  // 5xx errors reach Sentry only when it started; 4xx are never reported.
+  app.useGlobalFilters(new AllExceptionsFilter(sentryOn ? captureError : undefined));
   const port = Number(process.env.PORT ?? 8010);
   let listening = false;
   await app.listen(port, "0.0.0.0");

@@ -14,3 +14,6 @@ overrides:
   engine.io: ">=6.6.12 <7"
   socket.io-parser: ">=4.2.7 <5"
   ws: ">=8.23.0 <9"
+  # Pulled in by @sentry/node (bundler plugins -> webpack): fast-uri and browserslist advisories (high).
+  fast-uri: ">=3.1.7 <4"
+  browserslist: ">=4.28.7 <5"

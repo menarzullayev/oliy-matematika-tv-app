@@ -20,8 +20,13 @@ interface MinimalResponse {
 /** The answer text for an internal error: nothing about what failed. */
 export const INTERNAL_MESSAGE = "Internal server error";
 
+/** Reports a server error (5xx) outside the filter, e.g. to Sentry. The filter does not import Sentry itself. */
+export type ErrorReporter = (exception: unknown) => void;
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+  constructor(private readonly report: ErrorReporter = () => undefined) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     // Faqat HTTP kontekstда ishlaymiz; WS/RPC o'z filtrlari bilan boshqariladi.
     if (host.getType() !== "http") {
@@ -74,6 +79,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message,
         stack: exception instanceof Error ? exception.stack : undefined,
       });
+      this.report(exception);
       // Non-blocking: alert javobni kechiktirmaydi.
       void notifyAdmin(
         `🚨 <b>Oliy Matematika TV API 500</b>\n${method} ${path}\n<code>${escapeHtml(message)}</code>`,
