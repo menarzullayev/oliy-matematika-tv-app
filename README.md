@@ -1,42 +1,12 @@
-# Malaka Pro — @MalakaProBot
+# Oliy Matematika TV
 
-Menejerlik / direktorlik **sertifikat test platformasi** (Telegram Bot + Mini App).
-Ta'lim menejerlari uchun ko'p tilli super-app: testlar, simulyatorlar, darslar, jonli musobaqalar, sertifikat.
+Telegram bot, NestJS API and Mini App of the Oliy Matematika TV project.
 
-## Stack (Node/TS unified)
-| Qatlam | Texnologiya |
-|---|---|
-| Bot | **grammY** (TypeScript) — polling/webhook dual-mode |
-| Backend | **NestJS** + **Socket.IO gateway** — Mini App API, REST, real-time (live) |
-| Auth | Telegram **initData → HMAC → JWT** (access + refresh) |
-| DB | **PostgreSQL** + Prisma/TypeORM (i18n tarjima jadvallari) |
-| Cache/Realtime | **Redis** |
-| Mini App | **React 18 + Vite** (TMA) — yangi UI/UX |
-| Umumiy | **packages/shared** — bot+api+webapp umumiy TS tiplar |
-| Deploy | HestiaCP jail + supervisord + cloudflared |
+The layout, layer rules and working conventions are in [AGENTS.md](AGENTS.md). Security reports:
+[SECURITY.md](SECURITY.md). Deploy notes: [docs/ops/deploy-notes.md](docs/ops/deploy-notes.md).
 
-## Tuzilma (monorepo)
-```
-malakapro/
-├── bot/              grammY (TS) bot
-├── api/              NestJS + Socket.IO
-├── webapp/           React + Vite Mini App
-├── packages/shared/  umumiy TS tiplar
-├── db/               PostgreSQL sxema + migratsiya
-├── content/          BIZNING original kontent
-├── docs/             10-bosqichli hujjatlar (zero→production)
-├── infra/            deploy config
-└── scripts/          yordamchi skriptlar
-```
+## Commands
 
-## Prinsiplar
-- **O'z kontentimiz** — uchinchi tomon savol-banki ko'chirilmaydi.
-- **Adolat:** `is_correct` submit'gача client'ga **hech qachon** yuborilmaydi (server-side scoring).
-- **i18n-first:** uz default + ru/en → 100+ til (global).
-- **Production-first** — MVP-minimalizm yo'q, barcha modullar.
-
-## Hujjatlar
-To'liq rejalashtirish: [`docs/`](docs/README.md) — 01-vision … 10-operations + ADR jurnali.
-
-## Holat
-🟢 Rejalashtirish (docs) davom etmoqda. Keyin: DB sxema + auth skeleti + bot/webapp.
+- Install: `pnpm install` (pnpm and Node versions are pinned in `package.json` and `.nvmrc`).
+- Checks that CI runs: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`.
+- Environment variables are listed by name in `.env.example`; values never go in the repository.
