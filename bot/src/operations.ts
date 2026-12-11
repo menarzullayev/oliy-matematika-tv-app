@@ -1,5 +1,5 @@
 // Operations wiring for the bot process (0008.11c, 0008.22), in one place: the Telegram getMe probe, the ops
-// server (BOT_OPS_PORT) and the Healthchecks ping (HC_PING_KEY). Ready = Telegram answered getMe within 5 min.
+// server (BOT_OPS_PORT) and the Healthchecks ping (BOT_HC_PING_KEY). Ready = Telegram answered getMe within 5 min.
 // A busy ops port is logged and the bot goes on.
 import { startHealthchecks } from "./healthchecks";
 import { startOpsServer } from "./ops-server";
@@ -70,7 +70,7 @@ export function startOperations({
     );
   }
 
-  const stopHc = startHealthchecks({ key: env.HC_PING_KEY, slug: "oliy-bot", ready, fetchFn });
+  const stopHc = startHealthchecks({ key: env.BOT_HC_PING_KEY, slug: "oliy-bot", ready, fetchFn });
   if (stopHc) stops.push(stopHc);
 
   return { ready, stop: () => stops.forEach((stop) => stop()) };
