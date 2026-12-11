@@ -14,6 +14,7 @@ Status: the changes below are in open pull requests, not deployed. Nothing in th
 | #78 | CI caller: required files, fluent, diff coverage 80, line coverage floor 73; LICENSE | CI only |
 | #80 | bot process: ops server (BOT_OPS_PORT; a busy port is logged and the bot runs on), getMe readiness, heartbeat (BOT_HC_PING_KEY, slug oliy-bot), bot.catch logs ids and update kind | set after merge |
 | #82 | test harness: skip ports that fetch refuses (10080 among them) | test only |
+| #83 | ai-worker: ruff configuration, lint fixes, formatting, CI job `ai-worker-lint` | CI and Python lint only |
 
 The minimum commit for the API is the head of the last merged code PR among #73, #74 and #75, after merge into `main-oliymat`. The bot minimum commit is #80's head after merge.
 
