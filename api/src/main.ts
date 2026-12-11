@@ -13,6 +13,7 @@ import { ReengageLoop } from "./user/presentation/reengage-loop";
 import { AllExceptionsFilter } from "./common/exception.filter";
 import { logger } from "./common/logger";
 import { checkProductionEnv } from "./common/env-guard";
+import { requestId } from "./common/request-id";
 
 async function bootstrap() {
   // DEF-013: production'da xavfli/yetishmayotgan sozlama bilan ishga tushmaymiz (qiymatlar chiqarilmaydi).
@@ -25,6 +26,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Xavfsizlik header'lari [ADR-0030]. Mini App resurslari uchun cross-origin
   // resource policy'ni yumshatamiz (Telegram WebView pdf/audio/video stream).
+  app.use(requestId);
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" },
