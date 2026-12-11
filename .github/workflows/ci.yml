@@ -17,3 +17,20 @@ jobs:
       required-files: true
       # 0008.16: changed lines need 80% coverage.
       diff-cover-min: 80
+
+  # ai-worker (Python): ruff with the strict set in ai-worker/ruff.toml. Version pinned here, like the other repositories.
+  ai-worker-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install ruff
+        run: python -m pip install ruff==0.17.6
+      - name: Lint
+        working-directory: ai-worker
+        run: python -m ruff check .
+      - name: Format
+        working-directory: ai-worker
+        run: python -m ruff format --check .
