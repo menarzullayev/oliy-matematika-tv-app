@@ -14,13 +14,28 @@ export function updateKind(update: object): string {
   return Object.keys(update).find((k) => k !== "update_id") ?? "unknown";
 }
 
-export function logBotError(err: BotErrorLike): void {
+export interface HandlerErrorIds {
+  update_id?: number;
+  user_id?: number;
+  chat_id?: number;
+  kind: string;
+}
+
+/** Logs one line with the ids, then hands the error and the same ids to `report` (Sentry, in the bot). */
+export function logBotError(
+  err: BotErrorLike,
+  report: (error: unknown, ids: HandlerErrorIds) => void = () => undefined,
+): void {
   const e = err.error;
-  console.error("[oliy-bot] handler_error", {
+  const ids: HandlerErrorIds = {
     update_id: err.ctx.update.update_id,
     user_id: err.ctx.from?.id,
     chat_id: err.ctx.chat?.id,
     kind: updateKind(err.ctx.update),
+  };
+  console.error("[oliy-bot] handler_error", {
+    ...ids,
     err: e instanceof Error ? e.name : "unknown",
   });
+  report(e, ids);
 }

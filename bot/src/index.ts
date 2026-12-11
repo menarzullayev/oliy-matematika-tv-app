@@ -5,6 +5,7 @@ config({ path: resolve(__dirname, "../../.env") });
 import { closeSync, openSync, utimesSync } from "fs";
 import { Bot } from "grammy";
 import { logBotError } from "./error-log";
+import { initSentry, reportHandlerError } from "./sentry";
 import { startOperations } from "./operations";
 import { parseAdminIds, registerHandlers } from "@malakapro/bot-core";
 import {
@@ -43,6 +44,8 @@ if (!token) {
   console.error("[malakapro-bot] BOT_TOKEN yo'q");
   process.exit(1);
 }
+// 0008.11e: Sentry only when SENTRY_DSN is set; before any handler can fail.
+initSentry();
 const webAppUrl = process.env.WEBAPP_URL || "https://example.com";
 
 const bot = new Bot(token);
@@ -51,7 +54,7 @@ const bot = new Bot(token);
 registerHandlers(bot, { webAppUrl, adminIds: parseAdminIds(process.env.ROOT_TELEGRAM_IDS) });
 
 bot.catch((err) => {
-  logBotError(err);
+  logBotError(err, reportHandlerError);
 });
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
