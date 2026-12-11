@@ -1,5 +1,6 @@
 import type { OnboardingHooks, TgFrom } from "@malakapro/bot-core";
 import type { PrismaService } from "../prisma/prisma.service";
+import { PrismaUserPrefsStore } from "./infrastructure/setup-store";
 import { resolveReplyLang, type ReplyLang } from "./domain/lang";
 
 /**
@@ -80,12 +81,7 @@ export async function onboardingLang(
   prisma: Pick<PrismaService, "user">,
   from: TgFrom,
 ): Promise<ReplyLang> {
-  const u = await prisma.user
-    .findUnique({
-      where: { telegramId: String(from.id) },
-      select: { replyLang: true, tgLanguage: true },
-    })
-    .catch(() => null);
+  const u = await new PrismaUserPrefsStore(prisma).replyPrefs(String(from.id)).catch(() => null);
   return resolveReplyLang(u?.replyLang, u?.tgLanguage ?? from.language_code);
 }
 
