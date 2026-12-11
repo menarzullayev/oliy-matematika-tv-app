@@ -5,7 +5,7 @@ import {
   fullNameOf,
   profileFields,
   extrasFields,
-} from "../dist/auth/domain/telegram-profile.js";
+} from "../dist/shared/domain/telegram-profile.js";
 
 test("cleanStartParam: faqat xavfsiz belgilar, max 64", () => {
   assert.equal(cleanStartParam("ref_abc-1"), "ref_abc-1");

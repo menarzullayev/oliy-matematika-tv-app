@@ -8,6 +8,15 @@ import { AiSolveService } from "./ai-solve.service";
 import { AiDailyService } from "./ai-daily.service"; // [workstream K]
 import { jwtSecret } from "../common/jwt-secret";
 
+// The webhook module's only door into ai: ai's root files are not layered yet (0008.123), so the
+// webhook reaches them through this file. shortcut: drop these re-exports when ai is layered.
+export { AiGuest } from "./ai-guest";
+export { makeOnboarding } from "./ai-onboarding";
+export { bindReferral, parseRefPayload } from "./ai-referral";
+export { AiSolveService, fetchRetry } from "./ai-solve.service";
+export { AiQueueService } from "./ai-queue.service";
+export type { AiProService } from "./ai-pro";
+
 @Module({
   imports: [JwtModule.register({ secret: jwtSecret() })],
   controllers: [AiConfigController],

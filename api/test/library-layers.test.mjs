@@ -266,3 +266,25 @@ test("forbidden: grammy in domain", () => {
 test("forbidden: @malakapro/bot-core in application", () => {
   expect(reported(`import { registerHandlers } from "@malakapro/bot-core";`, APP)).toHaveLength(1);
 });
+
+// webhook (0008.123): infrastructure uses shared/domain only; the module reaches ai through its module file.
+const WH_INF = "api/src/webhook/infrastructure/x.ts";
+const WH_MOD = "api/src/webhook/webhook.module.ts";
+test("forbidden: webhook infrastructure imports another feature's domain", () => {
+  expect(
+    reported(`import { profileFields } from "../../auth/domain/telegram-profile";`, WH_INF),
+  ).toHaveLength(1);
+});
+test("allowed: webhook infrastructure imports shared/domain", () => {
+  expect(
+    reported(`import { profileFields } from "../../shared/domain/telegram-profile";`, WH_INF),
+  ).toEqual([]);
+});
+test("forbidden: webhook module imports an ai root file", () => {
+  expect(reported(`import { AiQueueService } from "../ai/ai-queue.service";`, WH_MOD)).toHaveLength(
+    1,
+  );
+});
+test("allowed: webhook module imports the ai module file", () => {
+  expect(reported(`import { AiModule } from "../ai/ai.module";`, WH_MOD)).toEqual([]);
+});

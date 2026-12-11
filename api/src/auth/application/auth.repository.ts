@@ -1,5 +1,5 @@
 /** Auth persistence port (Y1-2, 0008.123). Implemented by PrismaAuthRepository; bound in auth.module.ts. */
-import type { extrasFields, profileFields } from "../domain/telegram-profile";
+import type { extrasFields, profileFields } from "../../shared/domain/telegram-profile";
 
 export const AUTH_REPOSITORY = Symbol("AUTH_REPOSITORY");
 

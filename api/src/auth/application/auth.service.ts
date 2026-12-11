@@ -7,7 +7,7 @@ import {
   extrasFields,
   profileFields,
   type TgUserLike,
-} from "../domain/telegram-profile";
+} from "../../shared/domain/telegram-profile";
 import { evaluateRefresh, refreshExpiry } from "../domain/refresh-rotation";
 import { AUTH_REPOSITORY, type AuthRepository } from "./auth.repository";
 import { AUTH_TOKENS, type AuthTokens } from "./auth.tokens.port";

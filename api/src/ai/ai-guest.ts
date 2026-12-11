@@ -1,7 +1,7 @@
 import type { GuestRequest } from "@malakapro/bot-core";
 import type { PrismaService } from "../prisma/prisma.service";
 import { logger } from "../common/logger";
-import { profileFields } from "../auth/domain/telegram-profile";
+import { profileFields } from "../shared/domain/telegram-profile";
 import type { AiQueueService } from "./ai-queue.service";
 import type { AiGuard } from "./domain/guard";
 import { resolveReplyLang, type ReplyLang } from "./domain/lang";
