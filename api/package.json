@@ -28,7 +28,7 @@
     "@sentry/node": "11.23.0",
     "dotenv": "^18.0.10",
     "grammy": "^1.48.0",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "ioredis": "^6.1.0",
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
